@@ -287,6 +287,10 @@ dialog{border-radius:14px}
 #camOk{justify-self:start;min-width:96px}
 .eye{padding:0 8px;display:inline-flex;align-items:center}.eye svg{width:18px;height:18px}.eye.on{background:#fde8e6;border-color:#e3241b;color:#c8102e}
 .off>:not(.ftop):not(.ntop){opacity:.4}.off .ftop>:not(.acts),.off .ntop>:not(.acts){opacity:.45}.off{background:repeating-linear-gradient(-45deg,#fff 0 10px,#f6f6f6 10px 20px)}
+.stjump{display:flex;gap:6px;margin:0 -4px 10px;padding:6px 4px;position:sticky;top:57px;z-index:4;background:var(--bg)}.stjump .btn{background:var(--tb);color:var(--tc);border-color:var(--tc);font-weight:700}
+.stab{border-top:4px solid var(--tc)}.stab .sthead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:var(--tb);margin:-12px -12px 10px;padding:10px 12px;border-radius:6px 6px 0 0}
+.stab h2{margin:0;font-size:17px;color:var(--tc)}.stab .sthead span{font-size:12.5px;color:var(--muted)}.stc{font-size:12px;color:var(--tc);white-space:nowrap;padding-top:3px}
+.stab .btn.p[data-add]{background:var(--tc);border-color:var(--tc)}
 .vbadge{position:absolute;inset:0;margin:auto;width:34px;height:34px;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center;font-size:15px;pointer-events:none}
 #lb video{flex:1;min-height:0;max-width:100%;background:#000}
 </style>
@@ -458,10 +462,13 @@ const isSeed=()=>false;
 const base=pid=>`projects/${pid}/`;
 const st=pid=>S.store[pid]||(S.store[pid]={meta:{},dbEnt:new Map(),links:new Map(),ho:new Map(),hof:new Map(),reps:new Map()});
 const TEMPLATE=()=>DEF_STATUS.map((d,i)=>({id:'s'+(i+1),desc:d,status:'טרם החל',date:''}));
+const DEF_APT=['בניית מחיצות וקירות גבס','תשתיות חשמל ותקשורת','תשתיות מים וניקוז','תשתיות גז','תשתיות מיזוג אוויר','אוורור מאולץ','ספרינקלרים','טיח פנים כולל תקרות','איטום חדרים רטובים ומרפסות','ריצוף','חיפוי קירות','שפכטל וצבע','משקופים ודלתות פנים','חלונות, ויטרינות ותריסים','התקנת מזגנים ותריסי מיזוג','כלים סניטריים ואביזרים','מטבחים','גמר ומסירה'];
+const APT_TEMPLATE=()=>DEF_APT.map((d,i)=>({id:'a'+(i+1),desc:d,status:'טרם החל',date:''}));
 const blankProject=()=>({address:'',developer:'',contractor:'',start:'',duration:'',endPlanned:'',scheduleNote:'',render:'',map:'',inspectors:clone((S.defaults&&S.defaults.inspectors)||[{name:'',email:'',role:'פיקוח דיירים'}])});
 const listInfo=P=>({address:P.address||'',developer:P.developer||'',contractor:P.contractor||'',start:P.start||'',render:P.render||'',ts:Date.now()});
 const proj=()=>S.meta.project||(isSeed()?S.seed.project:{...blankProject(),...(S.plist.get(S.pid)||{})});
 const status=()=>(S.meta.status||{rows:isSeed()?S.seed.status:TEMPLATE()}).rows;
+const statusApt=()=>(S.meta.status&&S.meta.status.apt)||APT_TEMPLATE();
 const apts=()=>(S.meta.apts||{list:isSeed()?S.seed.apts:[]}).list;
 const summ=()=>(S.meta.summ||{map:isSeed()?S.seed.summaries:{}}).map;
 function entries(){
@@ -622,7 +629,7 @@ function vHome(){
       const v=id=>$('#'+id).value.trim();if(!v('nA')){toast('צריך כתובת לפרויקט');$('#nA').focus();return}
       const pid='p'+uid().slice(1);const P={...blankProject(),address:v('nA'),developer:v('nD'),contractor:v('nC'),start:$('#nS').value,duration:v('nM')};
       const tp=S.tpls&&S.tpls.get(($('#nT')||{}).value||'');if(tp&&tp.data.planNames)P.planNames=clone(tp.data.planNames);
-      const s=st(pid);s.meta.project=P;s.meta.status={rows:tp&&tp.data.status?clone(tp.data.status):TEMPLATE()};S.plist.set(pid,listInfo(P));
+      const s=st(pid);s.meta.project=P;s.meta.status={rows:tp&&tp.data.status?clone(tp.data.status):TEMPLATE(),apt:tp&&tp.data.statusApt?clone(tp.data.statusApt):APT_TEMPLATE()};S.plist.set(pid,listInfo(P));
       openProject(pid,true);saveMeta('project',P);saveMeta('status',s.meta.status);toast('הפרויקט נפתח ✓');
     }
   };
@@ -961,23 +968,30 @@ function vApts(){
 }
 
 /* ---------- building status ---------- */
+const STB=[{k:'rows',t:'התקדמות בניית הבניין',sub:'הריסה, חפירה, חניונים, שלד, מעטפת ושטחים משותפים',c:'#1c6fb5',bg:'#e8f1fa'},
+  {k:'apt',t:'התקדמות העבודות בדירות',sub:'מחיצות, תשתיות, טיח, איטום, ריצוף, התקנות וגמרים',c:'#4c9a2a',bg:'#ecf6e6'}];
 function vStatus(){
-  const R=JSON.parse(JSON.stringify(status()));const save=()=>saveMeta('status',{rows:R});
-  $('#main').innerHTML=`<h1>טבלת סטטוס בנייה</h1><p class="note">מעדכנים רק מה שהשתנה – הטבלה עוברת אוטומטית לדוח הבא. גוררים בידית ⋮⋮ כדי לשנות סדר.</p>
-  <div class="card"><div class="slist">
-  ${R.map((r,i)=>`<div class="srow" data-i="${i}">${grip}<input data-k="desc" aria-label="תיאור" value="${esc(r.desc)}"><select data-k="status" aria-label="סטטוס">${STAT.map(s=>`<option${s===r.status?' selected':''}>${s}</option>`).join('')}</select><input type="date" data-k="date" aria-label="תאריך" value="${esc(r.date)}">
-   <div class="acts"><button class="btn" data-act="dup" aria-label="שכפל שורה">שכפל</button><button class="btn x" data-act="del" aria-label="מחק שורה">מחק</button></div></div>`).join('')}
-  </div><button class="btn p" id="addRow" style="margin-top:10px">+ הוסף שלב</button></div>`;
+  const D={rows:JSON.parse(JSON.stringify(status())),apt:JSON.parse(JSON.stringify(statusApt()))};const save=()=>saveMeta('status',{rows:D.rows,apt:D.apt});
+  const rowH=(k,r,i)=>`<div class="srow" data-i="${i}">${grip}<input data-k="desc" aria-label="תיאור" value="${esc(r.desc)}"><select data-k="status" aria-label="סטטוס">${STAT.map(s=>`<option${s===r.status?' selected':''}>${s}</option>`).join('')}</select><input type="date" data-k="date" aria-label="תאריך" value="${esc(r.date)}">
+   <div class="acts"><button class="btn" data-act="dup" aria-label="שכפל שורה">שכפל</button><button class="btn" data-act="mv" aria-label="${k==='rows'?'העבר לטבלת הדירות':'העבר לטבלת הבניין'}" title="${k==='rows'?'העבר לטבלת הדירות':'העבר לטבלת הבניין'}">⇄</button><button class="btn x" data-act="del" aria-label="מחק שורה">מחק</button></div></div>`;
+  const cnt=L=>{const d=L.filter(r=>r.status==='בוצע').length,w=L.filter(r=>r.status==='בתהליך').length;return `${d} בוצעו · ${w} בתהליך · ${L.length-d-w} טרם החלו`};
+  $('#main').innerHTML=`<h1>טבלת סטטוס בנייה</h1><p class="note">שתי טבלאות: הבניין והדירות. מעדכנים רק מה שהשתנה – הטבלאות עוברות אוטומטית לדוח הבא. גוררים בידית ⋮⋮ לשינוי סדר, ⇄ מעביר שורה לטבלה השנייה.</p>
+  <div class="stjump">${STB.map(T=>`<button class="btn" data-jump="${T.k}" style="--tc:${T.c};--tb:${T.bg}">${T.k==='rows'?'🏗 הבניין':'🏠 הדירות'}</button>`).join('')}</div>
+  ${STB.map(T=>`<div class="card stab" data-tb="${T.k}" style="--tc:${T.c};--tb:${T.bg}"><div class="sthead"><div><h2>${T.t}</h2><span>${T.sub}</span></div><b class="stc">${cnt(D[T.k])}</b></div>
+   <div class="slist">${D[T.k].map((r,i)=>rowH(T.k,r,i)).join('')}</div><button class="btn p" data-add="${T.k}" style="margin-top:10px">+ הוסף שלב</button></div>`).join('')}`;
   const M=$('#main');
-  M.oninput=ev=>{const t=ev.target,tr=t.closest('.srow');if(!tr)return;R[+tr.dataset.i][t.dataset.k]=t.value;S.meta.status={rows:R};later('status',save)};
+  M.oninput=ev=>{const t=ev.target,tr=t.closest('.srow');if(!tr)return;const k=t.closest('[data-tb]').dataset.tb;D[k][+tr.dataset.i][t.dataset.k]=t.value;S.meta.status={rows:D.rows,apt:D.apt};later('status',save)};
+  M.onchange=ev=>{if(ev.target.dataset.k==='status'){const c=ev.target.closest('.stab');c.querySelector('.stc').textContent=cnt(D[c.dataset.tb])}};
   M.onclick=async ev=>{
-    if(ev.target.closest('#addRow')){flush();R.push({id:uid(),desc:'',status:'בתהליך',date:''});save();vStatus();return}
-    const b=ev.target.closest('[data-act]');if(!b)return;const i=+b.closest('.srow').dataset.i;flush();
-    if(b.dataset.act==='dup')R.splice(i+1,0,{...R[i],id:uid()});
-    else{if(!await ask(`למחוק את השלב "${R[i].desc||'ללא תיאור'}"?`))return;R.splice(i,1)}
+    const j=ev.target.closest('[data-jump]');if(j){const c=M.querySelector(`[data-tb="${j.dataset.jump}"]`);scrollTo({top:c.getBoundingClientRect().top+scrollY-118,behavior:'smooth'});return}
+    const ad=ev.target.closest('[data-add]');if(ad){flush();const k=ad.dataset.add;D[k].push({id:uid(),desc:'',status:'בתהליך',date:''});save();vStatus();const q=M.querySelectorAll(`[data-tb="${k}"] .srow input[data-k=desc]`);q[q.length-1].focus();return}
+    const b=ev.target.closest('[data-act]');if(!b)return;const k=b.closest('[data-tb]').dataset.tb,L=D[k],i=+b.closest('.srow').dataset.i;flush();
+    if(b.dataset.act==='dup')L.splice(i+1,0,{...L[i],id:uid()});
+    else if(b.dataset.act==='mv'){const o=k==='rows'?'apt':'rows';D[o].push(L.splice(i,1)[0]);toast(o==='apt'?'הועבר לטבלת הדירות ✓':'הועבר לטבלת הבניין ✓')}
+    else{if(!await ask(`למחוק את השלב "${L[i].desc||'ללא תיאור'}"?`))return;L.splice(i,1)}
     save();vStatus();
   };
-  sortable(M,'.srow',(item,from,to)=>{flush();move(R,from,to);save();vStatus()});
+  sortable(M,'.srow',(item,from,to)=>{flush();move(D[item.closest('[data-tb]').dataset.tb],from,to);save();vStatus()});
 }
 
 /* ---------- project details ---------- */
@@ -1306,7 +1320,7 @@ async function dupProject(pid,say){
   const np='p'+uid().slice(1),nb=`projects/${np}/`,ns=st(np);
   await withProject(pid,async s=>{
     const P={...clone(proj()),address:(proj().address||'פרויקט')+' – עותק'};
-    const metas={project:P,status:{rows:clone(status())},apts:{list:clone(apts())},summ:{map:clone(summ())}};
+    const metas={project:P,status:{rows:clone(status()),apt:clone(statusApt())},apts:{list:clone(apts())},summ:{map:clone(summ())}};
     for(const[k,v]of Object.entries(metas)){ns.meta[k]=v;await put(nb+'meta/'+k,v)}
     const es=entries();let i=0;
     for(const e of es){const{id,seed,...x}=e;ns.dbEnt.set(id,x);await put(nb+'entries/'+id,x);if(++i%10===0)say(`מעתיק תיעוד ${i}/${es.length}…`)}
@@ -1351,7 +1365,7 @@ async function exportProject(pid,o,say){
         for(const f of hofAll(r.id))(f.photos||[]).forEach((p,i)=>q(p,`תמונות/${fnm(hoLabel(r))}/${fnm(f.loc)}/${fnm((f.text||'ליקוי').slice(0,40))} ${i+1}.jpg`))}
       for(const a of apts())for(const pl of a.plans||[])for(const f of (pl.files||[]).map(fileObj))if(f.src)q0(f.src,`תוכניות/דירה ${fnm(a.num)}/${fnm(pl.name)} - ${fnm(f.name)}${f.type==='pdf'&&!/\.pdf$/i.test(f.name||'')?'.pdf':''}`);
       let i=0;for(const[src,name]of list){if(++i%5===0)say(`מוסיף תמונות וקבצים ${i}/${list.length}…`);try{add(name,await bytes(await blobOf(src)))}catch(_){}}}
-    const data={exported:new Date().toISOString(),project:P,status:status(),apartments:apts(),summaries:summ(),entries:entries(),
+    const data={exported:new Date().toISOString(),project:P,status:status(),statusApt:statusApt(),apartments:apts(),summaries:summ(),entries:entries(),
       handover:H.map(r=>({...r,findings:hofAll(r.id)})),archive:A.map(({id,...r})=>r),links:[...s.links.values()]};
     add('נתוני הפרויקט.json',new TextEncoder().encode(JSON.stringify(data,null,1)));
     say('אורז ZIP…');return{blob:zipBlob(files),name:`${fnm(P.address||'פרויקט')} - ייצוא ${today()}.zip`,n:files.length};
@@ -1379,7 +1393,7 @@ const tplOpts=k=>tplList(k).map(t=>`<option value="${esc(t.id)}">${esc(t.name)}<
 function tplFromHo(r){return{title:r.title||'',introTitle:r.introTitle||'',intro:r.intro||'',notesTitle:r.notesTitle||'',
   notes:(r.notes||[]).map(n=>({text:n.text||'',status:n.status||'',photos:[]})),locs:locOrder(r,hofAll(r.id)),
   tours:tours(r).map(t=>({name:t.name||'',date:'',time:'',people:(t.people||[]).filter(p=>p.role).map(p=>({name:'',role:p.role}))}))}}
-function tplFromMonthly(){const a=apts();return{status:status().map(r=>({id:uid(),desc:r.desc,status:'טרם החל',date:''})),
+function tplFromMonthly(){const a=apts();return{status:status().map(r=>({id:uid(),desc:r.desc,status:'טרם החל',date:''})),statusApt:statusApt().map(r=>({id:uid(),desc:r.desc,status:'טרם החל',date:''})),
   planNames:a.length?[...new Set(a.flatMap(x=>(x.plans||[]).map(p=>p.name).filter(Boolean)))]:PLANS.slice()}}
 function askName(title,def){return new Promise(r=>{const d=$('#tplD');$('#tplT').textContent=title;$('#tplN').value=def||'';d.showModal();setTimeout(()=>{$('#tplN').focus();$('#tplN').select()},50);
   const end=v=>{d.onclose=null;d.close();r(v)};
@@ -1396,7 +1410,7 @@ function applyHoTpl(r,t){if(!t)return r;const d=t.data||{};const o={...r};
   return o}
 function vTemplates(){
   const groups=['m','apt','bldg'];
-  const sum=t=>{const d=t.data||{};return t.kind==='m'?`${(d.status||[]).length} שלבי סטטוס בנייה · ${(d.planNames||[]).length} סוגי תוכניות לדירות`:`${(d.locs||[]).length} מיקומים · ${(d.tours||[]).length} סיורים · ${(d.notes||[]).length} הערות כלליות`};
+  const sum=t=>{const d=t.data||{};return t.kind==='m'?`${(d.status||[]).length} שלבי בניין${d.statusApt?` + ${d.statusApt.length} שלבי דירות`:''} · ${(d.planNames||[]).length} סוגי תוכניות לדירות`:`${(d.locs||[]).length} מיקומים · ${(d.tours||[]).length} סיורים · ${(d.notes||[]).length} הערות כלליות`};
   $('#main').innerHTML=`<p style="margin:0"><a href="#home">‹ חזרה לפרויקטים</a></p><h1>תבניות דוחות שמורות</h1>
   <div class="card" style="border-color:var(--green)"><b>איך זה עובד</b><p class="note" style="margin:4px 0 0">שומרים דוח כתבנית מתוך <b>ארכיון</b> של כל פרויקט (כפתור "שמור כתבנית"). התבנית שומרת רק את המבנה – מיקומים, כותרות, פסקת טקסט, שמות סיורים ותפקידים, שלבי סטטוס בנייה – בלי פרטי בניין, תאריכים, אנשים, תמונות ותוכניות. בפתיחת פרויקט חדש או דוח מסירה חדש בוחרים תבנית מהרשימה. העיצוב (לוגו, תחתית, כותרות) משותף לכל הדוחות בלאו הכי.</p></div>
   ${groups.map(k=>{const L=tplList(k);return `<h2>${tplKind(k)} <span class="note">(${L.length})</span></h2>${L.length?`<div class="card">${L.map(t=>`<div class="arow" data-tid="${esc(t.id)}"><div><b>${esc(t.name)}</b><small>${esc(sum(t))} · נשמרה ${esc(new Date(t.ts).toLocaleDateString('he-IL'))}</small>
@@ -1428,7 +1442,7 @@ async function importProject(file,say){
   const w=(path,data)=>db.doc(path).set(data);
   const P={...D.project};
   s.meta.project=P;await w(b+'meta/project',P);
-  for(const[k,v]of[['status',{rows:D.status||[]}],['apts',{list:D.apartments||[]}],['summ',{map:D.summaries||{}}]]){s.meta[k]=v;await w(b+'meta/'+k,v)}
+  for(const[k,v]of[['status',{rows:D.status||[],...(D.statusApt?{apt:D.statusApt}:{})}],['apts',{list:D.apartments||[]}],['summ',{map:D.summaries||{}}]]){s.meta[k]=v;await w(b+'meta/'+k,v)}
   let n=0;const E=(D.entries||[]).filter(e=>e&&e.id&&!e.deleted);
   for(const e of E){const{id,seed,...x}=e;await w(b+'entries/'+id,x);if(++n%10===0)say(`מייבא תיעוד ${n}/${E.length}…`)}
   for(const r of D.handover||[]){const{id,findings,...x}=r;if(!id)continue;await w(b+'ho/'+id,x);for(const f of findings||[]){const{id:fid,...y}=f;if(fid)await w(b+'hof/'+fid,{...y,hid:id})}}
@@ -1514,7 +1528,7 @@ function vArchive(){
     if(b.dataset.ar==='del'){if(!await askDel(`למחוק את עותק ה-PDF של "${r.label}" שהופק ב-${when(r.ts)}?`))return;const{id,...rest}=r;st(S.pid).reps.set(id,{...r,deleted:true});await put(base(S.pid)+'reports/'+id,{...rest,deleted:true});toast('העותק נמחק');vArchive()}};
 }
 /* ---------- report design (company-wide): page header, footer, headings ---------- */
-const TITLES=[['cover','דוח פיקוח באתר','hl','l','c'],['sched','לוחות זמנים','hl','l','c'],['insp','פרטי מפקחים','plain','m','r'],['status','טבלת סטטוס בניה כללית','plain','m','c'],['summary','סיכום התקדמות חודשי','plain','m','c'],['ext','תיעוד התקדמות חיצוני','plain','m','r'],['common','תיעוד עבודות בשטחים המשותפים','plain','m','r'],['apts','תיעוד התקדמות דירות בעלים','plain','m','c'],['plans','טבלת תוכניות מצורפות','plain','m','r'],['aptwork','תיעוד התקדמות בעבודות בדירה','plain','m','r'],
+const TITLES=[['cover','דוח פיקוח באתר','hl','l','c'],['sched','לוחות זמנים','hl','l','c'],['insp','פרטי מפקחים','plain','m','r'],['status','טבלת סטטוס בנייה – הבניין','plain','m','c'],['statusApt','טבלת סטטוס בנייה – עבודות בדירות','plain','m','c'],['summary','סיכום התקדמות חודשי','plain','m','c'],['ext','תיעוד התקדמות חיצוני','plain','m','r'],['common','תיעוד עבודות בשטחים המשותפים','plain','m','r'],['apts','תיעוד התקדמות דירות בעלים','plain','m','c'],['plans','טבלת תוכניות מצורפות','plain','m','r'],['aptwork','תיעוד התקדמות בעבודות בדירה','plain','m','r'],
  ['hoTitle','כותרת הדוח','hl','l','c','h',1],['hoBldg','פרטי בניין','plain','m','r','h'],['hoApt','פרטי הדירה','plain','m','r','h'],['hoPart','משתתפים','plain','m','r','h'],['hoInsp','פרטי מפקחים','plain','m','r','h'],
  ['hoIntro','כותרת פסקת הטקסט','hl','m','c','h',1],['hoNotes','כותרת טבלת ההערות הכלליות','plain','m','r','h',1],['hoSum','רשימת ממצאים','plain','m','c','h'],['hoLoc','כותרת כל מיקום (1. גג עליון)','ul','m','r','h',1]];
 const perFor=n=>n<=1?1:(n===2||n===4)?2:3;
@@ -1619,7 +1633,7 @@ function layout(I){
     const lks=cell=>(cell.lk||Array(cell.links||0).fill('צפיה בקובץ')).map(l=>typeof l==='string'?{t:l}:l);
     const cellH=(cell,i)=>{let h=lines(cell,i).length*LH+lks(cell).length*LH;const n=imgLines(cell,i);if(n)h=Math.max(h,n*cell.ih+(n-1)*GAP);return h+PAD*2};
     const rowH=r=>Math.max(30,...r.map(cellH));
-    const header=()=>{let x=XR;cols.forEach((c,i)=>{x-=W[i];rect(x,y,W[i],HH,'#f0f0f0');text(c.t,x+W[i]-PAD,y+20,SZ,800)});y+=HH};
+    const header=()=>{let x=XR;cols.forEach((c,i)=>{x-=W[i];rect(x,y,W[i],HH,o.hc||'#f0f0f0');text(c.t,x+W[i]-PAD,y+20,SZ,800,o.hink?{color:o.hink}:undefined)});y+=HH};
     const drawRow=(r,h)=>{let x=XR;r.forEach((cell,i)=>{x-=W[i];const x0=x,w=W[i];rect(x0,y,w,h,cell.fill);
       let ty=y+PAD+15;for(const l of lines(cell,i)){text(l,x0+w-PAD,ty,SZ,cell.b?700:400,{color:cell.color});ty+=LH}
       for(const l of lks(cell)){const t=clip(l.t,w-PAD*2,SZ);text(t,x0+w-PAD,ty,SZ,400,{u:1,color:l.src?'#0b5fa5':'#111'});if(l.src){const W=tw(t,SZ);ops.lk.push({x:x0+w-PAD-W-2,y:ty-15,w:W+4,h:LH,src:l.src,name:l.name,type:l.type})}ty+=LH}
@@ -1722,7 +1736,9 @@ function layout(I){
   table([{t:'שם',w:150},{t:'מייל',w:250},{t:'חברה',w:130},{t:'תפקיד',w:0}],P.inspectors.map(x=>[{t:x.name},{t:x.email},{t:x.company||'ט.ל הנדסה'},{t:x.role}]),{title:T('insp')});
   /* 2. building status */
   newPage();
-  table([{t:'תיאור',w:0},{t:'סטטוס',w:112},{t:'תאריך',w:112}],I.status.map(r=>{const f=FILL[r.status]||[];return[{t:r.desc},{t:r.status,fill:f[0],color:f[1]},{t:dLong(r.date)}]}),{title:T('status')});
+  const stRow=r=>{const f=FILL[r.status]||[];return[{t:r.desc},{t:r.status,fill:f[0],color:f[1]},{t:dLong(r.date)}]};
+  table([{t:'שלב בבניין',w:0},{t:'סטטוס',w:112},{t:'תאריך',w:112}],I.status.map(stRow),{title:T('status'),hc:'#1c6fb5',hink:'#fff'});
+  if(I.statusApt&&I.statusApt.length)table([{t:'עבודות בדירות',w:0},{t:'סטטוס',w:112},{t:'תאריך',w:112}],I.statusApt.map(stRow),{title:T('statusApt'),hc:'#4c9a2a',hink:'#fff'});
   /* 3. summary + exterior */
   newPage();
   table([{t:'תאריך',w:110},{t:'תיאור',w:0}],[[{t:'חודש '+MONTHS[+I.m.split('-')[1]-1]},{t:I.summary||''}]],{title:T('summary')});
@@ -1764,7 +1780,7 @@ async function reportInput(){
   await Promise.race([fontsOk,new Promise(r=>setTimeout(r,4000))]);
   const [render,map,hd,sched]=await Promise.all([loadImg(P.render),loadImg(P.map),loadImg(des().header),P.schedule&&P.schedule.type==='image'?loadImg(P.schedule.src):null]);
   const apts2=await Promise.all(apts().map(async a=>({...a,plans:await Promise.all(a.plans.map(async p=>({...p,im:await loadImg(p.img),fims:(await Promise.all((p.files||[]).map(fileObj).filter(x=>x.type==='image').map(x=>loadImg(x.src)))).filter(Boolean)}))),ents:await withImgs(es.filter(e=>e.sec==='apt'&&e.apt===a.num))})));
-  return {P,m,render,map,hd,sched,status:status(),summary:summ()[m],ext:await withImgs(es.filter(e=>e.sec==='ext')),com:await withImgs(es.filter(e=>e.sec==='common')),apts:apts2};
+  return {P,m,render,map,hd,sched,status:status(),statusApt:statusApt(),summary:summ()[m],ext:await withImgs(es.filter(e=>e.sec==='ext')),com:await withImgs(es.filter(e=>e.sec==='common')),apts:apts2};
 }
 const footerText=(c,i,N,issue,yy)=>{const D=des();c.fillStyle=D.fcolor;c.font=fnt(11,600);c.direction='rtl';c.textAlign='right';if(D.fpage)c.fillText(`עמוד ${i} מתוך ${N}`,770,yy);
   c.textAlign='center';c.fillText(clip(D.foot||'',D.fpage||D.fdate?560:740,11),PW/2,yy);
