@@ -273,8 +273,19 @@ dialog{border-radius:14px}
 #camZ{position:absolute;bottom:130px;inset-inline:15%;width:70%;z-index:2;accent-color:#fff}
 .cbot{position:absolute;bottom:0;inset-inline:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:14px 14px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000c);z-index:2}
 .shutter{width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:#fff3;cursor:pointer}.shutter:active{background:#fff}.shutter:disabled{opacity:.5}
-.cthumbs{display:flex;gap:4px;overflow-x:auto;min-height:56px;align-items:center}.cthumbs img{width:42px;height:56px;object-fit:cover;border-radius:6px;border:2px solid #fff;flex:none}
+.cthumbs{display:flex;gap:4px;overflow-x:auto;min-height:56px;align-items:center}
+.cth{position:relative;border:0;padding:0;background:none;flex:none;cursor:pointer}.cth img{width:42px;height:56px;object-fit:cover;border-radius:6px;border:2px solid #fff;display:block}
+.cth span{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font-size:14px;text-shadow:0 0 4px #000}
+.cmode{position:absolute;bottom:112px;inset-inline:0;margin:auto;width:max-content;display:flex;gap:4px;background:#0008;border-radius:20px;padding:3px;z-index:3}
+.cmode button{border:0;background:none;color:#fff;font:inherit;font-weight:700;font-size:14px;padding:6px 14px;border-radius:16px;cursor:pointer}.cmode button[aria-pressed=true]{background:#fff;color:#000}
+#camD.vmode .shutter{background:#e3241b;border-color:#fff}
+#camD.rec .shutter{background:#e3241b;border-radius:16px;transform:scale(.8)}
+#camD.rec .cmode{opacity:.3;pointer-events:none}
+.crec{position:absolute;top:calc(14px + env(safe-area-inset-top));inset-inline:0;margin:auto;width:max-content;background:#e3241b;color:#fff;font-weight:700;padding:4px 12px;border-radius:14px;z-index:3}
+#camZ{bottom:160px}
 #camOk{justify-self:start;min-width:96px}
+.vbadge{position:absolute;inset:0;margin:auto;width:34px;height:34px;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center;font-size:15px;pointer-events:none}
+#lb video{flex:1;min-height:0;max-width:100%;background:#000}
 </style>
 </head>
 <body>
@@ -321,9 +332,11 @@ dialog{border-radius:14px}
 <dialog id="camD" aria-label="מצלמה"><div class="cwrap"><video id="camV" playsinline muted autoplay></video>
  <div class="ctop"><button class="cbtn" id="camX" aria-label="סגור את המצלמה">✕</button><button class="cbtn" id="camF" hidden>⚡ פלאש כבוי</button></div>
  <input type="range" id="camZ" hidden aria-label="זום">
+ <div class="crec" id="camR" hidden>0:00</div>
+ <div class="cmode" id="camM" role="group" aria-label="מצב צילום"><button data-cm="photo" aria-pressed="true">תמונה</button><button data-cm="video" aria-pressed="false">וידאו</button></div>
  <div class="cbot"><div class="cthumbs" id="camT"></div><button class="shutter" id="camS" aria-label="צלם"></button><button class="btn p" id="camOk">סגור</button></div></div></dialog>
 <dialog id="txtD" aria-labelledby="txtL"><label class="f" id="txtL">טקסט לסימון על התמונה<input id="txtI" autocomplete="off"></label><div class="row" style="margin-top:10px"><button class="btn p" id="txtY">הוסף</button><button class="btn" id="txtN">ביטול</button></div></dialog>
-<dialog id="lb" aria-label="תמונה בגודל מלא"><button class="btn" id="lbX" aria-label="סגור">✕ סגור</button><img id="lbI" alt=""><p id="lbC"></p></dialog>
+<dialog id="lb" aria-label="תמונה בגודל מלא"><button class="btn" id="lbX" aria-label="סגור">✕ סגור</button><img id="lbI" alt=""><video id="lbV" controls playsinline hidden></video><p id="lbC"></p></dialog>
 <dialog id="pick" aria-labelledby="pickT"><div class="calh"><b id="pickT">איזה דוח?</b><button class="btn" id="pickX" aria-label="סגור">✕</button></div><p class="note" id="pickP" style="margin:0 0 10px"></p><div id="pickB"></div></dialog>
 <dialog id="delD" aria-labelledby="delT"><p id="delT" style="font-weight:700"></p><label class="f">לאישור, כתוב את המילה <b>מחיקה</b><input id="delI" autocomplete="off"></label>
  <div class="row" style="margin-top:12px"><button class="btn x" id="delY" disabled style="border:1px solid var(--red)">מחק לצמיתות</button><button class="btn" id="delN">ביטול</button></div></dialog>
@@ -346,7 +359,7 @@ dialog{border-radius:14px}
 {
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
-const safeSrc=s=>{s=String(s||'');return /^(img\/[\w.\-]+|pend\/[\w\-]+\.(jpg|png|pdf)|https:\/\/waebtmsbjtwihlyposex\.supabase\.co\/storage\/v1\/object\/public\/[\w.\-~%\/]+|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)$/.test(s)?s:''};
+const safeSrc=s=>{s=String(s||'');return /^(img\/[\w.\-]+|pend\/[\w\-]+\.(jpg|png|pdf|mp4|webm)|https:\/\/waebtmsbjtwihlyposex\.supabase\.co\/storage\/v1\/object\/public\/[\w.\-~%\/]+|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+)$/.test(s)?s:''};
 const MONTHS=['ינואר','פברואר','מרץ','אפריל','מאי','יוני','יולי','אוגוסט','ספטמבר','אוקטובר','נובמבר','דצמבר'];
 const mName=ym=>{const[y,m]=ym.split('-');return MONTHS[+m-1]+' '+y};
 const dShort=d=>{const[y,m,dd]=d.split('-');return (+dd)+'.'+(+m)+'.'+y.slice(2)};
@@ -420,7 +433,7 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
     this.busy=true;this.onState();
     try{await this.uploadBlobs();await this.pushOutbox();for(const c of this.subs.keys())if(!this.fetched.has(c))await this.pull(c);await this.poll();this.online=true}
     catch(e){this.online=false;console.warn('sync',e)}finally{this.busy=false;this.onState()}},
-  async addBlob(blob,folder){const id=uid().slice(1)+Math.random().toString(36).slice(2,6),type=blob.type||'image/jpeg',ext=type==='application/pdf'?'pdf':type==='image/png'?'png':'jpg';
+  async addBlob(blob,folder){const id=uid().slice(1)+Math.random().toString(36).slice(2,6),type=blob.type||'image/jpeg',ext=type==='application/pdf'?'pdf':type==='image/png'?'png':/^video\/mp4/.test(type)?'mp4':/^video\//.test(type)?'webm':'jpg';
     await idb.put('blobs',id,{blob,type,ext,folder:folder||S.pid||'app',ts:Date.now()});await this.count();this.kick();return `pend/${id}.${ext}`}
 };
 /* drop-in replacements for the artifact runtime (same shapes the app already uses) */
@@ -524,7 +537,7 @@ async function storeFile(f,max){
 /* ---------- public links (TL Media connector → Supabase storage), like Reporto ---------- */
 const MEDIA='TL Media';
 const linkKey=src=>src.replace(/^\/_blob\//,'b~').replace(/^img\//,'i~').replace(/[^A-Za-z0-9_\-.~]/g,'_').slice(0,180);
-const linkOf=src=>{if(/^https:\/\//.test(src||''))return src;const v=st(S.pid).links.get(src);return v&&v.url};
+const linkOf=src=>{const vv=S.vmap&&S.vmap.get(src);if(vv!==undefined)return /^https:\/\//.test(vv)?vv:undefined;if(/^https:\/\//.test(src||''))return src;const v=st(S.pid).links.get(src);return v&&v.url};
 const b64of=blob=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(String(f.result).split(',')[1]);f.readAsDataURL(blob)});
 async function blobOf(src){
   if(/^data:/.test(src)){const[h,d]=src.split(',');const t=(h.match(/^data:([^;]+)/)||[])[1]||'image/jpeg';return new Blob([b64bytes(d)],{type:t})}
@@ -641,8 +654,8 @@ function erow(e,apt){
     <button class="btn x" data-act="del" aria-label="מחק שורה">מחק</button>
    </div>
    <textarea data-f="work" rows="2" placeholder="מלאכה / הערה">${esc(e.work)}</textarea>
-   <div class="phs">${(e.photos||[]).map((p,k)=>`<div class="pht" data-k="${k}"><img src="${esc(safeSrc(ph(p)))}" alt="תמונה ${k+1}" data-act="ann">${p&&p.marks&&p.marks.length?'<span class="mk">מסומן</span>':''}
-     <button class="pa" data-act="ann" aria-label="סימון עיגול, חץ או טקסט על התמונה">${PA}</button>
+   <div class="phs">${(e.photos||[]).map((p,k)=>`<div class="pht" data-k="${k}"><img src="${esc(safeSrc(ph(p)))}" alt="תמונה ${k+1}" data-act="ann">${isVid(p)?'<span class="vbadge" aria-label="סרטון">▶</span>':''}${p&&p.marks&&p.marks.length?'<span class="mk">מסומן</span>':''}
+     <button class="pa" data-act="ann" aria-label="${isVid(p)?'הפעלת הסרטון':'סימון עיגול, חץ או טקסט על התמונה'}">${isVid(p)?'▶ הפעל':PA}</button>
      <button class="pd" data-act="rmph" aria-label="מחק תמונה">×</button></div>`).join('')}
     ${addTiles(`ent:${esc(e.id)}`)}
    </div></div>`;
@@ -692,9 +705,7 @@ function docView(mode){
   };
   zones(M,async(z,files)=>{
     const id=z.slice(4);let e=entries().find(x=>x.id===id);if(!e)return;flush();
-    const imgs=files.filter(f=>/^image\//.test(f.type));if(!imgs.length){toast('אפשר להוסיף כאן רק תמונות');return}
-    toast(imgs.length>1?`מעלה ${imgs.length} תמונות…`:'מעלה…');const P=(e.photos||[]).slice();
-    for(const f of imgs){try{P.push((await storeFile(f,3200)).src)}catch(_){toast('תמונה אחת לא נטענה')}}
+    const P=await addMedia(files,e.photos);if(!P)return;
     e=entries().find(x=>x.id===id)||e;await saveEntry({...e,photos:P});again();toast('נוספו תמונות ✓');
   });
   const zc=M.onchange;
@@ -703,31 +714,80 @@ function docView(mode){
     if(f==='date'&&t.value){saveEntry({...e,date:t.value});if(!t.value.startsWith(S.month)){toast('השורה עברה ל'+mName(t.value.slice(0,7)));t.blur();again()}}};
 }
 
-/* ---------- in-app camera: live back camera, flash, zoom, several shots in a row ---------- */
+/* ---------- video: a clip is stored next to a poster image (with a ▶ mark); everything that shows photos shows the poster,
+   and in the PDF the poster links to the clip in the cloud ---------- */
+const isVid=p=>!!(p&&typeof p==='object'&&p.video);
+const vidSrc=s=>{s=String(s||'');return /^(pend\/[\w-]+\.(mp4|webm)|https:\/\/waebtmsbjtwihlyposex\.supabase\.co\/storage\/v1\/object\/public\/[\w.\-~%\/]+)$/.test(s)?s:''};
+async function posterOf(blob){
+  const u=URL.createObjectURL(blob),v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=u;
+  try{await new Promise((res,rej)=>{v.onloadeddata=res;v.onerror=rej;setTimeout(res,6000)});try{v.currentTime=Math.min(.3,(v.duration||1)/3);await new Promise(r=>{v.onseeked=r;setTimeout(r,1500)})}catch(_){}
+    const w=v.videoWidth||1280,h=v.videoHeight||720,r=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.round(w*r);c.height=Math.round(h*r);const x=c.getContext('2d');
+    x.fillStyle='#111';x.fillRect(0,0,c.width,c.height);try{x.drawImage(v,0,0,c.width,c.height)}catch(_){}
+    const R=Math.min(c.width,c.height)*.16,cx=c.width/2,cy=c.height/2;x.fillStyle='#000a';x.beginPath();x.arc(cx,cy,R,0,7);x.fill();x.lineWidth=R*.12;x.strokeStyle='#fff';x.stroke();
+    x.fillStyle='#fff';x.beginPath();x.moveTo(cx-R*.32,cy-R*.48);x.lineTo(cx+R*.52,cy);x.lineTo(cx-R*.32,cy+R*.48);x.closePath();x.fill();
+    const d=Math.round(v.duration||0);if(d){x.font=`700 ${Math.round(R*.42)}px Arial`;x.textAlign='left';x.fillStyle='#000a';const t=`▶ ${Math.floor(d/60)}:${String(d%60).padStart(2,'0')}`,tw2=x.measureText(t).width;x.fillRect(10,c.height-R*.62-10,tw2+R*.4,R*.62);x.fillStyle='#fff';x.fillText(t,10+R*.2,c.height-10-R*.17)}
+    return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}finally{URL.revokeObjectURL(u)}}
+async function mediaItem(f){
+  if(/^video\//.test(f.type)){if(f.size>150*1048576)throw new Error('הסרטון גדול מדי (מעל 150MB)');
+    const pb=await posterOf(f),poster=blobUrl(await S.assets.upload(pb)),video=blobUrl(await S.assets.upload(f));return{src:poster,video,kind:'video'}}
+  return (await storeFile(f,3200)).src}
+async function addMedia(files,P){
+  const ok=files.filter(f=>/^(image|video)\//.test(f.type));if(!ok.length){toast('אפשר להוסיף כאן רק תמונות או סרטונים');return null}
+  toast(ok.length>1?`מעלה ${ok.length} קבצים…`:'מעלה…');P=(P||[]).slice();
+  for(const f of ok){try{P.push(await mediaItem(f))}catch(e){toast(e&&e.message&&/גדול/.test(e.message)?e.message:'קובץ אחד לא נטען')}}
+  return P}
+function playVideo(p){const d=$('#lb'),v=$('#lbV'),i=$('#lbI'),s=vidSrc(p.video);if(!s){toast('הסרטון לא זמין');return}
+  i.hidden=true;v.hidden=false;v.src=s;$('#lbC').textContent=p.cap||'';d.showModal();v.play().catch(()=>{});d.addEventListener('close',()=>{v.pause();v.removeAttribute('src');v.load();v.hidden=true;i.hidden=false},{once:true})}
+/* ---------- in-app camera: live back camera, flash, zoom, several shots in a row, video clips ---------- */
 async function openCamera(onDone){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return false;
-  let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}},audio:false})}
-  catch(e){toast(e&&e.name==='NotAllowedError'?'אין הרשאה למצלמה. אשר מצלמה לאתר/לאפליקציה בהגדרות, או לחץ שוב לצילום רגיל':'המצלמה לא נפתחה – לחץ שוב לצילום רגיל');return false}
-  const d=$('#camD'),v=$('#camV'),track=stream.getVideoTracks()[0],F=$('#camF'),Z=$('#camZ'),T=$('#camT'),OK=$('#camOk'),SH=$('#camS');
-  v.srcObject=stream;try{await v.play()}catch(_){}
-  const caps=track.getCapabilities?track.getCapabilities():{};
-  let ic=null,pc=null;try{if('ImageCapture' in window){ic=new ImageCapture(track);pc=await ic.getPhotoCapabilities()}}catch(_){ic=null;pc=null}
-  const canFlash=!!(pc&&(pc.fillLightMode||[]).includes('flash')),canTorch=!!caps.torch;let flash=false;
-  F.hidden=!(canFlash||canTorch);F.textContent='⚡ פלאש כבוי';F.setAttribute('aria-pressed','false');
-  F.onclick=async()=>{flash=!flash;F.textContent=flash?'⚡ פלאש פועל':'⚡ פלאש כבוי';F.setAttribute('aria-pressed',flash);if(!canFlash&&canTorch){try{await track.applyConstraints({advanced:[{torch:flash}]})}catch(_){}}};
-  if(caps.zoom&&caps.zoom.max>caps.zoom.min){Z.min=caps.zoom.min;Z.max=Math.min(caps.zoom.max,10);Z.step=caps.zoom.step||.1;Z.value=(track.getSettings().zoom)||caps.zoom.min;Z.hidden=false;
-    Z.oninput=()=>track.applyConstraints({advanced:[{zoom:+Z.value}]}).catch(()=>{})}else Z.hidden=true;
-  const shots=[];T.innerHTML='';const upd=()=>{OK.textContent=shots.length?`סיום (${shots.length})`:'סגור'};upd();
-  SH.onclick=async()=>{SH.disabled=true;let blob=null;
-    if(ic){try{const o={};if(pc&&pc.imageWidth&&pc.imageWidth.max)o.imageWidth=pc.imageWidth.max;if(flash&&canFlash)o.fillLightMode='flash';blob=await ic.takePhoto(o)}catch(_){blob=null}}
+  const d=$('#camD'),v=$('#camV'),F=$('#camF'),Z=$('#camZ'),T=$('#camT'),OK=$('#camOk'),SH=$('#camS'),RT=$('#camR');
+  const canRec=typeof MediaRecorder!=='undefined';$('#camM').hidden=!canRec;
+  let stream=null,track=null,ic=null,pc=null,caps={},mode='photo',flash=false,rec=null,recT=0,timer=0;
+  const get=async m=>{const vid=m==='video'?{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}};
+    if(m==='video'){try{return await navigator.mediaDevices.getUserMedia({video:vid,audio:true})}catch(_){} }
+    return navigator.mediaDevices.getUserMedia({video:vid,audio:false})};
+  const setup=async m=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=await get(m);track=stream.getVideoTracks()[0];v.srcObject=stream;try{await v.play()}catch(_){}
+    caps=track.getCapabilities?track.getCapabilities():{};ic=null;pc=null;
+    if(m==='photo'){try{if('ImageCapture' in window){ic=new ImageCapture(track);pc=await ic.getPhotoCapabilities()}}catch(_){ic=null;pc=null}}
+    const canFlash=!!(pc&&(pc.fillLightMode||[]).includes('flash'));F.hidden=!(canFlash||caps.torch);F._flash=canFlash;
+    if(flash&&!canFlash&&caps.torch){try{await track.applyConstraints({advanced:[{torch:true}]})}catch(_){}}
+    if(caps.zoom&&caps.zoom.max>caps.zoom.min){Z.min=caps.zoom.min;Z.max=Math.min(caps.zoom.max,10);Z.step=caps.zoom.step||.1;Z.value=(track.getSettings().zoom)||caps.zoom.min;Z.hidden=false}else Z.hidden=true};
+  try{await setup('photo')}catch(e){toast(e&&e.name==='NotAllowedError'?'אין הרשאה למצלמה. אשר מצלמה לאתר/לאפליקציה בהגדרות, או לחץ שוב לצילום רגיל':'המצלמה לא נפתחה – לחץ שוב לצילום רגיל');return false}
+  Z.oninput=()=>track&&track.applyConstraints({advanced:[{zoom:+Z.value}]}).catch(()=>{});
+  F.textContent='⚡ פלאש כבוי';F.setAttribute('aria-pressed','false');
+  F.onclick=async()=>{flash=!flash;F.textContent=flash?'⚡ פלאש פועל':'⚡ פלאש כבוי';F.setAttribute('aria-pressed',flash);if(!F._flash&&caps.torch){try{await track.applyConstraints({advanced:[{torch:flash}]})}catch(_){}}};
+  const shots=[];T.innerHTML='';
+  const upd=()=>{OK.textContent=shots.length?`סיום (${shots.length})`:'סגור'};upd();
+  const thumb=(url,isV)=>{const i=shots.length-1;T.insertAdjacentHTML('beforeend',`<button class="cth" data-i="${i}" aria-label="מחק צילום ${i+1}"><img src="${url}" alt="">${isV?'<span>▶</span>':''}</button>`);T.scrollLeft=-1e5};
+  T.onclick=async ev=>{const b=ev.target.closest('.cth');if(!b)return;if(!await ask('למחוק את הצילום הזה?'))return;shots[+b.dataset.i]=null;b.remove();upd2()};
+  const upd2=()=>{const n=shots.filter(Boolean).length;OK.textContent=n?`סיום (${n})`:'סגור'};
+  const frame=()=>{const c=document.createElement('canvas'),r=Math.min(1,320/Math.max(v.videoWidth||1,v.videoHeight||1));c.width=Math.round((v.videoWidth||320)*r);c.height=Math.round((v.videoHeight||240)*r);c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)};
+  const setMode=async m=>{if(rec||m===mode)return;mode=m;document.querySelectorAll('#camM [data-cm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cm===m));d.classList.toggle('vmode',m==='video');
+    try{await setup(m)}catch(_){toast('המצלמה לא נפתחה');}};
+  $('#camM').onclick=ev=>{const b=ev.target.closest('[data-cm]');if(b)setMode(b.dataset.cm)};
+  const stopRec=()=>{if(rec&&rec.state!=='inactive')rec.stop()};
+  SH.onclick=async()=>{
+    if(mode==='video'){
+      if(rec){stopRec();return}
+      const mt=['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'';
+      const chunks=[];rec=new MediaRecorder(stream,mt?{mimeType:mt,videoBitsPerSecond:2500000}:{videoBitsPerSecond:2500000});
+      rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+      rec.onstop=()=>{clearInterval(timer);d.classList.remove('rec');RT.hidden=true;const type=(rec.mimeType||mt||'video/webm').split(';')[0];const blob=new Blob(chunks,{type});rec=null;
+        if(blob.size){shots.push(new File([blob],`video-${Date.now()}.${/mp4/.test(type)?'mp4':'webm'}`,{type}));thumb(frame(),true);upd2()}};
+      rec.start(1000);recT=Date.now();d.classList.add('rec');RT.hidden=false;RT.textContent='0:00';
+      timer=setInterval(()=>{const s=Math.round((Date.now()-recT)/1000);RT.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(s>=60){stopRec();toast('הסרטון נעצר אחרי דקה')}},500);return}
+    SH.disabled=true;let blob=null;
+    if(ic){try{const o={};if(pc&&pc.imageWidth&&pc.imageWidth.max)o.imageWidth=pc.imageWidth.max;if(flash&&F._flash)o.fillLightMode='flash';blob=await ic.takePhoto(o)}catch(_){blob=null}}
     if(!blob&&v.videoWidth){const cv=document.createElement('canvas');cv.width=v.videoWidth;cv.height=v.videoHeight;cv.getContext('2d').drawImage(v,0,0);blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92))}
-    if(blob){shots.push(new File([blob],`camera-${Date.now()}.jpg`,{type:'image/jpeg'}));const u=URL.createObjectURL(blob);T.insertAdjacentHTML('beforeend',`<img src="${u}" alt="">`);T.scrollLeft=-1e5;
-      d.classList.add('snap');setTimeout(()=>d.classList.remove('snap'),160);upd()}else toast('הצילום נכשל');
+    if(blob){shots.push(new File([blob],`camera-${Date.now()}.jpg`,{type:'image/jpeg'}));thumb(URL.createObjectURL(blob),false);d.classList.add('snap');setTimeout(()=>d.classList.remove('snap'),160);upd2()}else toast('הצילום נכשל');
     SH.disabled=false};
-  const stop=()=>{stream.getTracks().forEach(t=>t.stop());v.srcObject=null};
-  return new Promise(res=>{let fin=false;const end=send=>{if(fin)return;fin=true;stop();d.close();if(send&&shots.length)onDone(shots.slice());res(true)};
-    $('#camX').onclick=()=>{if(shots.length&&!confirm(`לבטל ${shots.length} תמונות שצולמו?`))return;end(false)};OK.onclick=()=>end(true);d.onclose=()=>end(true);d.showModal()});
+  return new Promise(res=>{let fin=false;const end=send=>{if(fin)return;fin=true;if(rec){rec.onstop=null;try{rec.stop()}catch(_){}rec=null;clearInterval(timer)}
+      if(stream)stream.getTracks().forEach(t=>t.stop());v.srcObject=null;d.classList.remove('rec','vmode');RT.hidden=true;
+      if(d.open)d.close();const out=shots.filter(Boolean);if(send&&out.length)onDone(out);res(true)};
+    $('#camX').onclick=async()=>{const n=shots.filter(Boolean).length;if(n&&!await ask(`לבטל ${n} צילומים שעוד לא נשמרו?`))return;end(false)};
+    OK.onclick=()=>{if(rec){stopRec();setTimeout(()=>end(true),600);return}end(true)};d.onclose=()=>end(true);
+    mode='photo';document.querySelectorAll('#camM [data-cm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cm==='photo'));d.showModal()});
 }
 /* ---------- photo marking: red circle / arrow / text, kept editable (orig + marks) and baked into src ---------- */
 const RED='#e3241b';
@@ -749,6 +809,7 @@ function askText(){return new Promise(r=>{const d=$('#txtD'),i=$('#txtI');i.valu
   const end=v=>{d.onclose=null;d.close();r(v)};$('#txtY').onclick=()=>end(i.value.trim());$('#txtN').onclick=()=>end('');
   i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();end(i.value.trim())}};d.onclose=()=>r('')})}
 function annotate(p){
+  if(isVid(p)){playVideo(p);return Promise.resolve(null)}
   return new Promise(async done=>{
     const orig=typeof p==='string'?p:(p.orig||p.src),marks=JSON.parse(JSON.stringify((p&&p.marks)||[]));
     const img=await loadImg(orig);if(!img){toast('התמונה לא נטענה');done(null);return}
@@ -801,7 +862,7 @@ function zones(M,onFiles){M._onFiles=onFiles;
 }
 const CAMI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',GALI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>';
 /* camera: the phone's own camera app (full quality, flash, zoom); gallery: several photos at once */
-const addTiles=z=>`<div class="pht add cam" tabindex="0" role="button" data-cam="1" data-z="${z}" aria-label="צילום במצלמה">${CAMI}צילום<input type="file" hidden accept="image/*" capture="environment"></div><div class="pht add" tabindex="0" role="button" data-z="${z}" aria-label="הוספה מהגלריה">${GALI}גלריה<input type="file" hidden multiple accept="image/*"></div>`;
+const addTiles=z=>`<div class="pht add cam" tabindex="0" role="button" data-cam="1" data-z="${z}" aria-label="צילום במצלמה">${CAMI}צילום<input type="file" hidden accept="image/*" capture="environment"></div><div class="pht add" tabindex="0" role="button" data-z="${z}" aria-label="הוספה מהגלריה">${GALI}גלריה<input type="file" hidden multiple accept="image/*,video/*"></div>`;
 const PA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>סמן';
 const zoneClick=ev=>{if(ev.target.closest('a,button,input,select,textarea'))return false;const d=ev.target.closest('[data-z]');if(!d)return false;
   if(d.dataset.cam&&!d._nocam&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&ev.currentTarget&&ev.currentTarget._onFiles){const fn=ev.currentTarget._onFiles,z=d.dataset.z;openCamera(f=>fn(z,f)).then(ok=>{if(!ok)d._nocam=1});return true}
@@ -1059,8 +1120,8 @@ $('#pickB').onclick=async ev=>{
 /* photo strip with marking, delete and caption – shared by notes and defects */
 const capOf=p=>(p&&typeof p==='object'&&p.cap)||'';
 const withCap=(p,cap)=>typeof p==='string'?(cap?{src:p,cap}:p):{...p,cap};
-const phStrip=(ps,z)=>`<div class="phs">${(ps||[]).map((p,k)=>`<div class="phc" data-k="${k}"><div class="pht"><img src="${esc(safeSrc(ph(p)))}" alt="תמונה ${k+1}" data-act="ann">${p&&p.marks&&p.marks.length?'<span class="mk">מסומן</span>':''}
-   <button class="pa" data-act="ann" aria-label="סימון עיגול, חץ או טקסט על התמונה">${PA}</button>
+const phStrip=(ps,z)=>`<div class="phs">${(ps||[]).map((p,k)=>`<div class="phc" data-k="${k}"><div class="pht"><img src="${esc(safeSrc(ph(p)))}" alt="תמונה ${k+1}" data-act="ann">${isVid(p)?'<span class="vbadge" aria-label="סרטון">▶</span>':''}${p&&p.marks&&p.marks.length?'<span class="mk">מסומן</span>':''}
+   <button class="pa" data-act="ann" aria-label="${isVid(p)?'הפעלת הסרטון':'סימון עיגול, חץ או טקסט על התמונה'}">${isVid(p)?'▶ הפעל':PA}</button>
    <button class="pd" data-act="rmph" aria-label="מחק תמונה">×</button></div><input data-cap="${k}" placeholder="כיתוב" aria-label="כיתוב לתמונה ${k+1}" value="${esc(capOf(p))}"></div>`).join('')}
   ${addTiles(z)}</div>`;
 async function photoAct(a,P){ /* returns new photos array or null */
@@ -1069,12 +1130,7 @@ async function photoAct(a,P){ /* returns new photos array or null */
   if(a.dataset.act==='ann'){let r=await annotate(P[k]);if(!r)return null;if(typeof r==='string'&&capOf(P[k]))r={src:r,cap:capOf(P[k])};else if(typeof r==='object')r={...r,cap:capOf(P[k])||undefined};P[k]=r;toast('הסימון נשמר ✓');return P}
   return null;
 }
-async function upPhotos(files,P){
-  const imgs=files.filter(f=>/^image\//.test(f.type));if(!imgs.length){toast('אפשר להוסיף כאן רק תמונות');return null}
-  toast(imgs.length>1?`מעלה ${imgs.length} תמונות…`:'מעלה…');P=(P||[]).slice();
-  for(const f of imgs){try{P.push((await storeFile(f,3200)).src)}catch(_){toast('תמונה אחת לא נטענה')}}
-  return P;
-}
+async function upPhotos(files,P){return addMedia(files,P)}
 const TOUR_NAMES=['סיור טרום מסירה','סיור טרום מסירה ראשון','סיור טרום מסירה שני','סיור טרום מסירה שלישי','מסירת מערכות','סיור מסירה סופי','מסירת הדירה','סיור בדיקת תיקונים'];
 const tours=R=>R.tours||[{name:R.kind==='apt'?'סיור טרום מסירה':'סיור טרום מסירה',date:R.preDate||'',time:R.preTime||'',people:clone(R.participants||[])},{name:R.kind==='apt'?'מסירת הדירה':'סיור מסירה סופי',date:R.finDate||'',time:R.finTime||'',people:[]}];
 const tourDate=(R,last)=>{const d=tours(R).map(t=>t.date).filter(Boolean);return last?d[d.length-1]||'':d[0]||''};
@@ -1172,7 +1228,7 @@ function vHFind(){
    <button class="btn" data-lstep="1" aria-label="מיקום הבא"${ix>=order.length-1?' disabled':''}>‹</button><span class="note">${ix+1}/${order.length}</span></div>
   <section class="lsec" data-loc="${esc(cur)}"><div class="sec"><h2>${esc(num(cur)+cur)}</h2><span>${fs.length} ליקויים</span></div>
    ${fs.map(fcard).join('')}
-   <div class="addf"><button class="btn" data-addf="${esc(cur)}">+ ליקוי ב${esc(cur)}</button><div class="btn g" tabindex="0" role="button" data-cam="1" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${CAMI}צילום ליקוי<input type="file" hidden accept="image/*" capture="environment"></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${GALI}ליקוי מהגלריה<input type="file" hidden multiple accept="image/*"></div></div></section>`:'<div class="card">אין עדיין מיקומים – הוסף מיקום למטה.</div>'}
+   <div class="addf"><button class="btn" data-addf="${esc(cur)}">+ ליקוי ב${esc(cur)}</button><div class="btn g" tabindex="0" role="button" data-cam="1" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${CAMI}צילום ליקוי<input type="file" hidden accept="image/*" capture="environment"></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${GALI}ליקוי מהגלריה<input type="file" hidden multiple accept="image/*,video/*"></div></div></section>`:'<div class="card">אין עדיין מיקומים – הוסף מיקום למטה.</div>'}
   <datalist id="locSug">${sug.filter(l=>!order.includes(l)).map(l=>`<option>${esc(l)}</option>`).join('')}</datalist>`;
   const M=$('#main');
   $('#locMgr').ontoggle=e=>{S.locMgr=e.target.open};
@@ -1272,12 +1328,12 @@ async function exportProject(pid,o,say){
       S.hid=''}
     const A=repList();let k=0;
     for(const r of A){say(`מוסיף עותקים מהארכיון ${++k}/${A.length}…`);try{const d=new Date(r.ts);add(`ארכיון - עותקים שהופקו/${fnm(r.label)} - ${d.toISOString().slice(0,10)} ${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.pdf`,await bytes(await blobOf(r.src)))}catch(_){}}
-    if(o.photos){const list=[],seen=new Set(),q=(src,name)=>{src=safeSrc(src);if(src&&!/^data:/.test(src)&&!seen.has(src)){seen.add(src);list.push([src,name])}};
-      if(P.render)q(P.render,'תמונות/הדמיה.jpg');
-      for(const e of entries())(e.photos||[]).forEach((p,i)=>q(ph(p),`תמונות/${e.date.slice(0,7)}/${fnm(secLabel(e))}/${e.date} ${fnm(e.loc)} ${i+1}.jpg`));
-      for(const r of H){(r.notes||[]).forEach((n,j)=>(n.photos||[]).forEach((p,i)=>q(ph(p),`תמונות/${fnm(hoLabel(r))}/הערות כלליות ${j+1}-${i+1}.jpg`)));
-        for(const f of hofAll(r.id))(f.photos||[]).forEach((p,i)=>q(ph(p),`תמונות/${fnm(hoLabel(r))}/${fnm(f.loc)}/${fnm((f.text||'ליקוי').slice(0,40))} ${i+1}.jpg`))}
-      for(const a of apts())for(const pl of a.plans||[])for(const f of (pl.files||[]).map(fileObj))if(f.src)q(f.src,`תוכניות/דירה ${fnm(a.num)}/${fnm(pl.name)} - ${fnm(f.name)}${f.type==='pdf'&&!/\.pdf$/i.test(f.name||'')?'.pdf':''}`);
+    if(o.photos){const list=[],seen=new Set(),q0=(src,name)=>{src=safeSrc(src);if(src&&!/^data:/.test(src)&&!seen.has(src)){seen.add(src);list.push([src,name])}},q=(p,name)=>{if(p&&typeof p==='object'&&p.video){const v=safeSrc(p.video)||'';q0(p.video,name.replace(/\.jpg$/,/\.webm(\?|$)/.test(v)?'.webm':'.mp4'));return}q0(typeof p==='string'?p:ph(p),name)};
+      if(P.render)q0(P.render,'תמונות/הדמיה.jpg');
+      for(const e of entries())(e.photos||[]).forEach((p,i)=>q(p,`תמונות/${e.date.slice(0,7)}/${fnm(secLabel(e))}/${e.date} ${fnm(e.loc)} ${i+1}.jpg`));
+      for(const r of H){(r.notes||[]).forEach((n,j)=>(n.photos||[]).forEach((p,i)=>q(p,`תמונות/${fnm(hoLabel(r))}/הערות כלליות ${j+1}-${i+1}.jpg`)));
+        for(const f of hofAll(r.id))(f.photos||[]).forEach((p,i)=>q(p,`תמונות/${fnm(hoLabel(r))}/${fnm(f.loc)}/${fnm((f.text||'ליקוי').slice(0,40))} ${i+1}.jpg`))}
+      for(const a of apts())for(const pl of a.plans||[])for(const f of (pl.files||[]).map(fileObj))if(f.src)q0(f.src,`תוכניות/דירה ${fnm(a.num)}/${fnm(pl.name)} - ${fnm(f.name)}${f.type==='pdf'&&!/\.pdf$/i.test(f.name||'')?'.pdf':''}`);
       let i=0;for(const[src,name]of list){if(++i%5===0)say(`מוסיף תמונות וקבצים ${i}/${list.length}…`);try{add(name,await bytes(await blobOf(src)))}catch(_){}}}
     const data={exported:new Date().toISOString(),project:P,status:status(),apartments:apts(),summaries:summ(),entries:entries(),
       handover:H.map(r=>({...r,findings:hofAll(r.id)})),archive:A.map(({id,...r})=>r),links:[...s.links.values()]};
@@ -1889,6 +1945,7 @@ async function makePdf(){
       if(todo.length)await Promise.all([w(),w(),w(),w()]);
     }
     if(cloud.pending){n.textContent='מעלה תמונות לענן…';await cloud.sync()}
+    S.vmap=new Map();{const walk=o=>{if(Array.isArray(o))o.forEach(walk);else if(o&&typeof o==='object'){if(o.video&&o.src)S.vmap.set(o.src,o.video);Object.values(o).forEach(walk)}};walk([entries(),HO(),hof()])}
     const miss=[...need].filter(([src])=>!linkOf(src));
     if(miss.length){const m=`${miss.length} תמונות/קבצים עדיין לא עלו לענן (אין קליטה) – בדוח הם יופיעו בלי קישור לגודל מלא. כדאי להפיק שוב כשיש קליטה.`;toast(m);const d=$('#mediaN');if(d)d.textContent=m}
     n.textContent='אורז PDF…';
