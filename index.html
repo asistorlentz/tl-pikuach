@@ -984,7 +984,7 @@ function vProject(){
    <label class="f">יזם<input data-k="developer" value="${esc(P.developer)}"></label>
    <label class="f">קבלן מבצע<input data-k="contractor" value="${esc(P.contractor||'')}"></label>
   </div>
-  ${dropZone('render','תמונת הדמיה (עמוד השער)',render,'image/*')}</div>
+  ${dropZone('render','תמונת הדמיה (עמוד השער – מופיעה גם בכל דוחות המסירה)',render,'image/*')}</div>
   <h2>לוחות זמנים</h2>
   <div class="card"><div class="grid">
    <label class="f">תחילת העבודות<input type="date" data-k="start" value="${esc(P.start)}"></label>
@@ -1068,7 +1068,7 @@ function newHo(kind,apt){
   const P=proj(),a=apts().find(x=>String(x.num)===String(apt))||{};
   return {id:'h'+uid().slice(1),kind,apt:kind==='apt'?String(apt):'',ts:Date.now(),
     title:kind==='apt'?'פרוטוקול טרום מסירה / מסירה':'פרוטוקול מסירת שטחים משותפים',
-    address:P.address||'',developer:P.developer||'',contractor:P.contractor||'',render:P.render||'',
+    address:P.address||'',developer:P.developer||'',contractor:P.contractor||'',render:'',
     floor:a.floor||'',area:a.area||'',owners:a.owners||'',parking:a.parking||'',storage:a.storage||'',
     tours:[{name:'סיור טרום מסירה',date:'',time:'',people:kind==='apt'?[{name:a.owners||'',role:'בעלי הדירה'},{name:'',role:'מפקח הדיירים'},{name:'',role:'נציג הקבלן'}]:[{name:'',role:'מפקח הדיירים'},{name:'',role:'נציגות הדיירים'},{name:'',role:'נציג הקבלן'}]},
       {name:kind==='apt'?'מסירת הדירה':'סיור מסירה סופי',date:'',time:'',people:[]}],
@@ -1078,9 +1078,10 @@ function newHo(kind,apt){
     notesTitle:kind==='apt'?'ממצאים כלליים':'הערות כלליות',notes:[],
     locs:kind==='apt'?['מבואת כניסה','סלון','מטבח','חדר רחצה כללי','מרפסת']:['גג עליון','חדר מדרגות','לובאים','לובי ראשי','חניון']};
 }
+const hoRender=R=>safeSrc(proj().render)||safeSrc(R&&R.render)||'';
 function openHo(hid,to){
   flush();S.hid=hid;try{localStorage.setItem('tl.hid',hid)}catch(_){}
-  const h='#'+(to||'hfind');if(location.hash!==h)location.hash=h;else render();
+  const h='#'+(to||'hinfo');if(location.hash!==h)location.hash=h;else render();
 }
 function openMonthly(){flush();S.hid='';try{localStorage.setItem('tl.hid','')}catch(_){}if(location.hash!=='#project')location.hash='#project';else render();openCal()}
 function openPick(){drawPick();const d=$('#pick');if(!d.open)d.showModal()}
@@ -1161,7 +1162,7 @@ function vHInfo(){
   <h2>פרטי הבניין</h2><div class="card"><div class="grid">
    <label class="f">כתובת הפרויקט<input data-k="address" value="${esc(R.address)}"></label><label class="f">יזם<input data-k="developer" value="${esc(R.developer)}"></label>
    <label class="f">קבלן<input data-k="contractor" value="${esc(R.contractor)}"></label></div>
-   ${dropZone('render','תמונת הדמיה',R.render?{src:R.render,type:'image',name:'הדמיה'}:null,'image/*')}</div>
+   ${dropZone('render','תמונת הדמיה (משותפת לכל הדוחות של הפרויקט)',hoRender(R)?{src:hoRender(R),type:'image',name:'הדמיה'}:null,'image/*')}</div>
   <h2>פרטי מפקחים</h2><div class="card">${lrows('inspectors',R.inspectors||[],[['name','שם'],['email','מייל'],['role','תפקיד']])}</div>`;
   const M=$('#main');
   M.oninput=ev=>{const t=ev.target;
@@ -1178,10 +1179,10 @@ function vHInfo(){
     const al=t.closest('[data-al]');if(al){flush();const l=al.dataset.al;list(l).push({});await save();vHInfo();const q=M.querySelectorAll(`[data-l="${l}"] .lrow input`);if(q.length)q[q.length-(l==='inspectors'?3:2)].focus();return}
     const dp=t.closest('[data-dp]');if(dp){flush();const l=dp.dataset.dp,L=list(l),i=+t.closest('[data-i]').dataset.i;const{name,email,...rest}=L[i]||{};L.splice(i+1,0,clone(rest));await save();vHInfo();const q=M.querySelector(`[data-l="${l}"] .lrow[data-i="${i+1}"] input[data-n=name]`);if(q)q.focus();return}
     const dl=t.closest('[data-dl]');if(dl){flush();const L=list(dl.dataset.dl),i=+t.closest('[data-i]').dataset.i;if(!await ask(`למחוק את השורה "${L[i].name||''}"?`))return;L.splice(i,1);await save();vHInfo();return}
-    const rm=t.closest('[data-rm]');if(rm){flush();R.render='';await save();vHInfo();return}
+    const rm=t.closest('[data-rm]');if(rm){if(!await ask('להסיר את ההדמיה? היא תוסר מכל הדוחות של הפרויקט (חודשי ומסירות).'))return;flush();R.render='';await save();if(proj().render)await saveMeta('project',{...proj(),render:''});vHInfo();return}
     zoneClick(ev)};
   sortable(M,'.lrow,.tour',(item,from,to)=>{flush();if(item.classList.contains('tour'))move(TS,from,to);else move(list(item.closest('[data-l]').dataset.l),from,to);save();vHInfo()});
-  zones(M,async(z,files)=>{toast('מעלה…');try{const r=await storeFile(files[0],1600);if(r.type!=='image')throw new Error('להדמיה צריך תמונה');flush();R.render=r.src;await save();toast('נשמר ✓');vHInfo()}catch(e){toast(e&&e.message||'ההעלאה נכשלה')}});
+  zones(M,async(z,files)=>{toast('מעלה…');try{const r=await storeFile(files[0],1600);if(r.type!=='image')throw new Error('להדמיה צריך תמונה');flush();R.render='';await save();await saveMeta('project',{...proj(),render:r.src});toast('ההדמיה נשמרה לכל דוחות הפרויקט ✓');vHInfo()}catch(e){toast(e&&e.message||'ההעלאה נכשלה')}});
 }
 function vHText(which){
   const again=()=>vHText(which);
@@ -1497,7 +1498,7 @@ function vArchive(){
       if(it.dataset.it==='tpl'){if(k==='m')await makeTpl('m',tplFromMonthly(),'סטטוס בנייה – '+(proj().address||''));else{const r=st(S.pid).ho.get(v);if(r)await makeTpl(r.kind,tplFromHo(r),(r.kind==='apt'?'מסירת דירה – ':'מסירת שטחים משותפים – ')+(proj().address||''))}return}
       if(k==='m'){if(it.dataset.it==='open'){S.month=v;S.hid='';location.hash='#report'}else if(it.dataset.it==='dup')await dupMonth(v);else await delMonth(v);return}
       const r=st(S.pid).ho.get(v);if(!r)return;
-      if(it.dataset.it==='open'){openHo(r.id,'hfind');return}
+      if(it.dataset.it==='open'){openHo(r.id,'hinfo');return}
       if(it.dataset.it==='dup'){await dupHo(r.id);vArchive();return}
       if(!await askDel(`למחוק את דוח המסירה של ${hoLabel(r)} כולל ${hofAll(r.id).length} ליקויים?`))return;
       await saveHo({...r,deleted:true});if(S.hid===r.id)S.hid='';toast('הדוח נמחק');vArchive();return}
@@ -1745,7 +1746,7 @@ async function hoInput(){
   const order=locOrder(R,F).filter(l=>F.some(f=>f.loc===l));
   const groups=await Promise.all(order.map(async loc=>({loc,fs:await Promise.all(F.filter(f=>f.loc===loc).map(async f=>({...f,ims:await ims(f.photos)})))})));
   const notes=await Promise.all((R.notes||[]).filter(n=>!n.off).map(async n=>({...n,ims:await ims(n.photos)})));
-  const [render,hd]=await Promise.all([loadImg(R.render),loadImg(des().header)]);
+  const [render,hd]=await Promise.all([loadImg(hoRender(R)),loadImg(des().header)]);
   return {ho:R,P,render,hd,groups,notes};
 }
 async function reportInput(){
