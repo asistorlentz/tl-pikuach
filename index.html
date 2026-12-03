@@ -973,9 +973,9 @@ const STB=[{k:'rows',t:'התקדמות בניית הבניין',sub:'הריסה,
 function vStatus(){
   const D={rows:JSON.parse(JSON.stringify(status())),apt:JSON.parse(JSON.stringify(statusApt()))};const save=()=>saveMeta('status',{rows:D.rows,apt:D.apt});
   const rowH=(k,r,i)=>`<div class="srow" data-i="${i}">${grip}<input data-k="desc" aria-label="תיאור" value="${esc(r.desc)}"><select data-k="status" aria-label="סטטוס">${STAT.map(s=>`<option${s===r.status?' selected':''}>${s}</option>`).join('')}</select><input type="date" data-k="date" aria-label="תאריך" value="${esc(r.date)}">
-   <div class="acts"><button class="btn" data-act="dup" aria-label="שכפל שורה">שכפל</button><button class="btn" data-act="mv" aria-label="${k==='rows'?'העבר לטבלת הדירות':'העבר לטבלת הבניין'}" title="${k==='rows'?'העבר לטבלת הדירות':'העבר לטבלת הבניין'}">⇄</button><button class="btn x" data-act="del" aria-label="מחק שורה">מחק</button></div></div>`;
+   <div class="acts"><button class="btn" data-act="dup" aria-label="שכפל שורה">שכפל</button><button class="btn x" data-act="del" aria-label="מחק שורה">מחק</button></div></div>`;
   const cnt=L=>{const d=L.filter(r=>r.status==='בוצע').length,w=L.filter(r=>r.status==='בתהליך').length;return `${d} בוצעו · ${w} בתהליך · ${L.length-d-w} טרם החלו`};
-  $('#main').innerHTML=`<h1>טבלת סטטוס בנייה</h1><p class="note">שתי טבלאות: הבניין והדירות. מעדכנים רק מה שהשתנה – הטבלאות עוברות אוטומטית לדוח הבא. גוררים בידית ⋮⋮ לשינוי סדר, ⇄ מעביר שורה לטבלה השנייה.</p>
+  $('#main').innerHTML=`<h1>טבלת סטטוס בנייה</h1><p class="note">שתי טבלאות: הבניין והדירות. מעדכנים רק מה שהשתנה – הטבלאות עוברות אוטומטית לדוח הבא. גוררים בידית ⋮⋮ לשינוי סדר.</p>
   <div class="stjump">${STB.map(T=>`<button class="btn" data-jump="${T.k}" style="--tc:${T.c};--tb:${T.bg}">${T.k==='rows'?'🏗 הבניין':'🏠 הדירות'}</button>`).join('')}</div>
   ${STB.map(T=>`<div class="card stab" data-tb="${T.k}" style="--tc:${T.c};--tb:${T.bg}"><div class="sthead"><div><h2>${T.t}</h2><span>${T.sub}</span></div><b class="stc">${cnt(D[T.k])}</b></div>
    <div class="slist">${D[T.k].map((r,i)=>rowH(T.k,r,i)).join('')}</div><button class="btn p" data-add="${T.k}" style="margin-top:10px">+ הוסף שלב</button></div>`).join('')}`;
@@ -987,7 +987,6 @@ function vStatus(){
     const ad=ev.target.closest('[data-add]');if(ad){flush();const k=ad.dataset.add;D[k].push({id:uid(),desc:'',status:'בתהליך',date:''});save();vStatus();const q=M.querySelectorAll(`[data-tb="${k}"] .srow input[data-k=desc]`);q[q.length-1].focus();return}
     const b=ev.target.closest('[data-act]');if(!b)return;const k=b.closest('[data-tb]').dataset.tb,L=D[k],i=+b.closest('.srow').dataset.i;flush();
     if(b.dataset.act==='dup')L.splice(i+1,0,{...L[i],id:uid()});
-    else if(b.dataset.act==='mv'){const o=k==='rows'?'apt':'rows';D[o].push(L.splice(i,1)[0]);toast(o==='apt'?'הועבר לטבלת הדירות ✓':'הועבר לטבלת הבניין ✓')}
     else{if(!await ask(`למחוק את השלב "${L[i].desc||'ללא תיאור'}"?`))return;L.splice(i,1)}
     save();vStatus();
   };
