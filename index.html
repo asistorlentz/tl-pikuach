@@ -247,7 +247,7 @@ nav a svg{width:18px;height:18px}
 .lhead input{font-size:16px}
 .atabs-wrap{top:54px}.apick select{font-size:15px}.apick .btn{font-size:18px;padding:4px 12px}
 .rt{padding:10px 12px;border-radius:12px;margin-bottom:8px}.rt>b{font-size:15px}.rt>span{font-size:12.5px}
-#pick,#cal,#pmD{padding:14px}
+#pick,#cal,#pmD,#eaD{padding:14px}
 .mt{min-height:58px;padding:8px 4px}.mt b{font-size:14px}
 .arow b{font-size:14px}.arow small{font-size:12px}
 .trow{gap:6px;padding:6px 0}
@@ -302,6 +302,7 @@ dialog{border-radius:14px}
    <div class="upop" id="userPop" hidden role="menu"><div class="uhead"><b id="userHi">שלום</b><span id="userMail"></span></div>
     <a href="#archive" id="archLink" role="menuitem" hidden>ארכיון דוחות של הפרויקט</a>
     <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
+    <button id="expAll" role="menuitem">גיבוי כל הפרויקטים (ZIP)</button>
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
     <button id="logout" role="menuitem">יציאה</button></div></div>
 </header>
@@ -354,6 +355,11 @@ dialog{border-radius:14px}
   <button class="btn p" id="pmZip">ייצא ZIP</button></div>
  <button class="rt" id="pmDel" style="border-color:var(--red)"><b style="color:var(--red)">מחיקת הפרויקט</b><span>כולל כל הדוחות שלו – באישור המילה "מחיקה"</span></button>
  <p class="note" id="pmS" role="status" style="margin:4px 0 0;font-weight:700"></p></dialog>
+<dialog id="eaD" aria-labelledby="eaT" style="width:min(460px,94vw);max-width:none"><div class="calh"><b id="eaT">גיבוי כל הפרויקטים</b><button class="btn" id="eaX" aria-label="סגור">✕</button></div>
+ <p class="note" style="margin:8px 0">יורד קובץ ZIP נפרד לכל פרויקט, אחד אחרי השני. כל קובץ אפשר לייבא בחזרה דרך "ייבוא פרויקט מגיבוי". מומלץ לשמור את הקבצים בדרופבוקס. אם הדפדפן שואל אם לאפשר הורדה של כמה קבצים – לאשר.</p>
+ <div class="row"><label class="sw"><input type="checkbox" id="eaPh" checked>כולל תמונות, סרטונים ותוכניות</label><label class="sw"><input type="checkbox" id="eaPdf">הפק PDF לכל דוח (איטי יותר)</label></div>
+ <div class="row" style="margin-top:10px"><button class="btn p" id="eaGo">התחל גיבוי</button><button class="btn" id="eaStop" hidden>עצור אחרי הפרויקט הנוכחי</button></div>
+ <p class="note" id="eaS" role="status" style="margin:8px 0 0;font-weight:700"></p></dialog>
 <dialog id="tplD" aria-labelledby="tplT"><p id="tplT" style="font-weight:700;margin-top:0"></p><label class="f">שם התבנית<input id="tplN" autocomplete="off"></label>
  <p class="note" style="margin:6px 0 0">נשמר רק המבנה – בלי פרטי בניין, תאריכים, אנשים, תמונות ותוכניות.</p>
  <div class="row" style="margin-top:12px"><button class="btn p" id="tplY">שמור</button><button class="btn" id="tplX">ביטול</button></div></dialog>
@@ -1999,6 +2005,19 @@ async function loadMe(){try{const r=await api('/auth/v1/user');const u=await r.j
 $('#userBtn').onclick=ev=>{ev.stopPropagation();const p=$('#userPop'),o=p.hidden;p.hidden=!o;$('#userBtn').setAttribute('aria-expanded',o)};
 document.addEventListener('click',ev=>{if(!ev.target.closest('.umenu')){$('#userPop').hidden=true;$('#userBtn').setAttribute('aria-expanded','false')}});
 $('#userPop').addEventListener('click',ev=>{if(ev.target.closest('a'))$('#userPop').hidden=true});
+$('#expAll').onclick=()=>{$('#userPop').hidden=true;$('#userBtn').setAttribute('aria-expanded','false');const d=$('#eaD'),say=t=>{$('#eaS').textContent=t};
+  let run=false,stop=false;say(`${projects().length} פרויקטים`);$('#eaGo').disabled=false;$('#eaStop').hidden=true;d.showModal();
+  $('#eaX').onclick=async()=>{if(run&&!await ask('הגיבוי עדיין רץ. לעצור ולסגור?'))return;stop=true;d.close()};
+  $('#eaStop').onclick=()=>{stop=true;say('עוצר אחרי הפרויקט הנוכחי…')};
+  $('#eaGo').onclick=async()=>{const L=projects().slice(),o={pdf:$('#eaPdf').checked,photos:$('#eaPh').checked};if(!L.length){say('אין פרויקטים');return}
+    if(!S.dl){say('הורדה לא זמינה בתצוגה הזו');return}
+    run=true;stop=false;$('#eaGo').disabled=true;$('#eaStop').hidden=false;let ok=0,fail=[],mb=0;
+    for(let i=0;i<L.length&&!stop;i++){const p=L[i],nm=p.address||'פרויקט ללא כתובת',pre=`${i+1}/${L.length} · ${nm}: `;
+      try{const r=await exportProject(p.id,o,t=>say(pre+t));mb+=r.blob.size/1048576;say(pre+'מוריד…');await S.dl.save({filename:r.name,data:r.blob});ok++;await new Promise(z=>setTimeout(z,1200))}
+      catch(e){fail.push(nm)}}
+    run=false;$('#eaGo').disabled=false;$('#eaStop').hidden=true;
+    say(`${stop?'נעצר. ':''}ירדו ${ok} מתוך ${L.length} פרויקטים · ${mb.toFixed(1)}MB${fail.length?' · נכשלו: '+fail.join(', '):''}`);
+    if(location.hostname==='localhost')window.__ea={ok,fail};try{localStorage.setItem('tl.lastBackup',new Date().toISOString())}catch(_){}}};
 $('#impF').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';$('#userPop').hidden=true;if(!f)return;
   if(location.hash!=='#home')location.hash='#home';toast('מייבא…');try{const r=await importProject(f,toast);toast(`הפרויקט יובא ✓ ${r.entries} שורות תיעוד, ${r.handover} דוחות מסירה${r.missing?` · ${r.missing} תמונות לא נמצאו בענן`:''}`);render()}catch(e){toast(e&&e.message||'הייבוא נכשל')}};
 $('#logout').onclick=async()=>{$('#userPop').hidden=true;if(cloud.pending&&!await ask(`יש ${cloud.pending} שינויים/תמונות שעוד לא עלו לענן. אם תצא עכשיו הם יישארו בטלפון ויעלו בכניסה הבאה. לצאת?`))return;localStorage.removeItem('tl.auth');location.hash='';location.reload()};
