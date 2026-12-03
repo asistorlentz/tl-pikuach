@@ -1,7 +1,7 @@
 /* T.L Engineering field app – works without signal.
    app shell: network first, cached copy when offline; cloud photos: cache first;
    pend/<id>: photos taken offline, served from the phone until they are uploaded. */
-const V='tl-v4',SHELL=['./','index.html','manifest.webmanifest','img/header.jpg','img/logo.png','icon-v2-192.png','icon-v2-512.png'];
+const V='tl-v5',SHELL=['./','index.html','manifest.webmanifest','img/header.jpg','img/logo.png','icon-v2-192.png','icon-v2-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='tl-img').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const blob=id=>new Promise(res=>{const r=indexedDB.open('tl-pikuach',1);r.onupgradeneeded=()=>{const d=r.result;for(const s of['docs','outbox','blobs','kv'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s)};
@@ -12,5 +12,5 @@ self.addEventListener('fetch',e=>{
   if(m){e.respondWith(blob(m[1]).then(b=>b?new Response(b.blob,{headers:{'Content-Type':b.type,'Cache-Control':'no-store'}}):new Response('',{status:404})));return}
   if(/\/storage\/v1\/object\/public\//.test(u.pathname)||/fonts\.(googleapis|gstatic)\.com/.test(u.host)){e.respondWith(caches.open('tl-img').then(async c=>{const hit=await c.match(e.request);if(hit)return hit;
     const r=await fetch(e.request);if(r.ok)c.put(e.request,r.clone());return r}));return}
-  if(u.origin===location.origin){e.respondWith(fetch(e.request).then(r=>{if(r.ok){const cp=r.clone();caches.open(V).then(c=>c.put(e.request,cp))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||caches.match('index.html'))))}
+  if(u.origin===location.origin){e.respondWith(fetch(e.request,{cache:'no-cache'}).then(r=>{if(r.ok){const cp=r.clone();caches.open(V).then(c=>c.put(e.request,cp))}return r}).catch(()=>caches.match(e.request,{ignoreSearch:true}).then(r=>r||caches.match('index.html'))))}
 });

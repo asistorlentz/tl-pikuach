@@ -1882,7 +1882,7 @@ async function pdfBlob(R,onProg,max,appendix,linkFor){
   add(x);add(`trailer\n<< /Size ${next} /Root ${cat} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts,{type:'application/pdf'});
 }
-const repKey=()=>JSON.stringify(S.design||0)+(S.hid?JSON.stringify(['h',HO(),hof()]):JSON.stringify([S.month,proj(),status(),apts(),summ()[S.month]||'',entries().filter(e=>e.date.startsWith(S.month)&&!e.off)]));
+const repKey=()=>JSON.stringify(S.design||0)+(S.hid?JSON.stringify(['h',HO(),hof()]):JSON.stringify([S.month,proj(),status(),statusApt(),apts(),summ()[S.month]||'',entries().filter(e=>e.date.startsWith(S.month)&&!e.off)]));
 let repJob=null;
 function getPages(onProg){
   const key=repKey();
@@ -1898,7 +1898,6 @@ function vReport(){
   const info=R0?`${nF.length} ליקויים · ${nF.reduce((n,f)=>n+(f.photos||[]).length,0)} תמונות`:`${on.length} רשומות · ${nph} תמונות${es.length-on.length?` · ${es.length-on.length} הוסתרו`:''}`;
   $('#main').innerHTML=`<h1>${R0?esc((R0.title||'פרוטוקול מסירה')+' – '+hoLabel(R0)):'דוח פיקוח – '+esc(mName(S.month))}</h1>
   <div class="bar"><button class="btn g" id="pdf" disabled>הפק דוח PDF</button><span class="note" id="pdfN">מכין עמודים…</span></div>
-  <p class="note" style="margin-top:0">כמו בריפורטו: בקובץ ה-PDF כל תמונה מקושרת לתמונה המלאה בענן של ט.ל הנדסה, ונפתחת בלחיצה בכל תוכנת PDF. גם "צפיה בקובץ" פותח את הקובץ עצמו.</p>
   <p class="note" style="margin-top:0"><a href="#archive">ארכיון דוחות שהופקו (${repList().filter(r=>R0?r.hid===R0.id:r.kind==='m').length} מהדוח הזה)</a></p>
   <p class="note" id="mediaN" style="color:var(--red)"></p><div id="paperWrap"><div class="pages" id="pages"></div></div>`;
   $('#pdf').onclick=makePdf;
