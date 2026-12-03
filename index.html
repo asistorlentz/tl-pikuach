@@ -194,7 +194,7 @@ header img{height:34px}
 .mode{font-size:11px;padding:2px 8px;font-weight:600}
 .mbtn{min-height:34px;padding:5px 10px;font-size:13px;font-weight:600;border-radius:8px;gap:6px}
 .mbtn svg{width:16px;height:16px}
-.ubtn{width:34px;height:34px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:14px;cursor:pointer;flex:none}
+.ubtn{display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;font-size:13px;cursor:pointer;flex:none}.ubtn svg{width:18px;height:18px;color:var(--blue2)}.ubtn[aria-expanded=true]{background:var(--soft)}
 .umenu{position:relative}
 .upop{position:absolute;top:42px;inset-inline-end:0;z-index:20;min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;padding:6px;display:flex;flex-direction:column}
 .upop[hidden]{display:none}
@@ -252,7 +252,7 @@ nav a svg{width:18px;height:18px}
 dialog{border-radius:14px}
 @media(max-width:899px){nav{top:auto;width:auto;padding:3px 2px calc(3px + env(safe-area-inset-bottom));gap:0;box-shadow:0 -1px 6px #0000000d}nav a{min-height:0;padding:5px 1px;font-size:10px;gap:2px;line-height:1.15;text-align:center;border-radius:8px}nav a svg{width:19px;height:19px}.bar,.atabs-wrap{top:54px}}
 @media(max-width:600px){
- header{gap:5px;padding-inline:8px}header img{height:30px}.ttl b{font-size:13.5px}.mbtn{padding:5px 7px}#typeTxt{display:none}.ubtn{width:32px;height:32px}#monthTxt{font-size:12.5px}
+ header{gap:5px;padding-inline:8px}header img{height:30px}.ttl b{font-size:13.5px}.mbtn{padding:5px 7px}#typeTxt{display:none}.ubtn{padding:0 8px}#userIni{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#monthTxt{font-size:12.5px}
  h1{font-size:19px}select,input,textarea{font-size:16px}
  .etop{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
  .srow{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) auto}
@@ -268,9 +268,9 @@ dialog{border-radius:14px}
   <button class="mbtn" id="archBtn" hidden aria-label="ארכיון דוחות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></svg><span>ארכיון</span></button>
   <button class="mbtn" id="typeBtn" hidden aria-label="בחירת סוג הדוח"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span id="typeTxt"></span></button>
   <button class="mbtn" id="monthBtn" hidden aria-label="בחירת חודש הדוח"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="monthTxt"></span></button>
-  <div class="umenu"><button class="ubtn" id="userBtn" hidden aria-label="תפריט משתמש" aria-haspopup="menu" aria-expanded="false"><span id="userIni">?</span></button>
-   <div class="upop" id="userPop" hidden role="menu"><div class="uhead"><b>מחובר</b><span id="userMail"></span></div>
-    <a href="#home" role="menuitem">הפרויקטים שלי</a><a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
+  <div class="umenu"><button class="ubtn" id="userBtn" hidden aria-label="תפריט" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span id="userIni"></span></button>
+   <div class="upop" id="userPop" hidden role="menu"><div class="uhead"><b id="userHi">שלום</b><span id="userMail"></span></div>
+    <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
     <button id="logout" role="menuitem">יציאה</button></div></div>
 </header>
@@ -352,7 +352,7 @@ const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=index
 const AUTH={get s(){try{return JSON.parse(localStorage.getItem('tl.auth')||'null')}catch(_){return null}},set s(v){localStorage.setItem('tl.auth',JSON.stringify(v))}};
 async function authReq(grant,body){const r=await fetch(`${SB_URL}/auth/v1/token?grant_type=${grant}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error_description||j.msg||'auth'),{status:r.status});
-  AUTH.s={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,email:(j.user&&j.user.email)||(AUTH.s||{}).email};return AUTH.s}
+  const um=(j.user&&j.user.user_metadata)||{};AUTH.s={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,email:(j.user&&j.user.email)||(AUTH.s||{}).email,name:um.display_name||um.name||(AUTH.s||{}).name||''};return AUTH.s}
 let refreshing=null;
 async function token(){const s=AUTH.s;if(!s)throw Object.assign(new Error('noauth'),{code:'noauth'});
   if(Date.now()<s.exp-60000)return s.at;
@@ -1849,7 +1849,7 @@ $('#main').addEventListener('toggle',ev=>{const t=ev.target;if(t.matches&&t.matc
 addEventListener('hashchange',()=>{if(view()!=='visit'&&S.edit){S.edit=null;S.draft={sec:'ext',apt:'',photos:[]}}if(view()==='home')flush();render();scrollTo(0,0)});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},50));
 async function startApp(){
-  S.ready=true;userUI();let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
+  S.ready=true;userUI();if(navigator.onLine)loadMe();let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
   const h=location.hash.slice(1);
   if(last&&h&&h!=='home'){S.pid=last;const s=st(last);S.meta=s.meta;S.dbEnt=s.dbEnt;S.month=defaultMonth();if(/^h(info|intro|notes|find|rep)$/.test(h)){try{S.hid=localStorage.getItem('tl.hid')||''}catch(_){}}}
   if(location.hostname==='localhost')window.__S=S;
@@ -1867,7 +1867,8 @@ function netState(){const m=$('#mode');if(!m)return;const n=cloud.pending;if(!AU
   m.style.background=!navigator.onLine||!cloud.online?'#fde7c8':n?'var(--soft)':'#dff1cf';m.title='מצב הסנכרון';}
 
 /* user menu in the top bar */
-function userUI(){const e=(AUTH.s||{}).email||'',b=$('#userBtn');b.hidden=!AUTH.s;$('#userIni').textContent=(e[0]||'?').toUpperCase();$('#userMail').textContent=e}
+function userUI(){const a=AUTH.s||{},e=a.email||'',n=a.name||'';$('#userBtn').hidden=!AUTH.s;$('#userIni').textContent=n;$('#userHi').textContent=n?'שלום, '+n:'שלום';$('#userMail').textContent=e}
+async function loadMe(){try{const r=await api('/auth/v1/user');const u=await r.json(),m=u.user_metadata||{};const n=m.display_name||m.name||'';if(AUTH.s&&n!==AUTH.s.name){AUTH.s={...AUTH.s,name:n};userUI()}}catch(_){}}
 $('#userBtn').onclick=ev=>{ev.stopPropagation();const p=$('#userPop'),o=p.hidden;p.hidden=!o;$('#userBtn').setAttribute('aria-expanded',o)};
 document.addEventListener('click',ev=>{if(!ev.target.closest('.umenu')){$('#userPop').hidden=true;$('#userBtn').setAttribute('aria-expanded','false')}});
 $('#userPop').addEventListener('click',ev=>{if(ev.target.closest('a'))$('#userPop').hidden=true});
