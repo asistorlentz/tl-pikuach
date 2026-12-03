@@ -139,7 +139,7 @@ dialog::backdrop{background:#0007}
 .fchip img{width:30px;height:30px;object-fit:cover;border-radius:5px}.fchip b{font-size:11px;color:var(--red)}
 .fchip a{color:var(--blue2);overflow-wrap:anywhere}
 .fchip button{border:0;background:none;color:var(--mute);font-size:18px;width:28px;height:28px;cursor:pointer;line-height:1}
-@media(max-width:1100px){.prow{grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) auto}.prow>[data-p=name]{grid-column:2/4}.prow>[data-p=note]{grid-column:3/-1}.prow>.fz{grid-column:2/-1}.prow>.acts{grid-column:4;grid-row:1}.prow>[data-p=status]{grid-column:2}}
+@media(max-width:1100px){.prow{grid-template-columns:30px minmax(0,1fr) 92px auto}.prow>[data-p=name]{grid-column:2}.prow>[data-p=status]{grid-column:3;grid-row:1}.prow>.acts{grid-column:4;grid-row:1}.prow>.fz{grid-column:2/-1}}
 @media(max-width:899px){nav{position:fixed;bottom:0;inset-inline:0;top:auto;width:auto;flex-direction:row;justify-content:space-around;background:var(--card);border-top:1px solid var(--line);padding:4px 2px calc(4px + env(safe-area-inset-bottom));z-index:6;gap:0}
 nav a{flex-direction:column;gap:0;font-size:11px;padding:6px 2px;flex:1;justify-content:center}
 .bar{top:58px}}
@@ -238,7 +238,8 @@ nav a svg{width:18px;height:18px}
 .erow,.frow,.nrow{gap:6px}
 .etop{grid-template-columns:140px minmax(0,1fr) auto auto;gap:6px}
 .srow,.prow,.lrow{padding:6px 0;gap:6px}
-.srow{grid-template-columns:30px minmax(0,1fr) 120px 140px auto}
+.srow{grid-template-columns:30px minmax(0,340px) 112px 140px auto;justify-content:start}
+@media(min-width:1101px){.prow{grid-template-columns:30px minmax(0,180px) 100px minmax(0,380px) auto;justify-content:start}}
 .grip{width:30px;height:36px}.grip svg{width:16px;height:16px}
 .acts{gap:4px}.acts .btn{padding:5px 9px;min-height:32px;font-size:13px}
 .sec{margin:16px 0 6px}
@@ -284,6 +285,8 @@ dialog{border-radius:14px}
 .crec{position:absolute;top:calc(14px + env(safe-area-inset-top));inset-inline:0;margin:auto;width:max-content;background:#e3241b;color:#fff;font-weight:700;padding:4px 12px;border-radius:14px;z-index:3}
 #camZ{bottom:160px}
 #camOk{justify-self:start;min-width:96px}
+.eye{padding:0 8px;display:inline-flex;align-items:center}.eye svg{width:18px;height:18px}.eye.on{background:#fde8e6;border-color:#e3241b;color:#c8102e}
+.off>:not(.ftop):not(.ntop){opacity:.4}.off .ftop>:not(.acts),.off .ntop>:not(.acts){opacity:.45}.off{background:repeating-linear-gradient(-45deg,#fff 0 10px,#f6f6f6 10px 20px)}
 .vbadge{position:absolute;inset:0;margin:auto;width:34px;height:34px;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center;font-size:15px;pointer-events:none}
 #lb video{flex:1;min-height:0;max-width:100%;background:#000}
 </style>
@@ -681,7 +684,7 @@ function docView(mode){
     return `<section class="esec"><div class="sec"><h2>${esc(t)}</h2><span>${g.length}</span></div>${g.map(e=>erow(e,isA)).join('')}
     <button class="btn addrow" data-add="${sec}" data-apt="${esc(apt)}">+ הוסף שורה</button></section>`}).join('')}
   <datalist id="locs"><option>כללי</option><option>לובי כניסה</option><option>לובאים</option><option>חדר מדרגות</option><option>גג</option><option>חניון</option><option>מרפסת</option><option>חדר רטוב</option><option>ממ"ד</option></datalist>
-  <datalist id="atopics"><option>חשמל</option><option>אינסטלציה</option><option>מחיצות</option><option>טיח</option><option>ריצוף</option><option>חיפוי</option><option>איטום</option><option>אלומיניום</option><option>מיזוג אוויר</option><option>ספרינקלרים</option><option>נגרות</option><option>צבע</option></datalist>`;
+  <datalist id="atopics"><option>חשמל</option><option>אינסטלציה</option><option>מחיצות</option><option>טיח</option><option>ריצוף</option><option>חיפוי</option><option>איטום</option><option>אלומיניום</option><option>מיזוג אוויר</option><option>ספרינקלרים</option><option>נגרות</option><option>צבע</option><option>מטבח</option><option>שפכטל</option><option>סניטריה</option><option>דלתות</option><option>דק</option><option>מסגרות</option><option>דוד מים</option><option>עבודות</option><option>תיקונים והתקנות</option></datalist>`;
   const M=$('#main');
   const get=el=>{const id=el.closest('.erow').dataset.id;return entries().find(x=>x.id===id)};
   const touch=e=>{const{id,...r}=e;S.dbEnt.set(id,r);later('e:'+id,()=>put(base(S.pid)+'entries/'+id,r))};
@@ -863,6 +866,9 @@ function zones(M,onFiles){M._onFiles=onFiles;
 const CAMI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',GALI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>';
 /* camera: the phone's own camera app (full quality, flash, zoom); gallery: several photos at once */
 const addTiles=z=>`<div class="pht add cam" tabindex="0" role="button" data-cam="1" data-z="${z}" aria-label="צילום במצלמה">${CAMI}צילום<input type="file" hidden accept="image/*" capture="environment"></div><div class="pht add" tabindex="0" role="button" data-z="${z}" aria-label="הוספה מהגלריה">${GALI}גלריה<input type="file" hidden multiple accept="image/*,video/*"></div>`;
+const EYE_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+EYE_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7c2 0 3.8.7 5.2 1.6M22 12s-3.6 7-10 7c-2 0-3.8-.7-5.2-1.6"/><path d="M3 3l18 18"/></svg>';
+const eyeBtn=(off,k)=>`<button class="btn eye${off?' on':''}" data-${k}="eye" aria-pressed="${off?'true':'false'}" title="${off?'כבוי – לא מופיע בדוח. לחץ להחזרה':'מופיע בדוח. לחץ לכיבוי (נשאר ברישום)'}" aria-label="${off?'הפעל מחדש בדוח':'כבה – הסתר מהדוח'}">${off?EYE_OFF:EYE_ON}</button>`;
 const PA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>סמן';
 const zoneClick=ev=>{if(ev.target.closest('a,button,input,select,textarea'))return false;const d=ev.target.closest('[data-z]');if(!d)return false;
   if(d.dataset.cam&&!d._nocam&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&ev.currentTarget&&ev.currentTarget._onFiles){const fn=ev.currentTarget._onFiles,z=d.dataset.z;openCamera(f=>fn(z,f)).then(ok=>{if(!ok)d._nocam=1});return true}
@@ -907,8 +913,7 @@ function vApts(){
    <h2 style="font-size:16px">תוכניות</h2>
    <div class="plist">${a.plans.map((p,j)=>{const fs=(p.files||[]).map(fileObj);return `<div class="prow" data-j="${j}">${grip}
      <input data-p="name" aria-label="שם התוכנית" list="planNames" value="${esc(p.name)}">
-     <select data-p="status" aria-label="סטטוס"><option value="">—</option>${['התקבל','חסר','לא רלוונטי'].map(s=>`<option${s===p.status?' selected':''}>${s}</option>`).join('')}</select>
-     <input data-p="note" placeholder="הערה" aria-label="הערה" value="${esc(p.note)}">
+     <select data-p="status" aria-label="סטטוס"><option value="">—</option>${['התקבל','חסר',...(p.status&&!['התקבל','חסר'].includes(p.status)?[p.status]:[])].map(s=>`<option${s===p.status?' selected':''}>${s}</option>`).join('')}</select>
      <div class="fz" tabindex="0" role="button" data-z="plan:${i}:${j}" aria-label="צירוף קבצים ל${esc(p.name)}">
       ${p.img&&safeSrc(p.img)?`<span class="fchip"><img src="${esc(safeSrc(p.img))}" alt="">תמונה מהדוח<button data-rmimg="${j}" aria-label="הסר">×</button></span>`:''}
       ${fs.map((f,k)=>`<span class="fchip">${f.type==='image'&&safeSrc(f.src)?`<img src="${esc(safeSrc(f.src))}" alt="">`:f.src?'<b>PDF</b>':'<b style="color:var(--mute)">מריפורטו</b>'}${f.type==='pdf'&&/^(https:|pend\/)/.test(f.src||'')?`<a href="${esc(f.src)}" target="_blank" rel="noopener">${esc(f.name)}</a>`:esc(f.name)}<button data-rmf="${j}:${k}" aria-label="הסר קובץ">×</button></span>`).join('')}
@@ -1049,7 +1054,7 @@ const BLDG_INTRO=`1. הבדיקה היא בדיקה ויזואלית הנדסא�
 8. מערכות הבניין ימסרו לחברת ניהול במקביל.`;
 const LOC_APT=['מבואת כניסה','סלון','מטבח','חדר שינה הורים','חדר שינה','ממ"ד','חדר רחצה כללי','חדר רחצה הורים','שירותי אורחים','מרפסת','מסדרון','כלל הדירה'];
 const LOC_BLDG=['גג עליון','חדר מדרגות','לובאים','לובי ראשי','חניון','סביב הבניין','חדר אשפה','כניסה לחניון','מעליות','חדר מכונות'];
-const NSTAT=['לטיפול','הערה','תקין'];
+const NSTAT=['לטיפול','הערה','לא תקין'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const HO=()=>S.hid?st(S.pid).ho.get(S.hid):null;
 const hoLabel=r=>r?(r.kind==='apt'?`דירה ${r.apt}`:'בניין ושטחים משותפים'):'דוח חודשי';
@@ -1134,7 +1139,7 @@ async function upPhotos(files,P){return addMedia(files,P)}
 const TOUR_NAMES=['סיור טרום מסירה','סיור טרום מסירה ראשון','סיור טרום מסירה שני','סיור טרום מסירה שלישי','מסירת מערכות','סיור מסירה סופי','מסירת הדירה','סיור בדיקת תיקונים'];
 const tours=R=>R.tours||[{name:R.kind==='apt'?'סיור טרום מסירה':'סיור טרום מסירה',date:R.preDate||'',time:R.preTime||'',people:clone(R.participants||[])},{name:R.kind==='apt'?'מסירת הדירה':'סיור מסירה סופי',date:R.finDate||'',time:R.finTime||'',people:[]}];
 const tourDate=(R,last)=>{const d=tours(R).map(t=>t.date).filter(Boolean);return last?d[d.length-1]||'':d[0]||''};
-const lrows=(l,L,f)=>`<div data-l="${l}">${L.map((x,i)=>`<div class="lrow${f.length>2?' i4':''}" data-i="${i}">${grip}${f.map(([k,ph])=>`<input data-n="${k}" placeholder="${ph}" aria-label="${ph}" value="${esc(x[k])}">`).join('')}<div class="acts"><button class="btn x" data-dl="${l}" aria-label="מחק שורה">מחק</button></div></div>`).join('')}</div>
+const lrows=(l,L,f)=>`<div data-l="${l}">${L.map((x,i)=>`<div class="lrow${f.length>2?' i4':''}" data-i="${i}">${grip}${f.map(([k,ph])=>`<input data-n="${k}" placeholder="${ph}" aria-label="${ph}" value="${esc(x[k])}">`).join('')}<div class="acts"><button class="btn" data-dp="${l}" aria-label="שכפל שורה" title="שכפול – אותו תפקיד, שם חדש">שכפל</button><button class="btn x" data-dl="${l}" aria-label="מחק שורה">מחק</button></div></div>`).join('')}</div>
   <button class="btn" data-al="${l}" style="margin-top:8px">+ הוסף ${l.startsWith('p:')?'משתתף':'שורה'}</button>`;
 function vHInfo(){
   const R=clone(HO());R.tours=tours(R);const TS=R.tours;const save=()=>saveHo(R);const apt=R.kind==='apt';
@@ -1171,6 +1176,7 @@ function vHInfo(){
       else{if(!await ask(`למחוק את "${TS[i].name||'הסיור'}" כולל המשתתפים שלו?`))return;TS.splice(i,1)}
       await save();vHInfo();return}
     const al=t.closest('[data-al]');if(al){flush();const l=al.dataset.al;list(l).push({});await save();vHInfo();const q=M.querySelectorAll(`[data-l="${l}"] .lrow input`);if(q.length)q[q.length-(l==='inspectors'?3:2)].focus();return}
+    const dp=t.closest('[data-dp]');if(dp){flush();const l=dp.dataset.dp,L=list(l),i=+t.closest('[data-i]').dataset.i;const{name,email,...rest}=L[i]||{};L.splice(i+1,0,clone(rest));await save();vHInfo();const q=M.querySelector(`[data-l="${l}"] .lrow[data-i="${i+1}"] input[data-n=name]`);if(q)q.focus();return}
     const dl=t.closest('[data-dl]');if(dl){flush();const L=list(dl.dataset.dl),i=+t.closest('[data-i]').dataset.i;if(!await ask(`למחוק את השורה "${L[i].name||''}"?`))return;L.splice(i,1);await save();vHInfo();return}
     const rm=t.closest('[data-rm]');if(rm){flush();R.render='';await save();vHInfo();return}
     zoneClick(ev)};
@@ -1185,9 +1191,9 @@ function vHText(which){
    <label class="f" style="margin-top:8px">מידע כללי (נכנס לדוח כפסקה. שורה שמסתיימת בנקודתיים תודגש)<textarea data-k="intro" style="min-height:420px">${esc(R.intro)}</textarea></label></div>`:
   `<h1>הערות כלליות – ${esc(hoLabel(R))}</h1>
   <div class="card"><label class="f">כותרת הטבלה בדוח<input data-k="notesTitle" value="${esc(R.notesTitle)}"></label></div>
-  <div class="nlist">${R.notes.map((n,i)=>`<div class="card nrow" data-i="${i}"><div class="ntop">${grip}<textarea data-nf="text" placeholder="נושא / ממצא" aria-label="נושא">${esc(n.text)}</textarea>
-    <select data-nf="status" aria-label="סטטוס"><option value="">ללא סטטוס</option>${NSTAT.map(s=>`<option${s===n.status?' selected':''}>${s}</option>`).join('')}</select>
-    <div class="acts"><button class="btn" data-nact="dup">שכפל</button><button class="btn x" data-nact="del">מחק</button></div></div>
+  <div class="nlist">${R.notes.map((n,i)=>`<div class="card nrow${n.off?' off':''}" data-i="${i}"><div class="ntop">${grip}<textarea data-nf="text" placeholder="נושא / ממצא" aria-label="נושא">${esc(n.text)}</textarea>
+    <select data-nf="status" aria-label="סטטוס"><option value="">ללא סטטוס</option>${[...NSTAT,...(n.status&&!NSTAT.includes(n.status)?[n.status]:[])].map(s=>`<option${s===n.status?' selected':''}>${s}</option>`).join('')}</select>
+    <div class="acts">${eyeBtn(n.off,'nact')}<button class="btn" data-nact="dup">שכפל</button><button class="btn x" data-nact="del">מחק</button></div></div>
     ${phStrip(n.photos,'note:'+i)}</div>`).join('')}</div>
   ${R.notes.length?'':'<p class="note">עדיין אין הערות כלליות.</p>'}<button class="btn p" id="addN">+ הוסף הערה</button>`;
   const M=$('#main');
@@ -1199,7 +1205,8 @@ function vHText(which){
   M.onclick=async ev=>{const t=ev.target;
     if(t.closest('#addN')){flush();R.notes.push({text:'',status:'',photos:[]});await save();again();const q=M.querySelectorAll('.nrow textarea');q[q.length-1].focus();return}
     const na=t.closest('[data-nact]');if(na){flush();const i=+t.closest('[data-i]').dataset.i;
-      if(na.dataset.nact==='dup')R.notes.splice(i+1,0,clone(R.notes[i]));else{if(!await ask('למחוק את ההערה?'))return;R.notes.splice(i,1)}
+      if(na.dataset.nact==='eye'){R.notes[i].off=!R.notes[i].off;toast(R.notes[i].off?'ההערה כבויה – לא תופיע בדוח':'ההערה תופיע שוב בדוח')}
+      else if(na.dataset.nact==='dup')R.notes.splice(i+1,0,clone(R.notes[i]));else{if(!await ask('למחוק את ההערה?'))return;R.notes.splice(i,1)}
       await save();again();return}
     const a=t.closest('[data-act]');if(a){flush();const n=R.notes[+a.closest('.nrow').dataset.i];const P=await photoAct(a,n.photos||[]);if(P){n.photos=P;await save();again()}return}
     zoneClick(ev)};
@@ -1213,10 +1220,11 @@ function vHFind(){
   S.locSel=S.locSel||{};let cur=S.locSel[R.id];if(!order.includes(cur))cur=used[0]||order[0];S.locSel[R.id]=cur;
   const sug=R.kind==='apt'?LOC_APT:LOC_BLDG,ix=order.indexOf(cur),num=l=>{const i=used.indexOf(l);return i<0?'':(i+1)+'. '};
   const fs=F.filter(f=>f.loc===cur),gi=used.indexOf(cur);
-  const fcard=(f,fi)=>`<div class="card frow" data-id="${esc(f.id)}"><div class="ftop">${grip}<b>${gi<0?'':gi+1+'.'}${fi+1}</b>
+  let an=0;const fno=fs.map(f=>f.off?0:++an);
+  const fcard=(f,fi)=>`<div class="card frow${f.off?' off':''}" data-id="${esc(f.id)}"><div class="ftop">${grip}<b>${f.off?'כבוי':(gi<0?'':gi+1+'.')+fno[fi]}</b>
     <input data-ff="spot" placeholder="מיקום מדויק (לא חובה)" aria-label="מיקום מדויק" value="${esc(f.spot)}">
     <select data-ff="loc" aria-label="העבר למיקום">${order.map(l=>`<option${l===f.loc?' selected':''}>${esc(l)}</option>`).join('')}</select>
-    <div class="acts"><button class="btn" data-fact="dup">שכפל</button><button class="btn x" data-fact="del">מחק</button></div></div>
+    <div class="acts">${eyeBtn(f.off,'fact')}<button class="btn" data-fact="dup">שכפל</button><button class="btn x" data-fact="del">מחק</button></div></div>
     <textarea data-ff="text" placeholder="תיאור הליקוי" aria-label="תיאור הליקוי">${esc(f.text)}</textarea>${phStrip(f.photos,'f:'+f.id)}</div>`;
   $('#main').innerHTML=`<h1>ליקויים – ${esc(hoLabel(R))}</h1>
   <p class="note">${F.length} ליקויים ב-${used.length} מיקומים. בוחרים מיקום ומתעדים בו. לחיצה על תמונה פותחת סימון.</p>
@@ -1253,6 +1261,7 @@ function vHFind(){
       if(fs.length&&!await askDel(`להסיר את "${loc}" כולל ${fs.length} ליקויים?`))return;flush();
       for(const f of fs)await saveF({...f,deleted:true});await saveLocs(order.filter(l=>l!==loc));vHFind();return}
     const fa=t.closest('[data-fact]');if(fa){const f=get(fa);if(!f)return;flush();
+      if(fa.dataset.fact==='eye'){await saveF({...f,off:!f.off});toast(f.off?'הליקוי יופיע שוב בדוח':'הליקוי כבוי – נשמר ברישום ולא יופיע בדוח');vHFind();return}
       if(fa.dataset.fact==='del'){if(!await ask(`למחוק את הליקוי${(f.photos||[]).length?' כולל '+f.photos.length+' תמונות':''}?`))return;await saveF({...f,deleted:true})}
       else{const list=hof().filter(x=>x.loc===f.loc),i=list.findIndex(x=>x.id===f.id),n={...clone(f),id:uid(),ts:Date.now()};list.splice(i+1,0,n);await saveF(n);await reord(list)}
       vHFind();return}
@@ -1580,7 +1589,7 @@ function drawImg(c,img,x,y,w,h,contain){
   if(contain){const r=Math.min(w/iw,h/ih),dw=iw*r,dh=ih*r;c.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);return}
   const r=Math.max(w/iw,h/ih),sw=w/r,sh=h/r;c.drawImage(img,(iw-sw)/2,(ih-sh)/2,sw,sh,x,y,w,h);
 }
-const FILL={'לטיפול':['#c8102e','#fff'],'הערה':['#f28c1a','#fff'],'תקין':['#7fb236','#111'],'בוצע':['#7fb236','#111'],'בתהליך':['#0a47a9','#fff'],'טרם החל':['#cfd6dc','#111'],'התקבל':['#7fb236','#111'],'חסר':['#f4b9b2','#111']};
+const FILL={'לטיפול':['#c8102e','#fff'],'לא תקין':['#e3241b','#fff'],'הערה':['#f28c1a','#fff'],'תקין':['#7fb236','#111'],'בוצע':['#7fb236','#111'],'בתהליך':['#0a47a9','#fff'],'טרם החל':['#cfd6dc','#111'],'התקבל':['#7fb236','#111'],'חסר':['#f4b9b2','#111']};
 
 function layout(I){
   const P=I.P,pages=[];let ops,y;
@@ -1719,23 +1728,23 @@ function layout(I){
     if(!k){head(T('apts'));
       if(I.map){const w=430,h=w*I.map.naturalHeight/I.map.naturalWidth;pic(I.map,PW/2-w/2,y,w,h);y+=h+10}}
     y+=6;text([`דירה מס' ${a.num}`+(a.floor?` קומה ${a.floor}`:''),a.area?`${a.area} מ"ר`:'',a.owners].filter(Boolean).join(' - '),XR,y+16,15,700);y+=24;
-    table([{t:'תוכנית',w:138},{t:'תמונות',w:138},{t:'קבצים',w:138},{t:'סטטוס',w:120},{t:'הערה',w:0}],
+    table([{t:'תוכנית',w:150},{t:'תמונות',w:0},{t:'קבצים',w:150},{t:'סטטוס',w:120}],
       a.plans.map(p=>{const f=FILL[p.status]||[];const ims=[p.im,...p.fims].filter(Boolean);
         const ih=ims.length===1?Math.min(150,124*ims[0].naturalHeight/ims[0].naturalWidth):100;
         const lk=(p.files||[]).map(fileObj).filter(x=>x.type!=='image').map(x=>x.src?{t:'צפיה בקובץ',src:x.src,name:x.name,type:'application/pdf'}:'צפיה בקובץ');
-        return[{t:p.name},ims.length?{imgs:ims.map(im=>({im,cap:`דירה ${a.num} · תוכנית ${p.name}`})),iw:124,ih,contain:1}:{},{lk},{t:p.status,fill:f[0],color:f[1]},{t:p.note}]}),{title:T('plans')});
+        return[{t:p.name},ims.length?{imgs:ims.map(im=>({im,cap:`דירה ${a.num} · תוכנית ${p.name}`})),iw:124,ih,contain:1}:{},{lk},{t:p.status,fill:f[0],color:f[1]}]}),{title:T('plans')});
     workTable(T('aptwork'),a.ents,124,166,0,`דירה ${a.num}`,1);
   });
   return pages;
 }
 const fontsReady=()=>Promise.race([Promise.all(['400','700','800'].map(w=>document.fonts.load(`${w} 16px Assistant`,'אב'))).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);
 async function hoInput(){
-  const R=HO(),F=hof(),P=proj();await fontsReady();
+  const R=HO(),F=hof().filter(f=>!f.off),P=proj();await fontsReady();
   const imgOf=p=>loadImg(ph(p)).then(im=>im?{im,cap:capOf(p)}:null);
   const ims=async L=>(await Promise.all((L||[]).map(imgOf))).filter(Boolean);
   const order=locOrder(R,F).filter(l=>F.some(f=>f.loc===l));
   const groups=await Promise.all(order.map(async loc=>({loc,fs:await Promise.all(F.filter(f=>f.loc===loc).map(async f=>({...f,ims:await ims(f.photos)})))})));
-  const notes=await Promise.all((R.notes||[]).map(async n=>({...n,ims:await ims(n.photos)})));
+  const notes=await Promise.all((R.notes||[]).filter(n=>!n.off).map(async n=>({...n,ims:await ims(n.photos)})));
   const [render,hd]=await Promise.all([loadImg(R.render),loadImg(des().header)]);
   return {ho:R,P,render,hd,groups,notes};
 }
