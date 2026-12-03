@@ -371,7 +371,7 @@ const defaultMonth=()=>{const e=entries();return e.length?e[e.length-1].date.sli
 const defDate=()=>today().startsWith(S.month)?today():S.month+'-01';
 function subscribe(pid){
   if(!S.db||S.subs[pid])return;S.subs[pid]=1;const b=base(pid),s=st(pid);s.rd=s.rd||{};
-  S.db.collection(b+'entries').onSnapshot(q=>{s.rd.entries=1;s.dbEnt=new Map(q.docs.map(d=>[d.id,d.data()]));if(S.pid===pid)S.dbEnt=s.dbEnt;if(!q.metadata.fromCache)$('#mode').textContent='נשמר בענן';render()},()=>{});
+  S.db.collection(b+'entries').onSnapshot(q=>{s.rd.entries=1;s.dbEnt=new Map(q.docs.map(d=>[d.id,d.data()]));if(S.pid===pid)S.dbEnt=s.dbEnt;if(!s.mset&&q.docs.length&&S.pid===pid){s.mset=1;if(!S.monthUser){S.month=defaultMonth();if($('#cal').open){S.calYear=+S.month.slice(0,4);drawCal()}render()}}if(!q.metadata.fromCache)$('#mode').textContent='נשמר בענן';render()},()=>{});
   S.db.collection(b+'meta').onSnapshot(q=>{s.rd.meta=1;for(const d of q.docs)s.meta[d.id]=d.data();render()},()=>{});
   S.db.collection(b+'ho').onSnapshot(q=>{s.rd.ho=1;s.ho=new Map(q.docs.map(d=>[d.id,{...d.data(),id:d.id}]));render()},()=>{});
   S.db.collection(b+'hof').onSnapshot(q=>{s.rd.hof=1;s.hof=new Map(q.docs.map(d=>[d.id,d.data()]));render()},()=>{});
@@ -379,7 +379,7 @@ function subscribe(pid){
   S.db.collection(b+'links').onSnapshot(q=>{s.rd.links=1;for(const d of q.docs){const v=d.data();if(v&&v.src&&/^https:\/\//.test(v.url||''))s.links.set(v.src,v)}},()=>{});
 }
 function openProject(pid,pick){
-  flush();S.pid=pid;S.hid='';const s=st(pid);S.meta=s.meta;S.dbEnt=s.dbEnt;S.edit=null;S.draft={sec:'ext',apt:'',photos:[]};S.openApt=0;
+  flush();S.pid=pid;S.hid='';S.monthUser=0;const s=st(pid);S.meta=s.meta;S.dbEnt=s.dbEnt;S.edit=null;S.draft={sec:'ext',apt:'',photos:[]};S.openApt=0;
   try{localStorage.setItem('tl.pid',pid);localStorage.setItem('tl.hid','')}catch(_){}
   subscribe(pid);S.month=defaultMonth();
   if(location.hash!=='#project')location.hash='#project';else render();
@@ -394,7 +394,7 @@ function drawCal(){
     const out=(start&&ym<start)||ym>now;
     return `<button class="mt${c||sm[ym]?' has':''}${ym===now?' now':''}${out?' out':''}" data-ym="${ym}" aria-pressed="${ym===S.month}"><b>${n}</b><small>${c?c+' רשומות':sm[ym]?'יש סיכום':ym===now?'החודש':'—'}</small></button>`}).join('');
 }
-$('#calG').onclick=ev=>{const b=ev.target.closest('[data-ym]');if(!b)return;S.month=b.dataset.ym;S.draft.date='';$('#cal').close();render()};
+$('#calG').onclick=ev=>{const b=ev.target.closest('[data-ym]');if(!b)return;S.month=b.dataset.ym;S.monthUser=1;S.draft.date='';$('#cal').close();render()};
 $('#calPrev').onclick=()=>{S.calYear--;drawCal()};
 $('#calNext').onclick=()=>{S.calYear++;drawCal()};
 $('#calX').onclick=()=>$('#cal').close();
@@ -473,7 +473,7 @@ function drawHeader(home){
 }
 function vHome(){
   const L=projects();
-  $('#main').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h1>הפרויקטים שלי</h1><div class="row"><button class="btn" id="logout" title="${esc((AUTH.s||{}).email||'')}">יציאה</button><a class="btn" href="#templates" style="text-decoration:none;display:inline-flex;align-items:center">תבניות דוחות שמורות (${tplList().length})</a><a class="btn" href="#design" style="text-decoration:none;display:inline-flex;align-items:center">עיצוב הדוחות – תבנית לכל הדוחות</a></div></div>
+  $('#main').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h1>הפרויקטים שלי</h1><div class="row"><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">ייבוא מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label><button class="btn" id="logout" title="${esc((AUTH.s||{}).email||'')}">יציאה</button><a class="btn" href="#templates" style="text-decoration:none;display:inline-flex;align-items:center">תבניות דוחות שמורות (${tplList().length})</a><a class="btn" href="#design" style="text-decoration:none;display:inline-flex;align-items:center">עיצוב הדוחות – תבנית לכל הדוחות</a></div></div>
   <div class="pgrid">${L.map(p=>`<div class="pwrap"><button class="pcard" data-pid="${esc(p.id)}">
     <div class="pi">${safeSrc(p.render)?`<img src="${esc(safeSrc(p.render))}" alt="">`:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 21V4h14v17M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/></svg>'}</div>
     <div class="pb"><b>${esc(p.address||'פרויקט ללא כתובת')}</b><span>${p.developer?'יזם: '+esc(p.developer):''}${p.developer&&p.contractor?' · ':''}${p.contractor?'קבלן: '+esc(p.contractor):''}</span>${p.start?`<span>תחילת עבודות: ${esc(dLong(p.start))}</span>`:''}</div></button><button class="pmenu" data-pm="${esc(p.id)}" aria-label="אפשרויות לפרויקט ${esc(p.address||'')}">⋮</button></div>`).join('')}
@@ -490,7 +490,10 @@ function vHome(){
    <p class="note">טבלת הסטטוס תיפתח עם שלבי הבנייה הרגילים במצב "טרם החל". דירות ותמונות מוסיפים אחר כך.</p>
    <div class="row"><button class="btn p" id="nGo">צור פרויקט</button><button class="btn" id="nX">ביטול</button></div></div>`;
   const M=$('#main');
+  M.onchange=async ev=>{if(ev.target.id!=='impF')return;const f=ev.target.files[0];ev.target.value='';if(!f)return;
+    toast('מייבא…');try{const r=await importProject(f,toast);toast(`הפרויקט יובא ✓ ${r.entries} שורות תיעוד, ${r.handover} דוחות מסירה${r.missing?` · ${r.missing} תמונות לא נמצאו בענן`:''}`);render()}catch(e){toast(e&&e.message||'הייבוא נכשל')}};
   M.onclick=async ev=>{
+    if(ev.target.closest('#impF'))return;
     if(ev.target.closest('#logout')){if(cloud.pending&&!await ask(`יש ${cloud.pending} שינויים/תמונות שעוד לא עלו לענן. אם תצא עכשיו הם יישארו בטלפון ויעלו בכניסה הבאה. לצאת?`))return;localStorage.removeItem('tl.auth');location.hash='';location.reload();return}
     const pm=ev.target.closest('[data-pm]');if(pm){openPM(pm.dataset.pm);return}
     const c=ev.target.closest('[data-pid]');if(c){openProject(c.dataset.pid,true);return}
@@ -1196,6 +1199,35 @@ function vTemplates(){
     if(b.dataset.tp==='dup'){const n=await askName('שכפול התבנית – שם לעותק',t.name+' (עותק)');if(n){await saveTpl({...clone(t),id:'t'+uid().slice(1),name:n,ts:Date.now()});toast('התבנית שוכפלה ✓');vTemplates()}return}
     if(b.dataset.tp==='ren'){const n=await askName('שינוי שם התבנית',t.name);if(n){await saveTpl({...t,name:n});vTemplates()}return}
     if(!await askDel(`למחוק את התבנית "${t.name}"? דוחות שכבר נפתחו ממנה לא ישתנו.`))return;await saveTpl({...t,deleted:true});toast('התבנית נמחקה');vTemplates()};
+}
+/* ---------- restore a project from a backup (the ZIP or JSON that "ייצוא ZIP" produces) ---------- */
+function unzipStored(buf){ /* our exporter writes stored (uncompressed) entries */
+  const u=new Uint8Array(buf),dv=new DataView(buf),dec=new TextDecoder(),out={};let i=0;
+  while(i+30<=u.length&&dv.getUint32(i,true)===0x04034b50){const m=dv.getUint16(i+8,true),cs=dv.getUint32(i+18,true),nl=dv.getUint16(i+26,true),xl=dv.getUint16(i+28,true);
+    const name=dec.decode(u.subarray(i+30,i+30+nl)),st=i+30+nl+xl;if(m!==0)throw new Error('compressed');out[name]=u.subarray(st,st+cs);i=st+cs}
+  return out}
+async function readBackup(file){
+  if(/\.json$/i.test(file.name))return JSON.parse(await file.text());
+  let files;try{files=unzipStored(await file.arrayBuffer())}catch(e){throw new Error('הקובץ לא נקרא – יש לבחור את קובץ ה-ZIP שיוצא מהאפליקציה, או את נתוני הפרויקט.json מתוכו')}
+  const k=Object.keys(files).find(n=>/\.json$/i.test(n));if(!k)throw new Error('בקובץ אין נתוני פרויקט');
+  return JSON.parse(new TextDecoder().decode(files[k]))}
+async function importProject(file,say){
+  const d=await readBackup(file);if(!d||!d.project)throw new Error('זה לא קובץ גיבוי של פרויקט');
+  const links=new Map((d.links||[]).filter(v=>v&&v.src&&/^https:\/\//.test(v.url||'')).map(v=>[v.src,v.url]));
+  let missing=0;
+  const fixed=JSON.parse(JSON.stringify(d).replace(/"(img\/[^"]+|\/_blob\/[^"]+)"/g,(m,s)=>{if(links.has(s))return JSON.stringify(links.get(s));if(s==='img/header.jpg'||s==='img/logo.jpg')return m;missing++;return '""'}));
+  const clean=o=>Array.isArray(o)?o.map(clean).filter(x=>x!==''&&!(x&&typeof x==='object'&&'src'in x&&!x.src)):o&&typeof o==='object'?Object.fromEntries(Object.entries(o).map(([k,v])=>[k,clean(v)])):o;
+  const D=clean(fixed),pid='p'+uid().slice(1),b=`projects/${pid}/`,s=st(pid),db=S.db;
+  const w=(path,data)=>db.doc(path).set(data);
+  const P={...D.project};
+  s.meta.project=P;await w(b+'meta/project',P);
+  for(const[k,v]of[['status',{rows:D.status||[]}],['apts',{list:D.apartments||[]}],['summ',{map:D.summaries||{}}]]){s.meta[k]=v;await w(b+'meta/'+k,v)}
+  let n=0;const E=(D.entries||[]).filter(e=>e&&e.id&&!e.deleted);
+  for(const e of E){const{id,seed,...x}=e;await w(b+'entries/'+id,x);if(++n%10===0)say(`מייבא תיעוד ${n}/${E.length}…`)}
+  for(const r of D.handover||[]){const{id,findings,...x}=r;if(!id)continue;await w(b+'ho/'+id,x);for(const f of findings||[]){const{id:fid,...y}=f;if(fid)await w(b+'hof/'+fid,{...y,hid:id})}}
+  for(const r of D.archive||[]){if(!/^https:/.test(r.url||r.src||''))continue;await w(b+'reports/r'+uid().slice(1),{...r,src:/^https:/.test(r.src||'')?r.src:r.url})}
+  const li=listInfo(P);S.plist.set(pid,li);await w('plist/'+pid,li);
+  return{pid,entries:E.length,handover:(D.handover||[]).length,missing};
 }
 /* ---------- typed delete confirmation ---------- */
 function askDel(msg){return new Promise(r=>{const d=$('#delD'),i=$('#delI'),y=$('#delY');$('#delT').textContent=msg;i.value='';y.disabled=true;d.showModal();setTimeout(()=>i.focus(),50);
