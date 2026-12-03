@@ -186,6 +186,79 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 .ntop{grid-template-columns:36px minmax(0,1fr) auto}.ntop>select{grid-column:2;grid-row:2}
 .lrow,.lrow.i4{grid-template-columns:36px minmax(0,1fr) auto}.lrow>input{grid-column:2}.lrow>.acts{grid-column:3;grid-row:1}
 .phc,.phc .pht,.phs .pht.add{width:calc(33.3vw - 22px)}}
+/* ===== refined UI: compact controls, calmer surfaces, aligned rows ===== */
+body{font-size:15px;line-height:1.45}
+header{padding:6px max(2.5vw,10px);gap:8px;min-height:54px;box-shadow:0 1px 0 var(--line)}
+header img{height:34px}
+.ttl b{font-size:15px}.ttl span{font-size:12px}
+.mode{font-size:11px;padding:2px 8px;font-weight:600}
+.mbtn{min-height:34px;padding:5px 10px;font-size:13px;font-weight:600;border-radius:8px;gap:6px}
+.mbtn svg{width:16px;height:16px}
+.ubtn{width:34px;height:34px;border-radius:50%;border:0;background:var(--blue);color:#fff;font-weight:700;font-size:14px;cursor:pointer;flex:none}
+.umenu{position:relative}
+.upop{position:absolute;top:42px;inset-inline-end:0;z-index:20;min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0003;padding:6px;display:flex;flex-direction:column}
+.upop[hidden]{display:none}
+.upop .uhead{padding:8px 10px 10px;border-bottom:1px solid var(--line);margin-bottom:4px}.upop .uhead b{display:block;font-size:13px}.upop .uhead span{font-size:12px;color:var(--mute);overflow-wrap:anywhere}
+.upop a,.upop label,.upop button{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font:inherit;font-size:14px;background:none;border:0;cursor:pointer;text-align:start;width:100%}
+.upop a:hover,.upop label:hover,.upop button:hover{background:var(--soft)}
+.upop #logout{color:var(--red);border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px}
+main{padding:14px max(2.5vw,10px) 100px}
+h1{font-size:22px;margin:2px 0 10px;font-weight:800}
+h2{font-size:16px;margin:18px 0 6px}
+.note{font-size:12.5px}
+.card{padding:12px;border-radius:12px;margin-bottom:10px;box-shadow:0 1px 2px #0d2a3f0d}
+select,input,textarea{min-height:38px;padding:7px 10px;font-size:15px;border-radius:8px}
+textarea{min-height:64px}
+label.f{font-size:12.5px}label.f>*{margin-top:3px}
+.grid{gap:8px}
+.btn{min-height:36px;padding:6px 12px;font-size:14px;font-weight:600;border-radius:8px;line-height:1.2}
+.btn.x{padding-inline:8px}
+.chip{min-height:34px;padding:5px 12px;font-size:13.5px}
+nav{width:178px;padding:12px 8px;gap:2px;top:54px}
+nav a{min-height:36px;padding:7px 10px;font-size:14px;gap:9px;border-radius:8px}
+nav a svg{width:18px;height:18px}
+.bar{top:54px}
+/* home */
+.homeh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}.homeh h1{margin:0}
+.pgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr));gap:12px}
+.pcard{border-radius:12px;box-shadow:0 1px 2px #0d2a3f12}
+.pcard .pi{height:118px}.pcard .pi svg{width:44px;height:44px}
+.pcard .pb{padding:9px 12px 11px}.pcard .pb b{font-size:15px}.pcard .pb span{font-size:12.5px}
+.pmenu{top:8px;bottom:auto;left:8px;width:32px;height:32px;font-size:18px;background:#fffd;border:0;box-shadow:0 1px 4px #0003;color:#0d2a3f}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--mute)}
+/* lists and rows */
+.drop{min-height:64px;padding:8px;gap:10px;border-width:1.5px;border-radius:10px}
+.drop>img{width:56px;height:72px;border-radius:6px}
+.drop .dt b{font-size:14px}
+.pht,.phc .pht{width:86px;height:110px;border-radius:8px}.phc{width:86px}
+.phs .pht.add,.pht.add{width:86px;height:110px;font-size:13px}.pht.add span{font-size:22px}
+.pht .pa,.pht .pd{width:26px;height:26px;font-size:15px}.pht .pa svg{width:13px;height:13px}
+.phc input{min-height:30px;font-size:12px;padding:3px 6px}
+.erow,.frow,.nrow{gap:6px}
+.etop{grid-template-columns:140px minmax(0,1fr) auto auto;gap:6px}
+.srow,.prow,.lrow{padding:6px 0;gap:6px}
+.srow{grid-template-columns:30px minmax(0,1fr) 120px 140px auto}
+.grip{width:30px;height:36px}.grip svg{width:16px;height:16px}
+.acts{gap:4px}.acts .btn{padding:5px 9px;min-height:32px;font-size:13px}
+.sec{margin:16px 0 6px}
+.sw{min-height:36px;font-size:13px}
+.lhead input{font-size:16px}
+.atabs-wrap{top:54px}.apick select{font-size:15px}.apick .btn{font-size:18px;padding:4px 12px}
+.rt{padding:10px 12px;border-radius:12px;margin-bottom:8px}.rt>b{font-size:15px}.rt>span{font-size:12.5px}
+#pick,#cal,#pmD{padding:14px}
+.mt{min-height:58px;padding:8px 4px}.mt b{font-size:14px}
+.arow b{font-size:14px}.arow small{font-size:12px}
+.trow{gap:6px;padding:6px 0}
+dialog{border-radius:14px}
+@media(max-width:899px){nav{top:auto;width:auto;padding:3px 2px calc(3px + env(safe-area-inset-bottom));gap:0;box-shadow:0 -1px 6px #0000000d}nav a{min-height:0;padding:5px 1px;font-size:10px;gap:2px;line-height:1.15;text-align:center;border-radius:8px}nav a svg{width:19px;height:19px}.bar,.atabs-wrap{top:54px}}
+@media(max-width:600px){
+ header{gap:5px;padding-inline:8px}header img{height:30px}.ttl b{font-size:13.5px}.mbtn{padding:5px 7px}#typeTxt{display:none}.ubtn{width:32px;height:32px}#monthTxt{font-size:12.5px}
+ h1{font-size:19px}select,input,textarea{font-size:16px}
+ .etop{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .srow{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) auto}
+ .pht,.phc .pht,.phs .pht.add,.pht.add{width:calc(25vw - 16px);height:calc(32vw - 20px)}.phc{width:calc(25vw - 16px)}
+ .pgrid{grid-template-columns:1fr 1fr;gap:8px}.pcard .pi{height:92px}.pcard .pb{padding:7px 9px 9px}.pcard .pb b{font-size:14px}
+}
 </style>
 </head>
 <body>
@@ -195,6 +268,11 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
   <button class="mbtn" id="archBtn" hidden aria-label="ארכיון דוחות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></svg><span>ארכיון</span></button>
   <button class="mbtn" id="typeBtn" hidden aria-label="בחירת סוג הדוח"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span id="typeTxt"></span></button>
   <button class="mbtn" id="monthBtn" hidden aria-label="בחירת חודש הדוח"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="monthTxt"></span></button>
+  <div class="umenu"><button class="ubtn" id="userBtn" hidden aria-label="תפריט משתמש" aria-haspopup="menu" aria-expanded="false"><span id="userIni">?</span></button>
+   <div class="upop" id="userPop" hidden role="menu"><div class="uhead"><b>מחובר</b><span id="userMail"></span></div>
+    <a href="#home" role="menuitem">הפרויקטים שלי</a><a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
+    <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
+    <button id="logout" role="menuitem">יציאה</button></div></div>
 </header>
 <div class="wrap">
 <nav id="nav">
@@ -473,12 +551,8 @@ function drawHeader(home){
 }
 function vHome(){
   const L=projects();
-  $('#main').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h1>הפרויקטים שלי</h1><div class="row"><label class="btn" style="display:inline-flex;align-items:center;cursor:pointer">ייבוא מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label><button class="btn" id="logout" title="${esc((AUTH.s||{}).email||'')}">יציאה</button><a class="btn" href="#templates" style="text-decoration:none;display:inline-flex;align-items:center">תבניות דוחות שמורות (${tplList().length})</a><a class="btn" href="#design" style="text-decoration:none;display:inline-flex;align-items:center">עיצוב הדוחות – תבנית לכל הדוחות</a></div></div>
-  <div class="pgrid">${L.map(p=>`<div class="pwrap"><button class="pcard" data-pid="${esc(p.id)}">
-    <div class="pi">${safeSrc(p.render)?`<img src="${esc(safeSrc(p.render))}" alt="">`:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 21V4h14v17M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/></svg>'}</div>
-    <div class="pb"><b>${esc(p.address||'פרויקט ללא כתובת')}</b><span>${p.developer?'יזם: '+esc(p.developer):''}${p.developer&&p.contractor?' · ':''}${p.contractor?'קבלן: '+esc(p.contractor):''}</span>${p.start?`<span>תחילת עבודות: ${esc(dLong(p.start))}</span>`:''}</div></button><button class="pmenu" data-pm="${esc(p.id)}" aria-label="אפשרויות לפרויקט ${esc(p.address||'')}">⋮</button></div>`).join('')}
-   <button class="pcard new" id="newP"><span>+</span>פרויקט חדש</button></div>
-  <div class="card" id="newF" hidden style="margin-top:16px"><h2 style="margin-top:0">פתיחת פרויקט חדש</h2>
+  $('#main').innerHTML=`<div class="homeh"><h1>הפרויקטים שלי</h1><button class="btn p" id="newP">+ פרויקט חדש</button></div>
+  <div class="card" id="newF" hidden style="margin-bottom:14px"><h2 style="margin-top:0">פתיחת פרויקט חדש</h2>
    <div class="grid">
     <label class="f">כתובת האתר *<input id="nA" placeholder="לדוגמה: הרצל 12 רמת גן"></label>
     <label class="f">יזם<input id="nD"></label>
@@ -488,13 +562,14 @@ function vHome(){
     ${tplList('m').length?`<label class="f">תבנית לדוח החודשי<select id="nT"><option value="">ללא תבנית (שלבי ברירת מחדל)</option>${tplOpts('m')}</select></label>`:''}
    </div>
    <p class="note">טבלת הסטטוס תיפתח עם שלבי הבנייה הרגילים במצב "טרם החל". דירות ותמונות מוסיפים אחר כך.</p>
-   <div class="row"><button class="btn p" id="nGo">צור פרויקט</button><button class="btn" id="nX">ביטול</button></div></div>`;
+   <div class="row"><button class="btn p" id="nGo">צור פרויקט</button><button class="btn" id="nX">ביטול</button></div></div>
+  <div class="pgrid">${L.map(p=>`<div class="pwrap"><button class="pcard" data-pid="${esc(p.id)}">
+    <div class="pi">${safeSrc(p.render)?`<img src="${esc(safeSrc(p.render))}" alt="">`:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 21V4h14v17M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/></svg>'}</div>
+    <div class="pb"><b>${esc(p.address||'פרויקט ללא כתובת')}</b><span>${p.developer?'יזם: '+esc(p.developer):''}${p.developer&&p.contractor?' · ':''}${p.contractor?'קבלן: '+esc(p.contractor):''}</span>${p.start?`<span>תחילת עבודות: ${esc(dLong(p.start))}</span>`:''}</div></button><button class="pmenu" data-pm="${esc(p.id)}" aria-label="אפשרויות לפרויקט ${esc(p.address||'')}">⋮</button></div>`).join('')}
+</div>${L.length?'':'<div class="empty">עדיין אין פרויקטים. לחץ "+ פרויקט חדש" כדי להתחיל.</div>'}
+`;
   const M=$('#main');
-  M.onchange=async ev=>{if(ev.target.id!=='impF')return;const f=ev.target.files[0];ev.target.value='';if(!f)return;
-    toast('מייבא…');try{const r=await importProject(f,toast);toast(`הפרויקט יובא ✓ ${r.entries} שורות תיעוד, ${r.handover} דוחות מסירה${r.missing?` · ${r.missing} תמונות לא נמצאו בענן`:''}`);render()}catch(e){toast(e&&e.message||'הייבוא נכשל')}};
   M.onclick=async ev=>{
-    if(ev.target.closest('#impF'))return;
-    if(ev.target.closest('#logout')){if(cloud.pending&&!await ask(`יש ${cloud.pending} שינויים/תמונות שעוד לא עלו לענן. אם תצא עכשיו הם יישארו בטלפון ויעלו בכניסה הבאה. לצאת?`))return;localStorage.removeItem('tl.auth');location.hash='';location.reload();return}
     const pm=ev.target.closest('[data-pm]');if(pm){openPM(pm.dataset.pm);return}
     const c=ev.target.closest('[data-pid]');if(c){openProject(c.dataset.pid,true);return}
     if(ev.target.closest('#newP')){$('#newF').hidden=false;$('#nA').focus();$('#newF').scrollIntoView({behavior:'smooth',block:'center'});return}
@@ -1774,7 +1849,7 @@ $('#main').addEventListener('toggle',ev=>{const t=ev.target;if(t.matches&&t.matc
 addEventListener('hashchange',()=>{if(view()!=='visit'&&S.edit){S.edit=null;S.draft={sec:'ext',apt:'',photos:[]}}if(view()==='home')flush();render();scrollTo(0,0)});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},50));
 async function startApp(){
-  S.ready=true;let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
+  S.ready=true;userUI();let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
   const h=location.hash.slice(1);
   if(last&&h&&h!=='home'){S.pid=last;const s=st(last);S.meta=s.meta;S.dbEnt=s.dbEnt;S.month=defaultMonth();if(/^h(info|intro|notes|find|rep)$/.test(h)){try{S.hid=localStorage.getItem('tl.hid')||''}catch(_){}}}
   if(location.hostname==='localhost')window.__S=S;
@@ -1790,10 +1865,19 @@ function connect(){
 function netState(){const m=$('#mode');if(!m)return;const n=cloud.pending;if(!AUTH.s){m.textContent='לא מחובר';m.style.background='';return}
   m.textContent=cloud.busy?'מסנכרן…':!navigator.onLine?(n?`ללא קליטה · ${n} ממתינים`:'ללא קליטה · נשמר בטלפון'):n?`${n} ממתינים לעלייה`:cloud.online?'✓ מסונכרן':'אין חיבור לשרת';
   m.style.background=!navigator.onLine||!cloud.online?'#fde7c8':n?'var(--soft)':'#dff1cf';m.title='מצב הסנכרון';}
+
+/* user menu in the top bar */
+function userUI(){const e=(AUTH.s||{}).email||'',b=$('#userBtn');b.hidden=!AUTH.s;$('#userIni').textContent=(e[0]||'?').toUpperCase();$('#userMail').textContent=e}
+$('#userBtn').onclick=ev=>{ev.stopPropagation();const p=$('#userPop'),o=p.hidden;p.hidden=!o;$('#userBtn').setAttribute('aria-expanded',o)};
+document.addEventListener('click',ev=>{if(!ev.target.closest('.umenu')){$('#userPop').hidden=true;$('#userBtn').setAttribute('aria-expanded','false')}});
+$('#userPop').addEventListener('click',ev=>{if(ev.target.closest('a'))$('#userPop').hidden=true});
+$('#impF').onchange=async ev=>{const f=ev.target.files[0];ev.target.value='';$('#userPop').hidden=true;if(!f)return;
+  if(location.hash!=='#home')location.hash='#home';toast('מייבא…');try{const r=await importProject(f,toast);toast(`הפרויקט יובא ✓ ${r.entries} שורות תיעוד, ${r.handover} דוחות מסירה${r.missing?` · ${r.missing} תמונות לא נמצאו בענן`:''}`);render()}catch(e){toast(e&&e.message||'הייבוא נכשל')}};
+$('#logout').onclick=async()=>{$('#userPop').hidden=true;if(cloud.pending&&!await ask(`יש ${cloud.pending} שינויים/תמונות שעוד לא עלו לענן. אם תצא עכשיו הם יישארו בטלפון ויעלו בכניסה הבאה. לצאת?`))return;localStorage.removeItem('tl.auth');location.hash='';location.reload()};
 cloud.onState=netState;
 cloud.onAuth=()=>showLogin();
 function showLogin(msg,em){
-  $('#nav').hidden=true;$('#monthBtn').hidden=true;$('#typeBtn').hidden=true;$('#archBtn').hidden=true;
+  $('#nav').hidden=true;$('#monthBtn').hidden=true;$('#typeBtn').hidden=true;$('#archBtn').hidden=true;$('#userBtn').hidden=true;
   $('#main').innerHTML=`<div class="card" style="max-width:420px;margin:40px auto"><h1 style="font-size:24px">כניסה למערכת הפיקוח</h1>
    <p class="note">ט.ל הנדסה · למפקחי החברה בלבד</p>${msg?`<p style="color:var(--red);font-weight:700">${esc(msg)}</p>`:''}
    <form id="lf"><label class="f">מייל<input id="lE" type="email" autocomplete="username" required value="${esc(em||(AUTH.s||{}).email||localStorage.getItem('tl.lastEmail')||'')}"></label>
