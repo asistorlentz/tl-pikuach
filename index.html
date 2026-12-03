@@ -263,6 +263,18 @@ dialog{border-radius:14px}
 .pht.add svg{width:24px;height:24px}.pht.add.cam{background:var(--soft);border-style:solid}
 .pht .pa{top:auto;bottom:4px;right:4px;width:auto;height:24px;padding:0 8px 0 7px;border-radius:12px;font-size:12px;font-weight:700;gap:3px;display:flex;align-items:center;background:#e3241bdd}
 .pht .pa svg{width:12px;height:12px}.pht .mk{bottom:auto;top:4px}
+#camD{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border-radius:0;background:#000}
+#camD[open]{display:block}.cwrap{position:relative;width:100%;height:100%}
+#camV{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+#camD.snap #camV{opacity:.3}
+.ctop{position:absolute;top:0;inset-inline:0;display:flex;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;z-index:2}
+.cbtn{background:#0009;color:#fff;border:0;border-radius:20px;padding:8px 14px;font:inherit;font-weight:700;font-size:15px;cursor:pointer;min-height:40px}
+.cbtn[aria-pressed=true]{background:#f5c400;color:#000}
+#camZ{position:absolute;bottom:130px;inset-inline:15%;width:70%;z-index:2;accent-color:#fff}
+.cbot{position:absolute;bottom:0;inset-inline:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:14px 14px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000c);z-index:2}
+.shutter{width:72px;height:72px;border-radius:50%;border:5px solid #fff;background:#fff3;cursor:pointer}.shutter:active{background:#fff}.shutter:disabled{opacity:.5}
+.cthumbs{display:flex;gap:4px;overflow-x:auto;min-height:56px;align-items:center}.cthumbs img{width:42px;height:56px;object-fit:cover;border-radius:6px;border:2px solid #fff;flex:none}
+#camOk{justify-self:start;min-width:96px}
 </style>
 </head>
 <body>
@@ -303,9 +315,14 @@ dialog{border-radius:14px}
 <div class="mgrid" id="calG"></div></dialog>
 <dialog id="ann" aria-label="סימון על התמונה"><div class="abar">
   <div class="tools" role="toolbar"><button class="chip" data-t="circle">◯ עיגול</button><button class="chip" data-t="arrow">➝ חץ</button><button class="chip" data-t="text">T טקסט</button>
-   <input id="annTxt" placeholder="כתוב טקסט ואז לחץ על התמונה" hidden><button class="btn" id="annUndo">בטל אחרון</button><button class="btn x" id="annClr">נקה הכול</button></div>
+   <button class="btn" id="annUndo">בטל אחרון</button><button class="btn x" id="annClr">נקה הכול</button></div>
   <div class="row"><button class="btn" id="annX">ביטול</button><button class="btn p" id="annOk">שמור סימון</button></div></div>
  <div class="astage"><canvas id="annC"></canvas></div></dialog>
+<dialog id="camD" aria-label="מצלמה"><div class="cwrap"><video id="camV" playsinline muted autoplay></video>
+ <div class="ctop"><button class="cbtn" id="camX" aria-label="סגור את המצלמה">✕</button><button class="cbtn" id="camF" hidden>⚡ פלאש כבוי</button></div>
+ <input type="range" id="camZ" hidden aria-label="זום">
+ <div class="cbot"><div class="cthumbs" id="camT"></div><button class="shutter" id="camS" aria-label="צלם"></button><button class="btn p" id="camOk">סגור</button></div></div></dialog>
+<dialog id="txtD" aria-labelledby="txtL"><label class="f" id="txtL">טקסט לסימון על התמונה<input id="txtI" autocomplete="off"></label><div class="row" style="margin-top:10px"><button class="btn p" id="txtY">הוסף</button><button class="btn" id="txtN">ביטול</button></div></dialog>
 <dialog id="lb" aria-label="תמונה בגודל מלא"><button class="btn" id="lbX" aria-label="סגור">✕ סגור</button><img id="lbI" alt=""><p id="lbC"></p></dialog>
 <dialog id="pick" aria-labelledby="pickT"><div class="calh"><b id="pickT">איזה דוח?</b><button class="btn" id="pickX" aria-label="סגור">✕</button></div><p class="note" id="pickP" style="margin:0 0 10px"></p><div id="pickB"></div></dialog>
 <dialog id="delD" aria-labelledby="delT"><p id="delT" style="font-weight:700"></p><label class="f">לאישור, כתוב את המילה <b>מחיקה</b><input id="delI" autocomplete="off"></label>
@@ -686,6 +703,32 @@ function docView(mode){
     if(f==='date'&&t.value){saveEntry({...e,date:t.value});if(!t.value.startsWith(S.month)){toast('השורה עברה ל'+mName(t.value.slice(0,7)));t.blur();again()}}};
 }
 
+/* ---------- in-app camera: live back camera, flash, zoom, several shots in a row ---------- */
+async function openCamera(onDone){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return false;
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}},audio:false})}
+  catch(e){toast(e&&e.name==='NotAllowedError'?'אין הרשאה למצלמה. אשר מצלמה לאתר/לאפליקציה בהגדרות, או לחץ שוב לצילום רגיל':'המצלמה לא נפתחה – לחץ שוב לצילום רגיל');return false}
+  const d=$('#camD'),v=$('#camV'),track=stream.getVideoTracks()[0],F=$('#camF'),Z=$('#camZ'),T=$('#camT'),OK=$('#camOk'),SH=$('#camS');
+  v.srcObject=stream;try{await v.play()}catch(_){}
+  const caps=track.getCapabilities?track.getCapabilities():{};
+  let ic=null,pc=null;try{if('ImageCapture' in window){ic=new ImageCapture(track);pc=await ic.getPhotoCapabilities()}}catch(_){ic=null;pc=null}
+  const canFlash=!!(pc&&(pc.fillLightMode||[]).includes('flash')),canTorch=!!caps.torch;let flash=false;
+  F.hidden=!(canFlash||canTorch);F.textContent='⚡ פלאש כבוי';F.setAttribute('aria-pressed','false');
+  F.onclick=async()=>{flash=!flash;F.textContent=flash?'⚡ פלאש פועל':'⚡ פלאש כבוי';F.setAttribute('aria-pressed',flash);if(!canFlash&&canTorch){try{await track.applyConstraints({advanced:[{torch:flash}]})}catch(_){}}};
+  if(caps.zoom&&caps.zoom.max>caps.zoom.min){Z.min=caps.zoom.min;Z.max=Math.min(caps.zoom.max,10);Z.step=caps.zoom.step||.1;Z.value=(track.getSettings().zoom)||caps.zoom.min;Z.hidden=false;
+    Z.oninput=()=>track.applyConstraints({advanced:[{zoom:+Z.value}]}).catch(()=>{})}else Z.hidden=true;
+  const shots=[];T.innerHTML='';const upd=()=>{OK.textContent=shots.length?`סיום (${shots.length})`:'סגור'};upd();
+  SH.onclick=async()=>{SH.disabled=true;let blob=null;
+    if(ic){try{const o={};if(pc&&pc.imageWidth&&pc.imageWidth.max)o.imageWidth=pc.imageWidth.max;if(flash&&canFlash)o.fillLightMode='flash';blob=await ic.takePhoto(o)}catch(_){blob=null}}
+    if(!blob&&v.videoWidth){const cv=document.createElement('canvas');cv.width=v.videoWidth;cv.height=v.videoHeight;cv.getContext('2d').drawImage(v,0,0);blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92))}
+    if(blob){shots.push(new File([blob],`camera-${Date.now()}.jpg`,{type:'image/jpeg'}));const u=URL.createObjectURL(blob);T.insertAdjacentHTML('beforeend',`<img src="${u}" alt="">`);T.scrollLeft=-1e5;
+      d.classList.add('snap');setTimeout(()=>d.classList.remove('snap'),160);upd()}else toast('הצילום נכשל');
+    SH.disabled=false};
+  const stop=()=>{stream.getTracks().forEach(t=>t.stop());v.srcObject=null};
+  return new Promise(res=>{let fin=false;const end=send=>{if(fin)return;fin=true;stop();d.close();if(send&&shots.length)onDone(shots.slice());res(true)};
+    $('#camX').onclick=()=>{if(shots.length&&!confirm(`לבטל ${shots.length} תמונות שצולמו?`))return;end(false)};OK.onclick=()=>end(true);d.onclose=()=>end(true);d.showModal()});
+}
 /* ---------- photo marking: red circle / arrow / text, kept editable (orig + marks) and baked into src ---------- */
 const RED='#e3241b';
 function drawMarks(c,marks,W,H){
@@ -697,26 +740,32 @@ function drawMarks(c,marks,W,H){
     if(m.t==='arrow'){const x1=m.x1*W,y1=m.y1*H,x2=m.x2*W,y2=m.y2*H,a=Math.atan2(y2-y1,x2-x1),h=lw*4.2;
       c.beginPath();c.moveTo(x1,y1);c.lineTo(x2-Math.cos(a)*h*.6,y2-Math.sin(a)*h*.6);c.stroke();
       c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-h*Math.cos(a-.45),y2-h*Math.sin(a-.45));c.lineTo(x2-h*Math.cos(a+.45),y2-h*Math.sin(a+.45));c.closePath();c.fill()}
-    if(m.t==='text'){const fs=Math.round(m0*.075*(m.z||1));c.font=`800 ${fs}px Assistant, Arial, sans-serif`;c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
+    if(m.t==='text'){const fs=Math.round(m0*.09*(m.z||1));c.font=`800 ${fs}px Assistant, Arial, sans-serif`;c.textAlign='center';c.textBaseline='middle';c.direction='rtl';
       c.lineWidth=fs*.2;c.strokeStyle='#fff';c.strokeText(m.s,m.x*W,m.y*H);c.fillText(m.s,m.x*W,m.y*H)}
   }
   c.restore();
 }
+function askText(){return new Promise(r=>{const d=$('#txtD'),i=$('#txtI');i.value='';d.showModal();setTimeout(()=>i.focus(),60);
+  const end=v=>{d.onclose=null;d.close();r(v)};$('#txtY').onclick=()=>end(i.value.trim());$('#txtN').onclick=()=>end('');
+  i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();end(i.value.trim())}};d.onclose=()=>r('')})}
 function annotate(p){
   return new Promise(async done=>{
     const orig=typeof p==='string'?p:(p.orig||p.src),marks=JSON.parse(JSON.stringify((p&&p.marks)||[]));
     const img=await loadImg(orig);if(!img){toast('התמונה לא נטענה');done(null);return}
     const L0=Math.max(img.naturalWidth,img.naturalHeight),sc=Math.min(Math.max(1,1400/L0),2400/L0),W=Math.round(img.naturalWidth*sc),H=Math.round(img.naturalHeight*sc);
-    const d=$('#ann'),cv=$('#annC'),c=cv.getContext('2d'),txt=$('#annTxt');cv.width=W;cv.height=H;
+    const d=$('#ann'),cv=$('#annC'),c=cv.getContext('2d');cv.width=W;cv.height=H;let drag=null;
     let tool='circle',draft=null,fin=false;
     const draw=()=>{c.clearRect(0,0,W,H);c.drawImage(img,0,0,W,H);drawMarks(c,draft?[...marks,draft]:marks,W,H)};
-    const setTool=t=>{tool=t;d.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));txt.hidden=t!=='text';if(t==='text')txt.focus()};
+    const setTool=t=>{tool=t;d.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));if(t==='text')toast('לחץ על המקום בתמונה שבו יופיע הטקסט')};
     const pos=e=>{const r=cv.getBoundingClientRect();return{x:Math.min(1,Math.max(0,(e.clientX-r.left)/r.width)),y:Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))}};
-    cv.onpointerdown=e=>{const q=pos(e);
-      if(tool==='text'){const s=txt.value.trim();if(!s){toast('כתוב קודם את הטקסט בשורה למעלה');txt.focus();return}marks.push({t:'text',x:q.x,y:q.y,s});draw();return}
+    const hitText=q=>{const m0=Math.min(W,H);for(let i=marks.length-1;i>=0;i--){const m=marks[i];if(m.t!=='text')continue;const fs=Math.round(m0*.09*(m.z||1));c.font=`800 ${fs}px Assistant, Arial, sans-serif`;
+      const w=c.measureText(m.s).width/2+fs*.4,h=fs*.75;if(Math.abs(q.x*W-m.x*W)<=w&&Math.abs(q.y*H-m.y*H)<=h)return m}return null};
+    cv.onpointerdown=async e=>{const q=pos(e);
+      const hit=hitText(q);if(hit){drag={m:hit,dx:hit.x-q.x,dy:hit.y-q.y};try{cv.setPointerCapture(e.pointerId)}catch(_){}return}
+      if(tool==='text'){const s=await askText();if(s){marks.push({t:'text',x:q.x,y:q.y,s});draw();toast('אפשר לגרור את הטקסט באצבע למקום אחר')}return}
       draft={t:tool,x1:q.x,y1:q.y,x2:q.x,y2:q.y};try{cv.setPointerCapture(e.pointerId)}catch(_){}};
-    cv.onpointermove=e=>{if(!draft)return;const q=pos(e);draft.x2=q.x;draft.y2=q.y;draw()};
-    cv.onpointerup=cv.onpointercancel=()=>{if(!draft)return;if(Math.hypot(draft.x2-draft.x1,draft.y2-draft.y1)>.015)marks.push(draft);draft=null;draw()};
+    cv.onpointermove=e=>{const q=pos(e);if(drag){drag.m.x=Math.min(1,Math.max(0,q.x+drag.dx));drag.m.y=Math.min(1,Math.max(0,q.y+drag.dy));draw();return}if(!draft)return;draft.x2=q.x;draft.y2=q.y;draw()};
+    cv.onpointerup=cv.onpointercancel=()=>{if(drag){drag=null;return}if(!draft)return;if(Math.hypot(draft.x2-draft.x1,draft.y2-draft.y1)>.015)marks.push(draft);draft=null;draw()};
     d.querySelector('.tools').onclick=e=>{const b=e.target.closest('[data-t]');if(b)setTool(b.dataset.t)};
     $('#annUndo').onclick=()=>{marks.pop();draw()};
     $('#annClr').onclick=()=>{marks.length=0;draw()};
@@ -742,7 +791,7 @@ const dropZone=(z,title,f,accept)=>`<div class="drop" tabindex="0" role="button"
   <div class="dt"><b>${esc(title)}</b>${f?(f.type==='pdf'&&/^(https:|pend\/)/.test(f.src)?`<a class="file" href="${esc(f.src)}" target="_blank" rel="noopener">PDF · ${esc(f.name)}</a>`:`<span class="note">${esc(f.name||'')}</span>`):''}
    <div class="note">לחץ לבחירה, גרור לכאן, או לחץ ואז הדבק (Ctrl+V)</div></div>
   ${f?`<button class="btn x" data-rm="${z}">הסר</button>`:''}<input type="file" hidden accept="${accept}"></div>`;
-function zones(M,onFiles){
+function zones(M,onFiles){M._onFiles=onFiles;
   M.onkeydown=ev=>{const d=ev.target.closest&&ev.target.closest('[data-z]');if(d&&ev.target===d&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();d.querySelector('input[type=file]').click()}};
   M.onchange=ev=>{const t=ev.target;if(t.type==='file'){const fs=[...t.files];t.value='';if(fs.length)onFiles(t.closest('[data-z]').dataset.z,fs)}};
   M.onpaste=ev=>{const d=ev.target.closest&&ev.target.closest('[data-z]');if(!d)return;const fs=[...(ev.clipboardData&&ev.clipboardData.files||[])];if(fs.length){ev.preventDefault();onFiles(d.dataset.z,fs)}else if(ev.target===d)toast('בלוח ההעתקה אין תמונה או קובץ')};
@@ -752,9 +801,11 @@ function zones(M,onFiles){
 }
 const CAMI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',GALI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></svg>';
 /* camera: the phone's own camera app (full quality, flash, zoom); gallery: several photos at once */
-const addTiles=z=>`<div class="pht add cam" tabindex="0" role="button" data-z="${z}" aria-label="צילום במצלמה">${CAMI}צילום<input type="file" hidden accept="image/*" capture="environment"></div><div class="pht add" tabindex="0" role="button" data-z="${z}" aria-label="הוספה מהגלריה">${GALI}גלריה<input type="file" hidden multiple accept="image/*"></div>`;
+const addTiles=z=>`<div class="pht add cam" tabindex="0" role="button" data-cam="1" data-z="${z}" aria-label="צילום במצלמה">${CAMI}צילום<input type="file" hidden accept="image/*" capture="environment"></div><div class="pht add" tabindex="0" role="button" data-z="${z}" aria-label="הוספה מהגלריה">${GALI}גלריה<input type="file" hidden multiple accept="image/*"></div>`;
 const PA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>סמן';
-const zoneClick=ev=>{if(ev.target.closest('a,button,input,select,textarea'))return false;const d=ev.target.closest('[data-z]');if(!d)return false;d.querySelector('input[type=file]').click();return true};
+const zoneClick=ev=>{if(ev.target.closest('a,button,input,select,textarea'))return false;const d=ev.target.closest('[data-z]');if(!d)return false;
+  if(d.dataset.cam&&!d._nocam&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&ev.currentTarget&&ev.currentTarget._onFiles){const fn=ev.currentTarget._onFiles,z=d.dataset.z;openCamera(f=>fn(z,f)).then(ok=>{if(!ok)d._nocam=1});return true}
+  d.querySelector('input[type=file]').click();return true};
 const grip='<button class="grip" type="button" aria-label="גרור לשינוי הסדר"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button>';
 const move=(arr,from,to)=>{const[x]=arr.splice(from,1);arr.splice(to,0,x)};
 function sortable(M,sel,onMove){
@@ -1121,7 +1172,7 @@ function vHFind(){
    <button class="btn" data-lstep="1" aria-label="מיקום הבא"${ix>=order.length-1?' disabled':''}>‹</button><span class="note">${ix+1}/${order.length}</span></div>
   <section class="lsec" data-loc="${esc(cur)}"><div class="sec"><h2>${esc(num(cur)+cur)}</h2><span>${fs.length} ליקויים</span></div>
    ${fs.map(fcard).join('')}
-   <div class="addf"><button class="btn" data-addf="${esc(cur)}">+ ליקוי ב${esc(cur)}</button><div class="btn g" tabindex="0" role="button" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${CAMI}צילום ליקוי<input type="file" hidden accept="image/*" capture="environment"></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${GALI}ליקוי מהגלריה<input type="file" hidden multiple accept="image/*"></div></div></section>`:'<div class="card">אין עדיין מיקומים – הוסף מיקום למטה.</div>'}
+   <div class="addf"><button class="btn" data-addf="${esc(cur)}">+ ליקוי ב${esc(cur)}</button><div class="btn g" tabindex="0" role="button" data-cam="1" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${CAMI}צילום ליקוי<input type="file" hidden accept="image/*" capture="environment"></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${GALI}ליקוי מהגלריה<input type="file" hidden multiple accept="image/*"></div></div></section>`:'<div class="card">אין עדיין מיקומים – הוסף מיקום למטה.</div>'}
   <datalist id="locSug">${sug.filter(l=>!order.includes(l)).map(l=>`<option>${esc(l)}</option>`).join('')}</datalist>`;
   const M=$('#main');
   $('#locMgr').ontoggle=e=>{S.locMgr=e.target.open};
