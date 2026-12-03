@@ -1738,7 +1738,7 @@ function layout(I){
   newPage();
   const stRow=r=>{const f=FILL[r.status]||[];return[{t:r.desc},{t:r.status,fill:f[0],color:f[1]},{t:dLong(r.date)}]};
   table([{t:'שלב בבניין',w:0},{t:'סטטוס',w:112},{t:'תאריך',w:112}],I.status.map(stRow),{title:T('status'),hc:'#1c6fb5',hink:'#fff'});
-  if(I.statusApt&&I.statusApt.length)table([{t:'עבודות בדירות',w:0},{t:'סטטוס',w:112},{t:'תאריך',w:112}],I.statusApt.map(stRow),{title:T('statusApt'),hc:'#4c9a2a',hink:'#fff'});
+  if(I.statusApt&&I.statusApt.length){if(y>TOP+1)newPage();table([{t:'עבודות בדירות',w:0},{t:'סטטוס',w:112},{t:'תאריך',w:112}],I.statusApt.map(stRow),{title:T('statusApt'),hc:'#4c9a2a',hink:'#fff'});}
   /* 3. summary + exterior */
   newPage();
   table([{t:'תאריך',w:110},{t:'תיאור',w:0}],[[{t:'חודש '+MONTHS[+I.m.split('-')[1]-1]},{t:I.summary||''}]],{title:T('summary')});
