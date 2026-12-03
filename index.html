@@ -89,7 +89,7 @@ header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text
 .pcard.new{border:2px dashed var(--blue);justify-content:center;align-items:center;min-height:230px;font-weight:800;font-size:18px;color:var(--blue2);background:none}
 .pcard.new span{font-size:44px;line-height:1}
 @media(max-width:600px){.mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.mbtn{padding:8px}}
-.esec{margin-bottom:8px}
+.esec{margin-bottom:8px}.esec .dsw{margin-inline-start:auto;font-size:13px}.nodate .erow input[data-f=date]{display:none}
 .erow{display:grid;gap:8px}.erow.off{opacity:.55}
 .etop{display:grid;grid-template-columns:150px minmax(0,1fr) auto auto;gap:8px;align-items:center}.trow{display:grid;grid-template-columns:minmax(0,1fr) 130px 100px 100px;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 @media(max-width:600px){.trow{grid-template-columns:repeat(3,minmax(0,1fr))}.trow>input{grid-column:1/-1}}
@@ -694,7 +694,8 @@ function docView(mode){
   ${tabs}
   ${isA&&!A.length?`<div class="card">עדיין אין דירות. מוסיפים אותן בלשונית <a href="#apts">דירות - פרטים</a>.</div>`:''}
   ${grp.map(([sec,apt,t])=>{const g=es.filter(e=>e.sec===sec&&(sec!=='apt'||e.apt===apt));
-    return `<section class="esec"><div class="sec"><h2>${esc(t)}</h2><span>${g.length}</span></div>${g.map(e=>erow(e,isA)).join('')}
+    const nd=!isA&&(proj().noDate||{})[sec];
+    return `<section class="esec${nd?' nodate':''}"><div class="sec"><h2>${esc(t)}</h2><span>${g.length}</span>${isA?'':`<label class="sw dsw" title="הצגת עמודת התאריך באפליקציה ובדוח"><input type="checkbox" data-nodate="${sec}"${nd?'':' checked'}>תאריך</label>`}</div>${g.map(e=>erow(e,isA)).join('')}
     <button class="btn addrow" data-add="${sec}" data-apt="${esc(apt)}">+ הוסף שורה</button></section>`}).join('')}
   <datalist id="locs"><option>כללי</option><option>לובי כניסה</option><option>לובאים</option><option>חדר מדרגות</option><option>גג</option><option>חניון</option><option>מרפסת</option><option>חדר רטוב</option><option>ממ"ד</option></datalist>
   <datalist id="atopics"><option>חשמל</option><option>אינסטלציה</option><option>מחיצות</option><option>טיח</option><option>ריצוף</option><option>חיפוי</option><option>איטום</option><option>אלומיניום</option><option>מיזוג אוויר</option><option>ספרינקלרים</option><option>נגרות</option><option>צבע</option><option>מטבח</option><option>שפכטל</option><option>סניטריה</option><option>דלתות</option><option>דק</option><option>מסגרות</option><option>דוד מים</option><option>עבודות</option><option>תיקונים והתקנות</option></datalist>`;
@@ -704,6 +705,7 @@ function docView(mode){
   M.oninput=ev=>{const t=ev.target,f=t.dataset.f;
     if(t.id==='aptQ'){const q=t.value.trim().toLowerCase();M.querySelectorAll('.atab').forEach(b=>b.hidden=!!q&&!b.dataset.q.includes(q));return}
     if(!f||f==='on'||f==='date')return;const e=get(t);if(e)touch({...e,[f]:t.value})};
+  if(!M._nd){M._nd=1;M.addEventListener('change',async ev=>{const nd=ev.target.dataset&&ev.target.dataset.nodate;if(!nd)return;flush();const P=proj(),o={...(P.noDate||{})};if(ev.target.checked)delete o[nd];else o[nd]=1;await saveMeta('project',{...P,noDate:o});toast(ev.target.checked?'עמודת התאריך תופיע בדוח':'עמודת התאריך הוסתרה בדוח');docView('site')})}
   M.onclick=async ev=>{
     const t=ev.target;
     const sp=t.closest('[data-step]');if(sp){flush();const A2=apts(),i=A2.findIndex(a=>String(a.num)===String(S.docApt))+ +sp.dataset.step;if(A2[i]){S.docApt=String(A2[i].num);again();scrollTo(0,0)}return}
@@ -1660,9 +1662,9 @@ function layout(I){
     }
     y+=14;
   }
-  const workTable=(title,list,iw,ih,center,where,nd)=>table(
-    nd?[{t:'נושא',w:96},{t:'תיאור',w:150},{t:'תמונות',w:0}]:[{t:'תאריך',w:66},{t:'מיקום',w:84},{t:'מלאכה',w:100},{t:'תמונות',w:0}],
-    list.map(e=>[...(nd?[]:[{t:dShort(e.date)}]),{t:e.loc},{t:e.work},{imgs:e.imgs.map(im=>({im,cap:[where||title.text||title,dShort(e.date),e.loc,e.work].filter(Boolean).join(' · ')})),auto:1}]),{title,center,empty:'לא תועדו עבודות החודש.'});
+  const workTable=(title,list,iw,ih,center,where,nd,nodt)=>table(
+    nodt?[{t:'מיקום',w:100},{t:'מלאכה',w:150},{t:'תמונות',w:0}]:nd?[{t:'נושא',w:96},{t:'תיאור',w:150},{t:'תמונות',w:0}]:[{t:'תאריך',w:66},{t:'מיקום',w:84},{t:'מלאכה',w:100},{t:'תמונות',w:0}],
+    list.map(e=>[...(nd||nodt?[]:[{t:dShort(e.date)}]),{t:e.loc},{t:e.work},{imgs:e.imgs.map(im=>({im,cap:[where||title.text||title,nodt?'':dShort(e.date),e.loc,e.work].filter(Boolean).join(' · ')})),auto:1}]),{title,center,empty:'לא תועדו עבודות החודש.'});
 
   /* ===== handover protocol (apartment / building) ===== */
   if(I.ho){const R=I.ho,apt=R.kind==='apt',TT=(k,text)=>({...T(k),...(text!=null?{text}:{})});
@@ -1741,9 +1743,9 @@ function layout(I){
   /* 3. summary + exterior */
   newPage();
   table([{t:'תאריך',w:110},{t:'תיאור',w:0}],[[{t:'חודש '+MONTHS[+I.m.split('-')[1]-1]},{t:I.summary||''}]],{title:T('summary')});
-  if(I.ext.length)workTable(T('ext'),I.ext,102,136,0,'חזית המבנה');
+  if(I.ext.length)workTable(T('ext'),I.ext,102,136,0,'חזית המבנה',0,(I.P.noDate||{}).ext);
   /* 4. common areas */
-  if(I.com.length){newPage();workTable(T('common'),I.com,102,136,0,'שטחים משותפים')}
+  if(I.com.length){newPage();workTable(T('common'),I.com,102,136,0,'שטחים משותפים',0,(I.P.noDate||{}).common)}
   /* 5. owners' apartments */
   I.apts.forEach((a,k)=>{
     newPage();
