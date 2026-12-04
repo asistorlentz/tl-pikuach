@@ -130,6 +130,7 @@ header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text
 #lb[open]{display:flex;flex-direction:column;align-items:center;gap:8px}
 #lb img{flex:1;min-height:0;max-width:100%;object-fit:contain}#lbX{align-self:flex-start}#lbC{margin:0;text-align:center;font-weight:600}
 .pages img{display:block;width:100%;max-width:794px;margin:0 auto 14px;background:#fff;box-shadow:0 2px 14px #0003}
+.stnote{display:block;margin-top:4px;color:#a35a00;font-weight:600;font-size:12.5px}
 .inbox{position:fixed;bottom:14px;inset-inline:10px;z-index:8;background:#0d4f7a;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #0004;font-weight:600;font-size:14.5px}.inbox span{flex:1}.inbox .btn{background:#fff2;color:#fff;border-color:#fff5}
 .toast{position:fixed;bottom:84px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#0d2a3f;color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
@@ -497,6 +498,8 @@ const blankProject=()=>({address:'',developer:'',contractor:'',start:'',duration
 const listInfo=P=>({address:P.address||'',developer:P.developer||'',contractor:P.contractor||'',start:P.start||'',render:P.render||'',ts:Date.now()});
 const proj=()=>S.meta.project||(isSeed()?S.seed.project:{...blankProject(),...(S.plist.get(S.pid)||{})});
 const status=()=>(S.meta.status||{rows:isSeed()?S.seed.status:TEMPLATE()}).rows;
+/* the apartments status table goes into the report only once apartment photos exist (דירות – תיעוד), up to the report month */
+const aptDocStarted=m=>entries().some(e=>e.sec==='apt'&&!e.off&&(e.photos||[]).length&&(!m||e.date.slice(0,7)<=m));
 const statusApt=()=>(S.meta.status&&S.meta.status.apt)||APT_TEMPLATE();
 const apts=()=>(S.meta.apts||{list:isSeed()?S.seed.apts:[]}).list;
 const summ=()=>(S.meta.summ||{map:isSeed()?S.seed.summaries:{}}).map;
@@ -1082,7 +1085,7 @@ function vStatus(){
   const cnt=L=>{const d=L.filter(r=>r.status==='בוצע').length,w=L.filter(r=>r.status==='בתהליך').length;return `${d} בוצעו · ${w} בתהליך · ${L.length-d-w} טרם החלו`};
   $('#main').innerHTML=`<h1>טבלת סטטוס בנייה</h1><p class="note">שתי טבלאות: הבניין והדירות. מעדכנים רק מה שהשתנה – הטבלאות עוברות אוטומטית לדוח הבא. גוררים בידית ⋮⋮ לשינוי סדר.</p>
   <div class="stjump">${STB.map(T=>`<button class="btn" data-jump="${T.k}" style="--tc:${T.c};--tb:${T.bg}">${T.k==='rows'?'🏗 הבניין':'🏠 הדירות'}</button>`).join('')}</div>
-  ${STB.map(T=>`<div class="card stab" data-tb="${T.k}" style="--tc:${T.c};--tb:${T.bg}"><div class="sthead"><div><h2>${T.t}</h2><span>${T.sub}</span></div><b class="stc">${cnt(D[T.k])}</b></div>
+  ${STB.map(T=>`<div class="card stab" data-tb="${T.k}" style="--tc:${T.c};--tb:${T.bg}"><div class="sthead"><div><h2>${T.t}</h2><span>${T.sub}</span>${T.k==='apt'&&!aptDocStarted(S.month)?'<small class="stnote">תופיע בדוח רק אחרי שיצולמו דירות בלשונית "דירות – תיעוד"</small>':''}</div><b class="stc">${cnt(D[T.k])}</b></div>
    <div class="slist">${D[T.k].map((r,i)=>rowH(T.k,r,i)).join('')}</div><button class="btn p" data-add="${T.k}" style="margin-top:10px">+ הוסף שלב</button></div>`).join('')}`;
   const M=$('#main');
   M.oninput=ev=>{const t=ev.target,tr=t.closest('.srow');if(!tr)return;const k=t.closest('[data-tb]').dataset.tb;D[k][+tr.dataset.i][t.dataset.k]=t.value;S.meta.status={rows:D.rows,apt:D.apt};later('status',save)};
@@ -1972,7 +1975,7 @@ async function reportInput(){
   await Promise.race([fontsOk,new Promise(r=>setTimeout(r,4000))]);
   const [render,map,hd,sched]=await Promise.all([loadImg(P.render),loadImg(P.map),loadImg(des().header),P.schedule&&P.schedule.type==='image'?loadImg(P.schedule.src):null]);
   const apts2=await Promise.all(apts().map(async a=>({...a,plans:a.plans,ents:await withImgs(es.filter(e=>e.sec==='apt'&&e.apt===a.num)),notes:await withImgs(es.filter(e=>e.sec==='aptnote'&&e.apt===a.num))})));
-  return {P,m,render,map,hd,sched,status:status(),statusApt:statusApt(),summary:summ()[m],msgs:(msgs()[m]||'').split('\n').map(x=>x.trim()).filter(Boolean),ext:await withImgs(es.filter(e=>e.sec==='ext')),com:await withImgs(es.filter(e=>e.sec==='common')),apts:apts2};
+  return {P,m,render,map,hd,sched,status:status(),statusApt:aptDocStarted(m)?statusApt():[],summary:summ()[m],msgs:(msgs()[m]||'').split('\n').map(x=>x.trim()).filter(Boolean),ext:await withImgs(es.filter(e=>e.sec==='ext')),com:await withImgs(es.filter(e=>e.sec==='common')),apts:apts2};
 }
 const footerText=(c,i,N,issue,yy)=>{const D=des();c.fillStyle=D.fcolor;c.font=fnt(11,600);c.direction='rtl';c.textAlign='right';if(D.fpage)c.fillText(`עמוד ${i} מתוך ${N}`,770,yy);
   c.textAlign='center';c.fillText(clip(D.foot||'',D.fpage||D.fdate?560:740,11),PW/2,yy);
@@ -2192,7 +2195,7 @@ async function startApp(){
   S.ready=true;userUI();if(navigator.onLine)loadMe();let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
   const h=location.hash.slice(1);
   if(last&&h&&h!=='home'){S.pid=last;const s=st(last);S.meta=s.meta;S.dbEnt=s.dbEnt;S.month=defaultMonth();if(/^h(info|intro|notes|find|rep)$/.test(h)){try{S.hid=localStorage.getItem('tl.hid')||''}catch(_){}}}
-  if(location.hostname==='localhost')window.__S=S;
+  if(location.hostname==='localhost'){window.__S=S;window.__T={reportInput,saveEntry,aptDocStarted}}
   connect();render();
   setTimeout(()=>cloud.repair().catch(()=>{}),1500);
   if(/[?&]shared=1/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash)}
