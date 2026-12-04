@@ -561,11 +561,28 @@ $('#monthBtn').onclick=openCal;
 $('#lbX').onclick=()=>$('#lb').close();$('#lb').onclick=e=>{if(e.target.id==='lb'||e.target.id==='lbI')$('#lb').close()};
 
 /* ---------- photos ---------- */
+/* decode a photo for resizing – several fallbacks: very large photos, odd formats and HEIC (iPhone/Samsung "high efficiency") */
+const imgEl=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=()=>rej(new Error('img'));i.src=src});
+let heicLib=null;
+async function heicToJpeg(file){
+  if(!heicLib)heicLib=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';s.onload=()=>res(window.heic2any);s.onerror=()=>{heicLib=null;rej(new Error('heic-lib'))};document.head.appendChild(s)});
+  const conv=await heicLib;const out=await conv({blob:file,toType:'image/jpeg',quality:.9});return Array.isArray(out)?out[0]:out}
+async function decodeImg(file){
+  try{return await createImageBitmap(file)}catch(_){}
+  try{return await createImageBitmap(file,{resizeWidth:2400,resizeQuality:'high'})}catch(_){}
+  const u=URL.createObjectURL(file);try{const i=await imgEl(u);if(i.naturalWidth)return i}catch(_){}finally{setTimeout(()=>URL.revokeObjectURL(u),5000)}
+  const head=new Uint8Array(await file.slice(0,16).arrayBuffer()),s=String.fromCharCode(...head);
+  if(s.slice(4,8)==='ftyp'&&/hei|hev|mif1|msf1/.test(s.slice(8,12))||/heic|heif/i.test(file.type+file.name)){
+    if(!navigator.onLine)throw new Error('תמונת HEIC – צריך קליטה כדי להמיר אותה');
+    const j=await heicToJpeg(file);return await createImageBitmap(j)}
+  throw new Error('decode')}
 async function shrink(file,max,q){
-  const bmp=await createImageBitmap(file);
+  let bmp;try{bmp=await decodeImg(file)}catch(e){const kb=Math.round((file.size||0)/1024);
+    throw new Error(e&&/HEIC/.test(e.message)?e.message:`התמונה "${(file.name||'').slice(0,40)}" לא נטענה (${file.type||'סוג לא ידוע'}, ${kb>1024?(kb/1024).toFixed(1)+'MB':kb+'KB'}) – שלח לי את הפרטים`)}
+  const bw=bmp.width||bmp.naturalWidth,bh=bmp.height||bmp.naturalHeight;
   /* very large photos can make the phone return an empty image – try again smaller before giving up */
   for(const m of [max,Math.min(max,2400),1600,1200]){
-    const r=Math.min(1,m/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*r);c.height=Math.round(bmp.height*r);
+    const r=Math.min(1,m/Math.max(bw,bh));const c=document.createElement('canvas');c.width=Math.round(bw*r);c.height=Math.round(bh*r);
     const x=c.getContext('2d');if(!x)continue;x.drawImage(bmp,0,0,c.width,c.height);
     const blob=await new Promise(res=>{try{c.toBlob(res,'image/jpeg',q)}catch(_){res(null)}});
     if(blob&&blob.size>1000){c.width=c.height=0;return {blob,url:''}}c.width=c.height=0}
@@ -789,7 +806,7 @@ async function mediaItem(f){
 async function addMedia(files,P){
   const ok=files.filter(f=>/^(image|video)\//.test(f.type));if(!ok.length){toast('אפשר להוסיף כאן רק תמונות או סרטונים');return null}
   toast(ok.length>1?`מעלה ${ok.length} קבצים…`:'מעלה…');P=(P||[]).slice();
-  for(const f of ok){try{P.push(await mediaItem(f))}catch(e){toast(e&&e.message&&/גדול/.test(e.message)?e.message:'קובץ אחד לא נטען')}}
+  for(const f of ok){try{P.push(await mediaItem(f))}catch(e){toast(e&&e.message&&/[א-ת]/.test(e.message)?e.message:'קובץ אחד לא נטען');await new Promise(r=>setTimeout(r,2500))}}
   return P}
 function playVideo(p){const d=$('#lb'),v=$('#lbV'),i=$('#lbI'),s=vidSrc(p.video);if(!s){toast('הסרטון לא זמין');return}
   i.hidden=true;v.hidden=false;v.src=s;$('#lbC').textContent=p.cap||'';d.showModal();v.play().catch(()=>{});d.addEventListener('close',()=>{v.pause();v.removeAttribute('src');v.load();v.hidden=true;i.hidden=false},{once:true})}
