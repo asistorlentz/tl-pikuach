@@ -927,7 +927,7 @@ const dropZone=(z,title,f,accept)=>`<div class="drop" tabindex="0" role="button"
   ${f?`<button class="btn x" data-rm="${z}">הסר</button>`:''}<input type="file" hidden accept="${accept}"></div>`;
 function zones(M,onFiles){M._onFiles=onFiles;
   M.onkeydown=ev=>{const d=ev.target.closest&&ev.target.closest('[data-z]');if(d&&ev.target===d&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();d.querySelector('input[type=file]').click()}};
-  M.onchange=ev=>{const t=ev.target;if(t.type==='file'){let fs=[...t.files];t.value='';if(t.dataset.gal){const ok=fs.filter(isMediaFile);if(ok.length<fs.length)toast('אפשר לצרף רק תמונות או סרטונים – שאר הקבצים לא נוספו');fs=ok}if(fs.length)onFiles(t.closest('[data-z]').dataset.z,fs)}};
+  M.onchange=async ev=>{const t=ev.target;if(t.type==='file'){let fs=[...t.files];t.value='';const z=t.closest('[data-z]').dataset.z;if(t.dataset.gal){fs=await mediaOnly(fs)}if(fs.length)onFiles(z,fs)}};
   M.onpaste=ev=>{const d=ev.target.closest&&ev.target.closest('[data-z]');if(!d)return;const fs=[...(ev.clipboardData&&ev.clipboardData.files||[])];if(fs.length){ev.preventDefault();onFiles(d.dataset.z,fs)}else if(ev.target===d)toast('בלוח ההעתקה אין תמונה או קובץ')};
   M.ondragover=ev=>{const d=ev.target.closest('[data-z]');if(d){ev.preventDefault();d.classList.add('over')}};
   M.ondragleave=ev=>{const d=ev.target.closest('[data-z]');if(d)d.classList.remove('over')};
@@ -947,6 +947,15 @@ const zoneClick=ev=>{if(ev.target.closest('a,button,input,select,textarea'))retu
   d.querySelector('input[type=file]').click();return true};
 /* photos shared into the app from a gallery app (Android "share" → ט.ל פיקוח) wait here until a gallery tile is tapped */
 let INBOX=[];
+/* files picked through the Files window may have no type and no extension – detect images/videos by their first bytes */
+async function sniffType(f){try{const b=new Uint8Array(await f.slice(0,16).arrayBuffer()),s=String.fromCharCode(...b);
+  if(b[0]===0xFF&&b[1]===0xD8)return'image/jpeg';if(s.startsWith('\x89PNG'))return'image/png';if(s.startsWith('GIF8'))return'image/gif';
+  if(s.startsWith('RIFF')&&s.slice(8,12)==='WEBP')return'image/webp';if(s.slice(4,8)==='ftyp'){const br=s.slice(8,12);return /hei|hev|mif1|msf1|avif/.test(br)?'image/heic':'video/mp4'}
+  if(b[0]===0x1A&&b[1]===0x45&&b[2]===0xDF&&b[3]===0xA3)return'video/webm'}catch(_){}return''}
+async function mediaOnly(fs){const out=[];let bad=0;
+  for(const f of fs){if(/^(image|video)\//.test(f.type||'')){out.push(f);continue}
+    const ty=await sniffType(f);if(ty){const ext=ty.split('/')[1].replace('jpeg','jpg');out.push(new File([f],/\.\w{2,4}$/.test(f.name||'')?f.name:`${f.name||'photo'}.${ext}`,{type:ty}))}else bad++}
+  if(bad)toast(bad===fs.length?'הקובץ שנבחר אינו תמונה או סרטון':'חלק מהקבצים אינם תמונות או סרטונים ולא נוספו');return out}
 function isMediaFile(f){return /^(image|video)\//.test(f.type||'')||/\.(jpe?g|png|webp|heic|heif|gif|mp4|mov|webm|3gp)$/i.test(f.name||'')}
 async function inboxLoad(){try{if(!('caches' in window))return;const c=await caches.open('tl-share'),ks=await c.keys(),out=[];
   for(const k of ks){const r=await c.match(k);if(!r)continue;const b=await r.blob();out.push(new File([b],decodeURIComponent(r.headers.get('X-Name')||'')||('photo.'+((b.type.split('/')[1]||'jpg').replace('jpeg','jpg'))),{type:b.type}))}
