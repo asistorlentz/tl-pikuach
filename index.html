@@ -447,6 +447,7 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
     await idb.put('kv','lastSync',this.lastSync);for(const c of touched)this.emit(c)},
   async uploadBlobs(){
     for(const[id,b]of await idb.all('blobs')){
+      if(!b||!b.blob||!b.blob.size){await idb.del('blobs',id);await this.count();continue} /* empty file – removed by repair() */
       const path=`${b.folder||'app'}/${new Date(b.ts||Date.now()).toISOString().slice(0,7)}/${id}.${b.ext}`;
       await api(`/storage/v1/object/${BUCKET}/${path}`,{method:'POST',headers:{'Content-Type':b.type,'x-upsert':'true','cache-control':'31536000'},body:b.blob});
       const url=`${SB_URL}/storage/v1/object/public/${BUCKET}/${path}`,from=`pend/${id}.${b.ext}`;
@@ -454,6 +455,14 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
       for(const v of[...this.mem.values()]){const s=JSON.stringify(v.data);if(s.includes(from)){const nd=JSON.parse(s.split(from).join(url));await this.write(v.coll,v.id,nd,true)}}
       for(const[k,o]of await idb.all('outbox')){const s=JSON.stringify(o.data);if(s.includes(from))await idb.put('outbox',k,{...o,data:JSON.parse(s.split(from).join(url))})}
       imgCacheSwap(from,url);await idb.del('blobs',id);await this.count()}},
+  /* photos whose local file is gone (empty/failed) can never upload: remove them from the records so everything else syncs */
+  async repair(){const have=new Set((await idb.all('blobs')).filter(([,b])=>b&&b.blob&&b.blob.size).map(([id,b])=>`pend/${id}.${b.ext}`));
+    const dead=s=>typeof s==='string'&&/^pend\//.test(s)&&!have.has(s.replace(/^.*?(pend\/)/,'$1'));
+    const clean=v=>Array.isArray(v)?v.filter(x=>!(dead(x)||(x&&typeof x==='object'&&(dead(x.src)||dead(x.video))))).map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([a,b])=>[a,clean(b)])):v;
+    let n=0;for(const v of[...this.mem.values()]){const s=JSON.stringify(v.data);if(!s.includes('pend/'))continue;const nd=clean(v.data),ns=JSON.stringify(nd);
+      if(ns!==s){n+=(s.match(/pend\//g)||[]).length-(ns.match(/pend\//g)||[]).length;await this.write(v.coll,v.id,nd,true)}}
+    for(const[id,b]of await idb.all('blobs'))if(!b||!b.blob||!b.blob.size)await idb.del('blobs',id);
+    if(n)toast(`${n} תמונות פגומות הוסרו (הקובץ לא נשמר בטלפון) – יש להעלות אותן שוב`);await this.count();return n},
   async pushOutbox(){
     for(const[k,o]of await idb.all('outbox')){
       if(JSON.stringify(o.data).includes('pend/'))continue; /* waits for its photos */
@@ -464,9 +473,9 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
   kick(){clearTimeout(this._k);this._k=setTimeout(()=>this.sync(),400)},
   async sync(){if(this.busy||!AUTH.s){return}if(!navigator.onLine){this.online=false;this.onState();return}
     this.busy=true;this.onState();
-    try{await this.uploadBlobs();await this.pushOutbox();for(const c of this.subs.keys())if(!this.fetched.has(c))await this.pull(c);await this.poll();this.online=true}
+    try{try{await this.uploadBlobs()}catch(e){console.warn('blobs',e)}await this.pushOutbox();for(const c of this.subs.keys())if(!this.fetched.has(c))await this.pull(c);await this.poll();this.online=true}
     catch(e){this.online=false;console.warn('sync',e)}finally{this.busy=false;this.onState()}},
-  async addBlob(blob,folder){const id=uid().slice(1)+Math.random().toString(36).slice(2,6),type=blob.type||'image/jpeg',ext=type==='application/pdf'?'pdf':type==='image/png'?'png':/^video\/mp4/.test(type)?'mp4':/^video\//.test(type)?'webm':'jpg';
+  async addBlob(blob,folder){if(!blob||!blob.size)throw new Error('התמונה לא נטענה – נסה שוב');const id=uid().slice(1)+Math.random().toString(36).slice(2,6),type=blob.type||'image/jpeg',ext=type==='application/pdf'?'pdf':type==='image/png'?'png':/^video\/mp4/.test(type)?'mp4':/^video\//.test(type)?'webm':'jpg';
     await idb.put('blobs',id,{blob,type,ext,folder:folder||S.pid||'app',ts:Date.now()});await this.count();this.kick();return `pend/${id}.${ext}`}
 };
 /* drop-in replacements for the artifact runtime (same shapes the app already uses) */
@@ -553,16 +562,19 @@ $('#lbX').onclick=()=>$('#lb').close();$('#lb').onclick=e=>{if(e.target.id==='lb
 
 /* ---------- photos ---------- */
 async function shrink(file,max,q){
-  const bmp=await createImageBitmap(file);const r=Math.min(1,max/Math.max(bmp.width,bmp.height));
-  const c=document.createElement('canvas');c.width=Math.round(bmp.width*r);c.height=Math.round(bmp.height*r);
-  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
-  return {blob:await new Promise(res=>c.toBlob(res,'image/jpeg',q)),url:c.toDataURL('image/jpeg',q)};
-}
+  const bmp=await createImageBitmap(file);
+  /* very large photos can make the phone return an empty image – try again smaller before giving up */
+  for(const m of [max,Math.min(max,2400),1600,1200]){
+    const r=Math.min(1,m/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*r);c.height=Math.round(bmp.height*r);
+    const x=c.getContext('2d');if(!x)continue;x.drawImage(bmp,0,0,c.width,c.height);
+    const blob=await new Promise(res=>{try{c.toBlob(res,'image/jpeg',q)}catch(_){res(null)}});
+    if(blob&&blob.size>1000){c.width=c.height=0;return {blob,url:''}}c.width=c.height=0}
+  throw new Error('התמונה לא נטענה – נסה שוב או בחר אותה מתיקייה אחרת')}
 const blobUrl=r=>r.url;
 async function storeFile(f,max){
   if(/^image\//.test(f.type)){
     if(S.assets){const{blob}=await shrink(f,max||1600,.9);const src=blobUrl(await S.assets.upload(blob));linkLater(src,f.name,'image/jpeg');return{src,name:f.name||'תמונה',type:'image'}}
-    const{url}=await shrink(f,900,.7);return{src:url,name:f.name||'תמונה',type:'image'};
+    const{blob:sb}=await shrink(f,900,.7);const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(sb)});return{src:url,name:f.name||'תמונה',type:'image'};
   }
   if(f.type==='application/pdf'){
     if(!S.assets)throw new Error('אין הרשאה להעלות קבצים בתצוגה הזו');
@@ -604,7 +616,7 @@ async function addPhotos(files){
   for(const f of files){
     try{
       if(S.assets){const{blob}=await shrink(f,2400,.85);const r=await S.assets.upload(blob);S.draft.photos.push(r.url)}
-      else{const{url}=await shrink(f,640,.6);S.draft.photos.push(url)}
+      else{const{blob:sb}=await shrink(f,640,.6);S.draft.photos.push(await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(sb)}))}
     }catch(e){toast('התמונה לא נטענה')}
     drawDraftThumbs();
   }
@@ -2165,6 +2177,7 @@ async function startApp(){
   if(last&&h&&h!=='home'){S.pid=last;const s=st(last);S.meta=s.meta;S.dbEnt=s.dbEnt;S.month=defaultMonth();if(/^h(info|intro|notes|find|rep)$/.test(h)){try{S.hid=localStorage.getItem('tl.hid')||''}catch(_){}}}
   if(location.hostname==='localhost')window.__S=S;
   connect();render();
+  setTimeout(()=>cloud.repair().catch(()=>{}),1500);
   if(/[?&]shared=1/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash)}
   inboxLoad().then(()=>{if(INBOX.length)toast('התקבלו תמונות מהגלריה')});
   $('#inboxX').onclick=async()=>{if(await ask('לבטל את התמונות שממתינות מהגלריה?'))inboxClear()};
