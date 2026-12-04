@@ -93,6 +93,7 @@ header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text
 .allm .alltab{margin-top:10px}.allr{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}.allp b,.allp small,.allc small{display:block}.allp small,.allc small{color:var(--mute);font-size:12px}.allc{text-align:end}
 .stt{display:inline-block;font-size:12px;font-weight:700;border-radius:10px;padding:2px 9px;background:#eef1f4;color:#5b7184}.stt.ok{background:#e3f4e1;color:#2e7d32}.stt.w{background:#fff1dc;color:#b35c00}.stt.n{background:#f2f2f2;color:#888}
 .allproj summary{display:flex;gap:10px;align-items:center;cursor:pointer;font-size:16px}.allproj summary .stt{margin-inline-start:auto}.allproj h2{font-size:15px;margin:12px 0 6px}
+.msgbox{background:light-dark(#eef6fd,#15283a);border-color:light-dark(#b9d6ee,#2c4a66)}
 .esec{margin-bottom:8px}.anote{margin-top:18px;padding:10px 12px 4px;border-radius:14px;background:light-dark(#fdeeee,#2a1616);border:1px solid light-dark(#f1b9b3,#5a2a26)}.anote .sec{flex-wrap:wrap;margin-top:4px}.anote .sec h2{color:#c8102e}.anote .sec .note{flex-basis:100%;margin:0}.anote .addrow{border-color:#c8102e;color:#c8102e}.esec .dsw{margin-inline-start:auto;font-size:13px}.nodate .erow input[data-f=date]{display:none}
 .erow{display:grid;gap:8px}.erow.off{opacity:.55}
 .etop{display:grid;grid-template-columns:150px minmax(0,1fr) auto auto;gap:8px;align-items:center}.trow{display:grid;grid-template-columns:minmax(0,1fr) 130px 100px 100px;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -484,6 +485,7 @@ const status=()=>(S.meta.status||{rows:isSeed()?S.seed.status:TEMPLATE()}).rows;
 const statusApt=()=>(S.meta.status&&S.meta.status.apt)||APT_TEMPLATE();
 const apts=()=>(S.meta.apts||{list:isSeed()?S.seed.apts:[]}).list;
 const summ=()=>(S.meta.summ||{map:isSeed()?S.seed.summaries:{}}).map;
+const msgs=()=>(S.meta.msgs||{map:{}}).map||{};
 function entries(){
   const m=new Map();
   for(const[id,e]of S.dbEnt)m.set(id,{...e,id});
@@ -1054,8 +1056,11 @@ function vSummary(){
   $('#main').innerHTML=`<h1>סיכום חודשי – ${esc(mName(S.month))}</h1>
   <p class="note">הטקסט נכנס לדוח תחת "סיכום התקדמות חודשי". לחודש אחר – בחר אותו בבורר שלמעלה.</p>
   <div class="card"><textarea id="sum" style="min-height:200px" placeholder="סיכום קצר של מה שהתקדם החודש באתר">${esc(sm[S.month]||'')}</textarea></div>
+  <h2 style="margin-top:18px">תיבת הודעות</h2><p class="note">הודעות כלליות לדיירים, למשל "בחודש הבא תיערך הגרלת חניות". כל שורה – הודעה נפרדת. נכנס לדוח רק אם נכתב כאן משהו.</p>
+  <div class="card msgbox"><textarea id="msg" style="min-height:110px" placeholder="אין הודעות החודש (התיבה לא תופיע בדוח)">${esc(msgs()[S.month]||'')}</textarea></div>
   ${others.length?`<h2>חודשים קודמים</h2>${others.map(k=>`<div class="card"><b>${esc(mName(k))}</b><p style="margin:6px 0 0">${esc(sm[k])}</p></div>`).join('')}`:''}`;
-  $('#main').oninput=ev=>{if(ev.target.id!=='sum')return;const m={...summ(),[S.month]:ev.target.value};S.meta.summ={map:m};later('summ',()=>saveMeta('summ',{map:m}))};
+  $('#main').oninput=ev=>{if(ev.target.id==='msg'){const m={...msgs(),[S.month]:ev.target.value};S.meta.msgs={map:m};later('msgs',()=>saveMeta('msgs',{map:m}));return}
+    if(ev.target.id!=='sum')return;const m={...summ(),[S.month]:ev.target.value};S.meta.summ={map:m};later('summ',()=>saveMeta('summ',{map:m}))};
 }
 
 /* ---------- handover reports (pre-handover / handover): one apartment, or the building + shared areas ---------- */
@@ -1367,7 +1372,7 @@ async function dupProject(pid,say){
   const np='p'+uid().slice(1),nb=`projects/${np}/`,ns=st(np);
   await withProject(pid,async s=>{
     const P={...clone(proj()),address:(proj().address||'פרויקט')+' – עותק'};
-    const metas={project:P,status:{rows:clone(status()),apt:clone(statusApt())},apts:{list:clone(apts())},summ:{map:clone(summ())}};
+    const metas={project:P,status:{rows:clone(status()),apt:clone(statusApt())},apts:{list:clone(apts())},summ:{map:clone(summ())},msgs:{map:clone(msgs())}};
     for(const[k,v]of Object.entries(metas)){ns.meta[k]=v;await put(nb+'meta/'+k,v)}
     const es=entries();let i=0;
     for(const e of es){const{id,seed,...x}=e;ns.dbEnt.set(id,x);await put(nb+'entries/'+id,x);if(++i%10===0)say(`מעתיק תיעוד ${i}/${es.length}…`)}
@@ -1412,7 +1417,7 @@ async function exportProject(pid,o,say){
         for(const f of hofAll(r.id))(f.photos||[]).forEach((p,i)=>q(p,`תמונות/${fnm(hoLabel(r))}/${fnm(f.loc)}/${fnm((f.text||'ליקוי').slice(0,40))} ${i+1}.jpg`))}
       for(const a of apts())for(const pl of a.plans||[])for(const f of (pl.files||[]).map(fileObj))if(f.src)q0(f.src,`תוכניות/דירה ${fnm(a.num)}/${fnm(pl.name)} - ${fnm(f.name)}${f.type==='pdf'&&!/\.pdf$/i.test(f.name||'')?'.pdf':''}`);
       let i=0;for(const[src,name]of list){if(++i%5===0)say(`מוסיף תמונות וקבצים ${i}/${list.length}…`);try{add(name,await bytes(await blobOf(src)))}catch(_){}}}
-    const data={exported:new Date().toISOString(),project:P,status:status(),statusApt:statusApt(),apartments:apts(),summaries:summ(),entries:entries(),
+    const data={exported:new Date().toISOString(),project:P,status:status(),statusApt:statusApt(),apartments:apts(),summaries:summ(),messages:msgs(),entries:entries(),
       handover:H.map(r=>({...r,findings:hofAll(r.id)})),archive:A.map(({id,...r})=>r),links:[...s.links.values()]};
     add('נתוני הפרויקט.json',new TextEncoder().encode(JSON.stringify(data,null,1)));
     say('אורז ZIP…');return{blob:zipBlob(files),name:`${fnm(P.address||'פרויקט')} - ייצוא ${today()}.zip`,n:files.length};
@@ -1489,7 +1494,7 @@ async function importProject(file,say){
   const w=(path,data)=>db.doc(path).set(data);
   const P={...D.project};
   s.meta.project=P;await w(b+'meta/project',P);
-  for(const[k,v]of[['status',{rows:D.status||[],...(D.statusApt?{apt:D.statusApt}:{})}],['apts',{list:D.apartments||[]}],['summ',{map:D.summaries||{}}]]){s.meta[k]=v;await w(b+'meta/'+k,v)}
+  for(const[k,v]of[['status',{rows:D.status||[],...(D.statusApt?{apt:D.statusApt}:{})}],['apts',{list:D.apartments||[]}],['summ',{map:D.summaries||{}}],['msgs',{map:D.messages||{}}]]){s.meta[k]=v;await w(b+'meta/'+k,v)}
   let n=0;const E=(D.entries||[]).filter(e=>e&&e.id&&!e.deleted);
   for(const e of E){const{id,seed,...x}=e;await w(b+'entries/'+id,x);if(++n%10===0)say(`מייבא תיעוד ${n}/${E.length}…`)}
   for(const r of D.handover||[]){const{id,findings,...x}=r;if(!id)continue;await w(b+'ho/'+id,x);for(const f of findings||[]){const{id:fid,...y}=f;if(fid)await w(b+'hof/'+fid,{...y,hid:id})}}
@@ -1542,6 +1547,7 @@ async function delMonth(m){
   if(!await askDel(`למחוק את הדוח החודשי של ${mName(m)} – ${es.length} שורות תיעוד, הסיכום החודשי והעותקים שהופקו?`))return;
   for(const e of es)await saveEntry({...e,deleted:true});
   const sm={...summ()};if(sm[m]){delete sm[m];await saveMeta('summ',{map:sm})}
+  const mg={...msgs()};if(mg[m]){delete mg[m];await saveMeta('msgs',{map:mg})}
   for(const r of repList())if(r.kind==='m'&&r.month===m){const{id,...rest}=r;st(S.pid).reps.set(id,{...r,deleted:true});await put(base(S.pid)+'reports/'+id,{...rest,deleted:true})}
   toast('הדוח נמחק');reArch();
 }
@@ -1616,7 +1622,7 @@ function vAll(){
     ctxPid(pid);await archClick(ev)};
 }
 /* ---------- report design (company-wide): page header, footer, headings ---------- */
-const TITLES=[['cover','דוח פיקוח באתר','hl','l','c'],['sched','לוחות זמנים','hl','l','c'],['insp','פרטי מפקחים','plain','m','r'],['status','טבלת סטטוס בנייה – הבניין','plain','m','c'],['statusApt','טבלת סטטוס בנייה – עבודות בדירות','plain','m','c'],['aptnotes','הערות מפקח – לטיפול','plain','m','c'],['summary','סיכום התקדמות חודשי','plain','m','c'],['ext','תיעוד התקדמות חיצוני','plain','m','r'],['common','תיעוד עבודות בשטחים המשותפים','plain','m','r'],['apts','תיעוד התקדמות דירות בעלים','plain','m','c'],['plans','טבלת תוכניות מצורפות','plain','m','r'],['aptwork','תיעוד התקדמות בעבודות בדירה','plain','m','r'],
+const TITLES=[['cover','דוח פיקוח באתר','hl','l','c'],['sched','לוחות זמנים','hl','l','c'],['insp','פרטי מפקחים','plain','m','r'],['status','טבלת סטטוס בנייה – הבניין','plain','m','c'],['statusApt','טבלת סטטוס בנייה – עבודות בדירות','plain','m','c'],['aptnotes','הערות מפקח – לטיפול','plain','m','c'],['msgs','הודעות','plain','m','c'],['summary','סיכום התקדמות חודשי','plain','m','c'],['ext','תיעוד התקדמות חיצוני','plain','m','r'],['common','תיעוד עבודות בשטחים המשותפים','plain','m','r'],['apts','תיעוד התקדמות דירות בעלים','plain','m','c'],['plans','טבלת תוכניות מצורפות','plain','m','r'],['aptwork','תיעוד התקדמות בעבודות בדירה','plain','m','r'],
  ['hoTitle','כותרת הדוח','hl','l','c','h',1],['hoBldg','פרטי בניין','plain','m','r','h'],['hoApt','פרטי הדירה','plain','m','r','h'],['hoPart','משתתפים','plain','m','r','h'],['hoInsp','פרטי מפקחים','plain','m','r','h'],
  ['hoIntro','כותרת פסקת הטקסט','hl','m','c','h',1],['hoNotes','כותרת טבלת ההערות הכלליות','plain','m','r','h',1],['hoSum','רשימת ממצאים','plain','m','c','h'],['hoLoc','כותרת כל מיקום (1. גג עליון)','ul','m','r','h',1],['hoMaint','כותרת פרק הערות חברת האחזקה','hl','m','c','h',1]];
 const perFor=n=>n<=1?1:(n===2||n===4)?2:3;
@@ -1832,6 +1838,7 @@ function layout(I){
   /* 3. summary + exterior */
   newPage();
   table([{t:'תאריך',w:110},{t:'תיאור',w:0}],[[{t:'חודש '+MONTHS[+I.m.split('-')[1]-1]},{t:I.summary||''}]],{title:T('summary')});
+  if(I.msgs&&I.msgs.length)table([{t:'',w:40},{t:'הודעה',w:0}],I.msgs.map((t,i)=>[{t:String(i+1),b:1},{t}]),{title:T('msgs'),hc:'#1c6fb5',hink:'#fff'});
   if(I.ext.length)workTable(T('ext'),I.ext,102,136,0,'חזית המבנה',0,(I.P.noDate||{}).ext,1);
   /* 4. common areas */
   if(I.com.length){newPage();workTable(T('common'),I.com,102,136,0,'שטחים משותפים',0,(I.P.noDate||{}).common)}
@@ -1871,7 +1878,7 @@ async function reportInput(){
   await Promise.race([fontsOk,new Promise(r=>setTimeout(r,4000))]);
   const [render,map,hd,sched]=await Promise.all([loadImg(P.render),loadImg(P.map),loadImg(des().header),P.schedule&&P.schedule.type==='image'?loadImg(P.schedule.src):null]);
   const apts2=await Promise.all(apts().map(async a=>({...a,plans:a.plans,ents:await withImgs(es.filter(e=>e.sec==='apt'&&e.apt===a.num)),notes:await withImgs(es.filter(e=>e.sec==='aptnote'&&e.apt===a.num))})));
-  return {P,m,render,map,hd,sched,status:status(),statusApt:statusApt(),summary:summ()[m],ext:await withImgs(es.filter(e=>e.sec==='ext')),com:await withImgs(es.filter(e=>e.sec==='common')),apts:apts2};
+  return {P,m,render,map,hd,sched,status:status(),statusApt:statusApt(),summary:summ()[m],msgs:(msgs()[m]||'').split('\n').map(x=>x.trim()).filter(Boolean),ext:await withImgs(es.filter(e=>e.sec==='ext')),com:await withImgs(es.filter(e=>e.sec==='common')),apts:apts2};
 }
 const footerText=(c,i,N,issue,yy)=>{const D=des();c.fillStyle=D.fcolor;c.font=fnt(11,600);c.direction='rtl';c.textAlign='right';if(D.fpage)c.fillText(`עמוד ${i} מתוך ${N}`,770,yy);
   c.textAlign='center';c.fillText(clip(D.foot||'',D.fpage||D.fdate?560:740,11),PW/2,yy);
@@ -1973,7 +1980,7 @@ async function pdfBlob(R,onProg,max,appendix,linkFor){
   add(x);add(`trailer\n<< /Size ${next} /Root ${cat} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts,{type:'application/pdf'});
 }
-const repKey=()=>JSON.stringify(S.design||0)+(S.hid?JSON.stringify(['h',HO(),hof()]):JSON.stringify([S.month,proj(),status(),statusApt(),apts(),summ()[S.month]||'',entries().filter(e=>e.date.startsWith(S.month)&&!e.off)]));
+const repKey=()=>JSON.stringify(S.design||0)+(S.hid?JSON.stringify(['h',HO(),hof()]):JSON.stringify([S.month,proj(),status(),statusApt(),apts(),summ()[S.month]||'',msgs()[S.month]||'',entries().filter(e=>e.date.startsWith(S.month)&&!e.off)]));
 let repJob=null;
 function getPages(onProg){
   const key=repKey();
