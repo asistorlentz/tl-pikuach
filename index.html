@@ -2176,7 +2176,7 @@ async function loadMe(){try{const r=await api('/auth/v1/user');const u=await r.j
 $('#userBtn').onclick=ev=>{ev.stopPropagation();const p=$('#userPop'),o=p.hidden;p.hidden=!o;$('#userBtn').setAttribute('aria-expanded',o)};
 document.addEventListener('click',ev=>{if(!ev.target.closest('.umenu')){$('#userPop').hidden=true;$('#userBtn').setAttribute('aria-expanded','false')}});
 $('#userPop').addEventListener('click',ev=>{if(ev.target.closest('a'))$('#userPop').hidden=true});
-function galAcc(){return 'accept="image/*,video/*"'}
+function galAcc(){return 'accept="image/*"'}
 $('#expAll').onclick=()=>{$('#userPop').hidden=true;$('#userBtn').setAttribute('aria-expanded','false');const d=$('#eaD'),say=t=>{$('#eaS').textContent=t};
   let run=false,stop=false;say(`${projects().length} פרויקטים`);$('#eaGo').disabled=false;$('#eaStop').hidden=true;d.showModal();
   $('#eaX').onclick=async()=>{if(run&&!await ask('הגיבוי עדיין רץ. לעצור ולסגור?'))return;stop=true;d.close()};
