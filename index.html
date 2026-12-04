@@ -94,6 +94,10 @@ header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text
 .stt{display:inline-block;font-size:12px;font-weight:700;border-radius:10px;padding:2px 9px;background:#eef1f4;color:#5b7184}.stt.ok{background:#e3f4e1;color:#2e7d32}.stt.w{background:#fff1dc;color:#b35c00}.stt.n{background:#f2f2f2;color:#888}
 .allproj summary{display:flex;gap:10px;align-items:center;cursor:pointer;font-size:16px}.allproj summary .stt{margin-inline-start:auto}.allproj h2{font-size:15px;margin:12px 0 6px}
 .msgbox{background:light-dark(#eef6fd,#15283a);border-color:light-dark(#b9d6ee,#2c4a66)}
+.aibtn{margin-top:8px;border-color:#b9a3e3;color:#5b3d99;background:light-dark(#f7f3fe,#231b33);font-weight:700}
+.aibox{margin-top:8px;border:1px solid light-dark(#cdbcef,#4a3a6b);background:light-dark(#f7f3fe,#231b33);border-radius:10px;padding:8px}
+.aibox .aih{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}.aibox .aih b{color:#5b3d99}.aibox .aih small{color:var(--mute);font-size:12px}.aibox .aih .acts{margin-inline-start:auto;display:flex;gap:4px}
+.aibox textarea{min-height:64px;background:light-dark(#fff,#15222e)}.aibox.off textarea{opacity:.45}
 .esec{margin-bottom:8px}.anote{margin-top:18px;padding:10px 12px 4px;border-radius:14px;background:light-dark(#fdeeee,#2a1616);border:1px solid light-dark(#f1b9b3,#5a2a26)}.anote .sec{flex-wrap:wrap;margin-top:4px}.anote .sec h2{color:#c8102e}.anote .sec .note{flex-basis:100%;margin:0}.anote .addrow{border-color:#c8102e;color:#c8102e}.esec .dsw{margin-inline-start:auto;font-size:13px}.nodate .erow input[data-f=date]{display:none}
 .erow{display:grid;gap:8px}.erow.off{opacity:.55}
 .etop{display:grid;grid-template-columns:150px minmax(0,1fr) auto auto;gap:8px;align-items:center}.trow{display:grid;grid-template-columns:minmax(0,1fr) 130px 100px 100px;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -686,6 +690,7 @@ function erow(e,apt){
     <button class="btn x" data-act="del" aria-label="מחק שורה">מחק</button>
    </div>
    ${e.sec==='ext'?'':`<textarea data-f="work" rows="2" placeholder="${e.sec==='aptnote'?'מה נמצא ומה צריך לתקן':'מלאכה / הערה'}">${esc(e.work)}</textarea>`}
+   ${e.sec==='aptnote'?aiBox(e,'aptnote'):''}
    <div class="phs">${(e.photos||[]).map((p,k)=>`<div class="pht" data-k="${k}"><img src="${esc(safeSrc(ph(p)))}" alt="תמונה ${k+1}" data-act="ann">${isVid(p)?'<span class="vbadge" aria-label="סרטון">▶</span>':''}${p&&p.marks&&p.marks.length?'<span class="mk">מסומן</span>':''}
      <button class="pa" data-act="ann" aria-label="${isVid(p)?'הפעלת הסרטון':'סימון עיגול, חץ או טקסט על התמונה'}">${isVid(p)?'▶ הפעל':PA}</button>
      <button class="pd" data-act="rmph" aria-label="מחק תמונה">×</button></div>`).join('')}
@@ -719,11 +724,13 @@ function docView(mode){
   const get=el=>{const id=el.closest('.erow').dataset.id;return entries().find(x=>x.id===id)};
   const touch=e=>{const{id,...r}=e;S.dbEnt.set(id,r);later('e:'+id,()=>put(base(S.pid)+'entries/'+id,r))};
   M.oninput=ev=>{const t=ev.target,f=t.dataset.f;
+    if(aiInput(ev,get,touch))return;
     if(t.id==='aptQ'){const q=t.value.trim().toLowerCase();M.querySelectorAll('.atab').forEach(b=>b.hidden=!!q&&!b.dataset.q.includes(q));return}
     if(!f||f==='on'||f==='date')return;const e=get(t);if(e)touch({...e,[f]:t.value})};
   if(!M._nd){M._nd=1;M.addEventListener('change',async ev=>{const nd=ev.target.dataset&&ev.target.dataset.nodate;if(!nd)return;flush();const P=proj(),o={...(P.noDate||{})};if(ev.target.checked)delete o[nd];else o[nd]=1;await saveMeta('project',{...P,noDate:o});toast(ev.target.checked?'עמודת התאריך תופיע בדוח':'עמודת התאריך הוסתרה בדוח');docView('site')})}
   M.onclick=async ev=>{
     const t=ev.target;
+    if(await aiClick(ev,get,saveEntry,again))return;
     const sp=t.closest('[data-step]');if(sp){flush();const A2=apts(),i=A2.findIndex(a=>String(a.num)===String(S.docApt))+ +sp.dataset.step;if(A2[i]){S.docApt=String(A2[i].num);again();scrollTo(0,0)}return}
     const ad=t.closest('[data-add]');
     if(ad){flush();const apt=isAptSec(ad.dataset.add)?ad.dataset.apt:'';
@@ -772,6 +779,34 @@ async function addMedia(files,P){
   return P}
 function playVideo(p){const d=$('#lb'),v=$('#lbV'),i=$('#lbI'),s=vidSrc(p.video);if(!s){toast('הסרטון לא זמין');return}
   i.hidden=true;v.hidden=false;v.src=s;$('#lbC').textContent=p.cap||'';d.showModal();v.play().catch(()=>{});d.addEventListener('close',()=>{v.pause();v.removeAttribute('src');v.load();v.hidden=true;i.hidden=false},{once:true})}
+/* ---------- AI agent: short repair recommendation for a finding (Supabase Edge Function "agent") ---------- */
+const aiBox=(o,kind)=>o.ai&&o.ai.text?`<div class="aibox${o.ai.off?' off':''}"><div class="aih"><b>✨ המלצת סוכן</b><small>${o.ai.edited?'נערך':'טיוטה – לעבור ולאשר'}${o.ai.off?' · לא תופיע בדוח':''}</small>
+   <span class="acts">${eyeBtn(o.ai.off,'ai')}<button class="btn" data-ai="go" data-kind="${kind}">נסה שוב</button><button class="btn x" data-ai="del">הסר</button></span></div>
+   <textarea data-aitext="1" rows="3" aria-label="המלצת סוכן">${esc(o.ai.text)}</textarea></div>`
+  :`<button class="btn aibtn" data-ai="go" data-kind="${kind}">✨ המלצת סוכן</button>`;
+async function aiImgs(photos){const out=[];
+  for(const p of (photos||[]).filter(p=>!isVid(p)).slice(0,3)){const im=await loadImg(ph(p));if(!im||!im.naturalWidth)continue;
+    try{const r=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);
+      c.getContext('2d').drawImage(im,0,0,c.width,c.height);out.push(c.toDataURL('image/jpeg',.82).split(',')[1])}catch(_){}}
+  return out}
+async function aiSuggest(o){
+  if(!navigator.onLine)throw Object.assign(new Error('offline'),{code:'offline'});
+  const images=await aiImgs(o.photos);
+  const r=await api('/functions/v1/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:o.kind,loc:o.loc||'',spot:o.spot||'',text:o.text||'',images})});
+  const j=await r.json();if(!j||!j.text)throw new Error((j&&j.error)||'empty');return String(j.text).trim()}
+/* shared click/input handling; get(el) returns the item, save(item) stores it, redraw() re-renders */
+async function aiClick(ev,get,save,redraw){
+  const b=ev.target.closest('[data-ai]');if(!b)return false;const it=get(b);if(!it)return true;flush();const a=b.dataset.ai;
+  if(a==='eye'){await save({...it,ai:{...it.ai,off:!it.ai.off}});redraw();return true}
+  if(a==='del'){if(!await ask('להסיר את המלצת הסוכן?'))return true;const{ai,...x}=it;await save(x);redraw();return true}
+  if(!(it.text||it.work||'').trim()&&!(it.photos||[]).length){toast('כתוב תיאור או צלם תמונה – הסוכן מנתח את שניהם');return true}
+  b.disabled=true;const t0=b.textContent;b.textContent='הסוכן מנתח…';
+  try{const text=await aiSuggest({kind:b.dataset.kind,loc:it.loc,spot:it.spot,text:it.text||it.work,photos:it.photos});
+    await save({...get(b)||it,ai:{text,ts:Date.now(),by:(AUTH.s&&AUTH.s.name)||'',off:false}});toast('התקבלה המלצת סוכן – עבור עליה לפני הדוח');redraw()}
+  catch(e){b.disabled=false;b.textContent=t0;
+    toast(e.code==='offline'?'אין קליטה – נסה שוב כשתחזור קליטה':e.status===404?'הסוכן עוד לא הופעל בשרת':e.status===503||/key/i.test(e.body||'')?'מפתח ה-AI לא הוגדר בשרת':'הסוכן לא הצליח לענות – נסה שוב')}
+  return true}
+const aiInput=(ev,get,touch)=>{const t=ev.target;if(!t.dataset||!t.dataset.aitext)return false;const it=get(t);if(it)touch({...it,ai:{...it.ai,text:t.value,edited:1}});return true};
 /* ---------- in-app camera: live back camera, flash, zoom, several shots in a row, video clips ---------- */
 async function openCamera(onDone){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return false;
@@ -1294,7 +1329,7 @@ function vHFind(){
     <input data-ff="spot" placeholder="מיקום מדויק (לא חובה)" aria-label="מיקום מדויק" value="${esc(f.spot)}">
     <select data-ff="loc" aria-label="העבר למיקום">${order.map(l=>`<option${l===f.loc?' selected':''}>${esc(l)}</option>`).join('')}</select>
     <div class="acts">${eyeBtn(f.off,'fact')}<button class="btn" data-fact="dup">שכפל</button><button class="btn x" data-fact="del">מחק</button></div></div>
-    <textarea data-ff="text" placeholder="תיאור הליקוי" aria-label="תיאור הליקוי">${esc(f.text)}</textarea>${phStrip(f.photos,'f:'+f.id)}</div>`;
+    <textarea data-ff="text" placeholder="תיאור הליקוי" aria-label="תיאור הליקוי">${esc(f.text)}</textarea>${phStrip(f.photos,'f:'+f.id)}${aiBox(f,R.kind+(f.src==='maint'?'-maint':''))}</div>`;
   $('#main').innerHTML=`<h1>${src?'הערות חברת האחזקה':'ליקויים'} – ${esc(hoLabel(R))}</h1>
   ${mx?`<div class="fsrc" role="tablist"><button role="tab" data-fsrc="" aria-selected="${!src}">ליקויי מפקח <span>${nI}</span></button><button role="tab" data-fsrc="maint" aria-selected="${!!src}">הערות חב' אחזקה <span>${nM}</span></button></div>`:''}
   ${src?`<div class="card mnt"><label class="f">שם חברת האחזקה (יופיע בדוח כמקור ההערות)<input id="maintName" value="${esc(R.maintName||'')}" placeholder="לדוגמה: חברת אחזקה בע״מ"></label><p class="note" style="margin:6px 0 0">הערות שהתקבלו מחברת האחזקה (בדיקה מערכתית). בדוח הן מופיעות בפרק נפרד, אחרי ליקויי המפקח, עם ציון המקור.</p></div>`:''}
@@ -1320,10 +1355,12 @@ function vHFind(){
     if(!(HO().locs||[]).includes(loc))await saveLocs([...(HO().locs||[]),loc]);await saveF(f);vHFind();
     const ta=M.querySelector(`.frow[data-id="${f.id}"] textarea`);if(ta){ta.scrollIntoView({block:'center'});ta.focus()}};
   M.oninput=ev=>{const t=ev.target;
+    if(aiInput(ev,get,touch))return;
     if(t.id==='maintName'){later('ho',()=>saveHo({...HO(),maintName:t.value}));return}
     if(t.dataset.ff==='text'||t.dataset.ff==='spot'){const f=get(t);if(f)touch({...f,[t.dataset.ff]:t.value});return}
     if(t.dataset.cap!=null){const f=get(t);if(!f)return;const P=(f.photos||[]).slice();P[+t.dataset.cap]=withCap(P[+t.dataset.cap],t.value);touch({...f,photos:P})}};
   M.onclick=async ev=>{const t=ev.target;
+    if(await aiClick(ev,get,saveF,vHFind))return;
     const fsb=t.closest('[data-fsrc]');if(fsb){flush();S.fsrc[R.id]=fsb.dataset.fsrc;vHFind();scrollTo(0,0);return}
     const ls=t.closest('[data-lstep]');if(ls){flush();const l=order[ix+ +ls.dataset.lstep];if(l)go(l);return}
     if(t.closest('.lrow2 .grip')){ev.preventDefault();return}
@@ -1799,12 +1836,15 @@ function layout(I){
         g.fs.forEach((f,fi)=>{
           const per=perFor(f.ims.length),pw=PWd(per===1?2:per),phh=Math.round(pw*4/3);
           const LW=96,ls=wrap(f.text||'',XR-XL-LW-16,14),h1=Math.max(30,ls.length*20+12),h2=30;
+          const aiT=f.ai&&!f.ai.off&&(f.ai.text||'').trim(),la=aiT?wrap(aiT,XR-XL-LW-16,13):[],h3=la.length?la.length*19+12:0;
           const capH=ims=>Math.max(0,...ims.map(x=>x.cap?wrap(x.cap,pw-4,CS).length*CL+6:0));
-          const row0=f.ims.slice(0,per),need=h1+h2+12+(row0.length?phh+capH(row0):0);
+          const row0=f.ims.slice(0,per),need=h1+h2+h3+12+(row0.length?phh+capH(row0):0);
           if(y+need>BOT&&y>TOP+60)newPage();
           rect(XL,y,XR-XL,h2);text('מיקום',XR-10,y+20,14,800,{u:1});text(f.spot||g.loc,XR-LW-8,y+20,14,400);y+=h2;
           rect(XL,y,XR-XL,h1,'#f0f0f0');text(`${gi+1}.${fi+1} ${mt?'הערה':'ממצא'}`,XR-10,y+21,14,800,{u:1});
-          let ty=y+21;for(const l of ls){text(l,XR-LW-8,ty,14,400);ty+=20}y+=h1+12;
+          let ty=y+21;for(const l of ls){text(l,XR-LW-8,ty,14,400);ty+=20}y+=h1;
+          if(h3){rect(XL,y,XR-XL,h3,'#f3eefc');text('המלצת סוכן',XR-10,y+20,13,800,{color:'#5b3d99'});let ay=y+20;for(const l of la){text(l,XR-LW-8,ay,13,400,{color:'#2b2140'});ay+=19}y+=h3}
+          y+=12;
           for(let k=0;k<f.ims.length;k+=per){const row=f.ims.slice(k,k+per),rh=phh+capH(row);
             if(y+rh>BOT)newPage();
             row.forEach((x,j)=>{const cx=XR-pw-j*(pw+GP),im=x.im,r=Math.min(pw/im.naturalWidth,phh/im.naturalHeight),dw=im.naturalWidth*r,dh=im.naturalHeight*r,dx=cx+(pw-dw)/2,dy=y;
@@ -1854,7 +1894,7 @@ function layout(I){
         const lk=fl.map(x=>x.src?{t:'צפיה בקובץ',src:x.src,name:x.name,type:x.type==='image'?'image/jpeg':'application/pdf'}:'צפיה בקובץ');
         return[{t:p.name},{lk},{t:p.status,fill:f[0],color:f[1]}]}),{title:T('plans')});
     workTable(T('aptwork'),a.ents,124,166,0,`דירה ${a.num}`,1);
-    if(a.notes&&a.notes.length)table([{t:'נושא',w:96},{t:'הערה – נדרש תיקון',w:150},{t:'תמונות',w:0}],a.notes.map(e=>[{t:e.loc,b:1},{t:e.work},{imgs:e.imgs.map(im=>({im,cap:[`דירה ${a.num}`,'הערת מפקח',e.loc,e.work].filter(Boolean).join(' · ')})),auto:1}]),{title:T('aptnotes'),hc:'#c8102e',hink:'#fff'});
+    if(a.notes&&a.notes.length)table([{t:'נושא',w:96},{t:'הערה – נדרש תיקון',w:150},{t:'תמונות',w:0}],a.notes.map(e=>[{t:e.loc,b:1},{t:(e.work||'')+(e.ai&&!e.ai.off&&(e.ai.text||'').trim()?`\n\nהמלצת סוכן: ${e.ai.text.trim()}`:'')},{imgs:e.imgs.map(im=>({im,cap:[`דירה ${a.num}`,'הערת מפקח',e.loc,e.work].filter(Boolean).join(' · ')})),auto:1}]),{title:T('aptnotes'),hc:'#c8102e',hink:'#fff'});
   });
   return pages;
 }
