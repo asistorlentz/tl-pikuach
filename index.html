@@ -130,6 +130,7 @@ header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text
 #lb[open]{display:flex;flex-direction:column;align-items:center;gap:8px}
 #lb img{flex:1;min-height:0;max-width:100%;object-fit:contain}#lbX{align-self:flex-start}#lbC{margin:0;text-align:center;font-weight:600}
 .pages img{display:block;width:100%;max-width:794px;margin:0 auto 14px;background:#fff;box-shadow:0 2px 14px #0003}
+.inbox{position:fixed;bottom:14px;inset-inline:10px;z-index:8;background:#0d4f7a;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #0004;font-weight:600;font-size:14.5px}.inbox span{flex:1}.inbox .btn{background:#fff2;color:#fff;border-color:#fff5}
 .toast{position:fixed;bottom:84px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#0d2a3f;color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
 .mode{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--blue2);white-space:nowrap}
@@ -325,7 +326,6 @@ dialog{border-radius:14px}
     <a href="#archive" id="archLink" role="menuitem" hidden>ארכיון דוחות של הפרויקט</a>
     <a href="#all" id="allLink" role="menuitem">ארכיון כל הפרויקטים</a>
     <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
-    <button id="galMode" role="menuitem"></button>
     <button id="expAll" role="menuitem">גיבוי כל הפרויקטים (ZIP)</button>
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
     <button id="logout" role="menuitem">יציאה</button></div></div>
@@ -347,7 +347,7 @@ dialog{border-radius:14px}
 </nav>
 <main id="main"><h1>טוען את נתוני הפרויקט…</h1></main>
 </div>
-<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="toast" role="status"></div><div class="inbox" id="inbox" hidden role="status"><span id="inboxT"></span><button class="btn" id="inboxX">בטל</button></div>
 <dialog id="cal" aria-labelledby="calT"><div class="calh"><b id="calT">בחירת חודש הדוח</b><button class="btn" id="calX" aria-label="סגור">✕</button></div>
 <p class="note" id="calP" style="margin:0 0 10px"></p>
 <div class="yrs"><button class="btn" id="calPrev" aria-label="שנה קודמת">›</button><b id="calY"></b><button class="btn" id="calNext" aria-label="שנה הבאה">‹</button></div>
@@ -928,7 +928,6 @@ const dropZone=(z,title,f,accept)=>`<div class="drop" tabindex="0" role="button"
 function zones(M,onFiles){M._onFiles=onFiles;
   M.onkeydown=ev=>{const d=ev.target.closest&&ev.target.closest('[data-z]');if(d&&ev.target===d&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();d.querySelector('input[type=file]').click()}};
   M.onchange=ev=>{const t=ev.target;if(t.type==='file'){let fs=[...t.files];t.value='';if(t.dataset.gal){const ok=fs.filter(isMediaFile);if(ok.length<fs.length)toast('אפשר לצרף רק תמונות או סרטונים – שאר הקבצים לא נוספו');fs=ok}if(fs.length)onFiles(t.closest('[data-z]').dataset.z,fs)}};
-const isMediaFile=f=>/^(image|video)\//.test(f.type||'')||/\.(jpe?g|png|webp|heic|heif|gif|mp4|mov|webm|3gp)$/i.test(f.name||'');
   M.onpaste=ev=>{const d=ev.target.closest&&ev.target.closest('[data-z]');if(!d)return;const fs=[...(ev.clipboardData&&ev.clipboardData.files||[])];if(fs.length){ev.preventDefault();onFiles(d.dataset.z,fs)}else if(ev.target===d)toast('בלוח ההעתקה אין תמונה או קובץ')};
   M.ondragover=ev=>{const d=ev.target.closest('[data-z]');if(d){ev.preventDefault();d.classList.add('over')}};
   M.ondragleave=ev=>{const d=ev.target.closest('[data-z]');if(d)d.classList.remove('over')};
@@ -943,7 +942,16 @@ const eyeBtn=(off,k)=>`<button class="btn eye${off?' on':''}" data-${k}="eye" ar
 const PA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>סמן';
 const zoneClick=ev=>{if(ev.target.closest('a,button,input,select,textarea'))return false;const d=ev.target.closest('[data-z]');if(!d)return false;
   if(d.dataset.cam&&!d._nocam&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&ev.currentTarget&&ev.currentTarget._onFiles){const fn=ev.currentTarget._onFiles,z=d.dataset.z;openCamera(f=>fn(z,f)).then(ok=>{if(!ok)d._nocam=1});return true}
+  if(INBOX.length&&d.querySelector('input[data-gal]')&&ev.currentTarget&&ev.currentTarget._onFiles){const fs=INBOX.slice();inboxClear();ev.currentTarget._onFiles(d.dataset.z,fs);toast(`צורפו ${fs.length} תמונות מהגלריה`);return true}
   d.querySelector('input[type=file]').click();return true};
+/* photos shared into the app from a gallery app (Android "share" → ט.ל פיקוח) wait here until a gallery tile is tapped */
+let INBOX=[];
+function isMediaFile(f){return /^(image|video)\//.test(f.type||'')||/\.(jpe?g|png|webp|heic|heif|gif|mp4|mov|webm|3gp)$/i.test(f.name||'')}
+async function inboxLoad(){try{if(!('caches' in window))return;const c=await caches.open('tl-share'),ks=await c.keys(),out=[];
+  for(const k of ks){const r=await c.match(k);if(!r)continue;const b=await r.blob();out.push(new File([b],decodeURIComponent(r.headers.get('X-Name')||'')||('photo.'+((b.type.split('/')[1]||'jpg').replace('jpeg','jpg'))),{type:b.type}))}
+  INBOX=out.filter(isMediaFile);inboxUI()}catch(_){}}
+async function inboxClear(){INBOX=[];inboxUI();try{await caches.delete('tl-share')}catch(_){}}
+function inboxUI(){const el=$('#inbox');if(!el)return;el.hidden=!INBOX.length;$('#inboxT').textContent=`📥 ${INBOX.length} ${INBOX.length===1?'תמונה ממתינה':'תמונות ממתינות'} מהגלריה – פתח את הליקוי או השורה ולחץ "גלריה" כדי לצרף`}
 const grip='<button class="grip" type="button" aria-label="גרור לשינוי הסדר"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></button>';
 const move=(arr,from,to)=>{const[x]=arr.splice(from,1);arr.splice(to,0,x)};
 function sortable(M,sel,onMove){
@@ -2147,6 +2155,9 @@ async function startApp(){
   if(last&&h&&h!=='home'){S.pid=last;const s=st(last);S.meta=s.meta;S.dbEnt=s.dbEnt;S.month=defaultMonth();if(/^h(info|intro|notes|find|rep)$/.test(h)){try{S.hid=localStorage.getItem('tl.hid')||''}catch(_){}}}
   if(location.hostname==='localhost')window.__S=S;
   connect();render();
+  if(/[?&]shared=1/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash)}
+  inboxLoad().then(()=>{if(INBOX.length)toast('התקבלו תמונות מהגלריה')});
+  $('#inboxX').onclick=async()=>{if(await ask('לבטל את התמונות שממתינות מהגלריה?'))inboxClear()};
 }
 function connect(){
   S.db=cloudDb;S.assets=cloudAssets;S.dl=cloudDl;S.mcp=null;const db=S.db;
@@ -2165,10 +2176,7 @@ async function loadMe(){try{const r=await api('/auth/v1/user');const u=await r.j
 $('#userBtn').onclick=ev=>{ev.stopPropagation();const p=$('#userPop'),o=p.hidden;p.hidden=!o;$('#userBtn').setAttribute('aria-expanded',o)};
 document.addEventListener('click',ev=>{if(!ev.target.closest('.umenu')){$('#userPop').hidden=true;$('#userBtn').setAttribute('aria-expanded','false')}});
 $('#userPop').addEventListener('click',ev=>{if(ev.target.closest('a'))$('#userPop').hidden=true});
-const galAny=()=>{try{return localStorage.getItem('tl.gal')==='any'}catch(_){return false}};
-function galAcc(){return galAny()?'':'accept="image/*,video/*"'}
-const galLbl=()=>{$('#galMode').textContent='כפתור גלריה: '+(galAny()?'בחירת אפליקציה ✓':'בוחר התמונות של הטלפון')};galLbl();
-$('#galMode').onclick=()=>{try{localStorage.setItem('tl.gal',galAny()?'':'any')}catch(_){}galLbl();toast(galAny()?'מעכשיו "גלריה" ישאל באיזו אפליקציה לפתוח':'מעכשיו "גלריה" יפתח את בוחר התמונות של הטלפון');render()};
+function galAcc(){return 'accept="image/*,video/*"'}
 $('#expAll').onclick=()=>{$('#userPop').hidden=true;$('#userBtn').setAttribute('aria-expanded','false');const d=$('#eaD'),say=t=>{$('#eaS').textContent=t};
   let run=false,stop=false;say(`${projects().length} פרויקטים`);$('#eaGo').disabled=false;$('#eaStop').hidden=true;d.showModal();
   $('#eaX').onclick=async()=>{if(run&&!await ask('הגיבוי עדיין רץ. לעצור ולסגור?'))return;stop=true;d.close()};
