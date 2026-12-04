@@ -403,7 +403,7 @@ const uid=()=>'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const SECS={ext:'תיעוד התקדמות חיצוני',common:'תיעוד עבודות בשטחים המשותפים',apt:'דירות בעלים'};
 const STAT=['בוצע','בתהליך','טרם החל'];
 const SEED_ID='__none__';
-const DEF_STATUS=["הריסת המבנה", "דיפון -כלונסאות דיפון קידוח יבש", "חפירה", "סיום חפירה לביסוס המבנה", "ביסוס המבנה", "שלד-חניון תת קרקעי קומה -2", "שלד-חניון תת קרקעי קומה -1", "שלד יציקת רצפה קומת קרקע", "שלד יציקת תקרה קומה 1", "שלד יציקת תקרה קומה 2", "שלד יציקת תקרה קומה 3", "שלד יציקת תקרה קומה 4", "שלד יציקת תקרה קומה 5", "שלד יציקת תקרה קומה 6", "שלד יציקת תקרה קומה 7", "גג עליון ומעקות", "משקופים עיוורים", "משקופי כניסות לדירות ולשטחים משותפים", "תשתית חשמל ראשונית והשחלת חוטי חשמל ותקשורת", "תשתיות גז", "טיח ברחבי הבניין", "תשתיות אינסטלציה וניקוז", "תשתיות חשמל", "טיח בדירות כולל תקרות", "איטום חדרים רטובים", "עבודות ריצוף", "בניית מחיצות וקירות גבס", "בטון שיפועים במרפסות", "התקנת יחידות מיזוג אוויר בדירות", "צבע יד ראשונה", "התקנות אלומניום"];
+const DEF_STATUS=["הריסת המבנה הישן", "דיפון -כלונסאות דיפון קידוח יבש", "חפירה", "סיום חפירה לביסוס המבנה", "ביסוס המבנה", "שלד-חניון תת קרקעי קומה 3-", "שלד-חניון תת קרקעי קומה 2-", "שלד-חניון תת קרקעי קומה 1-", "שלד יציקת רצפה קומת קרקע", "שלד יציקת תקרה קומה 1", "שלד יציקת תקרה קומה 2", "שלד יציקת תקרה קומה 3", "שלד יציקת תקרה קומה 4", "שלד יציקת תקרה קומה 5", "שלד יציקת תקרה קומה 6", "שלד יציקת תקרה קומה 7", "גג עליון ומעקות", "הקמת פיגומים", "עבודות טיח ושליכט צבעוני קירות חוץ", "חניונים - פיתוח חניונים", "לובי ראשי - עבודות גמר", "לובאי קומות - עבודות גמר", "חדר מדרגות - עבודות גמר", "מעליות", "גג עליון - עבודות גמר ואיטום", "גג עליון - קולטנים, מעבים וגנרטור", "פיתוח חוץ"];
 const S={pid:'',hid:'',store:{},plist:new Map(),subs:{},calYear:0,openApt:0,seed:null,meta:{},dbEnt:new Map(),month:'',db:null,assets:null,dl:null,user:null,edit:null,draft:{sec:'ext',apt:'',photos:[]},pending:false};
 
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
@@ -492,7 +492,7 @@ const isSeed=()=>false;
 const base=pid=>`projects/${pid}/`;
 const st=pid=>S.store[pid]||(S.store[pid]={meta:{},dbEnt:new Map(),links:new Map(),ho:new Map(),hof:new Map(),reps:new Map()});
 const TEMPLATE=()=>DEF_STATUS.map((d,i)=>({id:'s'+(i+1),desc:d,status:'טרם החל',date:''}));
-const DEF_APT=['בניית מחיצות וקירות גבס','תשתיות חשמל ותקשורת','תשתיות מים וניקוז','תשתיות גז','תשתיות מיזוג אוויר','אוורור מאולץ','ספרינקלרים','טיח פנים כולל תקרות','איטום חדרים רטובים ומרפסות','ריצוף','חיפוי קירות','שפכטל וצבע','משקופים ודלתות פנים','חלונות, ויטרינות ותריסים','התקנת מזגנים ותריסי מיזוג','כלים סניטריים ואביזרים','מטבחים','גמר ומסירה'];
+const DEF_APT=["סימון הדירה לקראת בניית שורה ראשונה מחיצות", "בניית מחיצות / קירות גבס", "משקופים עיוורים דלתות", "תשתיות מים וניקוז", "תשתיות חשמל ותקשורת", "תשתיות גז", "ביטון תשתיות", "טיח פנים כולל תקרות", "תשתיות מיזוג אוויר, צנרות ותעלות", "תשתיות אוורור מאולץ", "איטום חדרים רטובים ומרפסות", "ספרינקלרים", "עבודות ריצוף", "הדבקת חיפוי קירות", "עבודות חשמל - מפסקים, שקעים, נקודות מאור וארון חשמל", "התקנת דודי שמש", "שפכטל וצבע", "התקנת משקופים ודלתות פנים", "התקנת תריסים /גרילים למיזוג אוויר", "אלומיניום - חלונות, ויטרינות ותריסים", "התקנת כלים סניטריים ואביזרי קצה אינסטלציה", "התקנת מעקות במרפסות", "התקנת מתקן תיבת נוח בממ״ד", "התקנת דלתות כניסה ודלתות ממ״ד", "התקנות מטבחים", "התקנת ארונות אמבטיה, כיורים, סיפונים, ברזים ומראות", "הכנת הדירות לסיורי טרום מסירה"];
 const APT_TEMPLATE=()=>DEF_APT.map((d,i)=>({id:'a'+(i+1),desc:d,status:'טרם החל',date:''}));
 const blankProject=()=>({address:'',developer:'',contractor:'',start:'',duration:'',endPlanned:'',scheduleNote:'',render:'',map:'',inspectors:clone((S.defaults&&S.defaults.inspectors)||[{name:'',email:'',role:'פיקוח דיירים'}])});
 const listInfo=P=>({address:P.address||'',developer:P.developer||'',contractor:P.contractor||'',start:P.start||'',render:P.render||'',ts:Date.now()});
@@ -500,6 +500,11 @@ const proj=()=>S.meta.project||(isSeed()?S.seed.project:{...blankProject(),...(S
 const status=()=>(S.meta.status||{rows:isSeed()?S.seed.status:TEMPLATE()}).rows;
 /* the apartments status table goes into the report only once apartment photos exist (דירות – תיעוד), up to the report month */
 const aptDocStarted=m=>entries().some(e=>e.sec==='apt'&&!e.off&&(e.photos||[]).length&&(!m||e.date.slice(0,7)<=m));
+/* projects whose status tables were never filled get the current default tables (once) */
+const untouched=L=>Array.isArray(L)&&L.every(r=>(r.status||'טרם החל')==='טרם החל'&&!r.date);
+function migrateStatus(){const st0=S.meta&&S.meta.status;if(!st0||!S.pid||S._mig===S.pid)return;S._mig=S.pid;
+  const same=(L,D)=>Array.isArray(L)&&L.length===D.length&&L.every((r,i)=>r.desc===D[i]);
+  if(untouched(st0.rows)&&untouched(st0.apt||[])&&!(same(st0.rows,DEF_STATUS)&&same(st0.apt||[],DEF_APT))){S.meta.status={rows:TEMPLATE(),apt:APT_TEMPLATE()};saveMeta('status',S.meta.status)}}
 const statusApt=()=>(S.meta.status&&S.meta.status.apt)||APT_TEMPLATE();
 const apts=()=>(S.meta.apts||{list:isSeed()?S.seed.apts:[]}).list;
 const summ=()=>(S.meta.summ||{map:isSeed()?S.seed.summaries:{}}).map;
@@ -534,7 +539,7 @@ const defDate=()=>today().startsWith(S.month)?today():S.month+'-01';
 function subscribe(pid){
   if(!S.db||S.subs[pid])return;S.subs[pid]=1;const b=base(pid),s=st(pid);s.rd=s.rd||{};
   S.db.collection(b+'entries').onSnapshot(q=>{s.rd.entries=1;s.dbEnt=new Map(q.docs.map(d=>[d.id,d.data()]));if(S.pid===pid)S.dbEnt=s.dbEnt;if(!s.mset&&q.docs.length&&S.pid===pid){s.mset=1;if(!S.monthUser){S.month=defaultMonth();if($('#cal').open){S.calYear=+S.month.slice(0,4);drawCal()}render()}}if(!q.metadata.fromCache)$('#mode').textContent='נשמר בענן';render()},()=>{});
-  S.db.collection(b+'meta').onSnapshot(q=>{s.rd.meta=1;for(const d of q.docs)s.meta[d.id]=d.data();render()},()=>{});
+  S.db.collection(b+'meta').onSnapshot(q=>{s.rd.meta=1;for(const d of q.docs)s.meta[d.id]=d.data();if(S.pid===pid&&!q.metadata.fromCache)migrateStatus();render()},()=>{});
   S.db.collection(b+'ho').onSnapshot(q=>{s.rd.ho=1;s.ho=new Map(q.docs.map(d=>[d.id,{...d.data(),id:d.id}]));render()},()=>{});
   S.db.collection(b+'hof').onSnapshot(q=>{s.rd.hof=1;s.hof=new Map(q.docs.map(d=>[d.id,d.data()]));render()},()=>{});
   S.db.collection(b+'reports').onSnapshot(q=>{s.rd.reports=1;s.reps=new Map(q.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if(view()==='archive'||view()==='all')render()},()=>{});
@@ -2195,7 +2200,7 @@ async function startApp(){
   S.ready=true;userUI();if(navigator.onLine)loadMe();let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
   const h=location.hash.slice(1);
   if(last&&h&&h!=='home'){S.pid=last;const s=st(last);S.meta=s.meta;S.dbEnt=s.dbEnt;S.month=defaultMonth();if(/^h(info|intro|notes|find|rep)$/.test(h)){try{S.hid=localStorage.getItem('tl.hid')||''}catch(_){}}}
-  if(location.hostname==='localhost'){window.__S=S;window.__T={reportInput,saveEntry,aptDocStarted}}
+  if(location.hostname==='localhost'){window.__S=S;window.__T={reportInput,saveEntry,aptDocStarted,migrateStatus}}
   connect();render();
   setTimeout(()=>cloud.repair().catch(()=>{}),1500);
   if(/[?&]shared=1/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash)}
