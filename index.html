@@ -89,6 +89,7 @@ header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text
 .pcard.new{border:2px dashed var(--blue);justify-content:center;align-items:center;min-height:230px;font-weight:800;font-size:18px;color:var(--blue2);background:none}
 .pcard.new span{font-size:44px;line-height:1}
 @media(max-width:600px){.mgrid{grid-template-columns:repeat(3,minmax(0,1fr))}.mbtn{padding:8px}}
+.fsrc{display:flex;gap:4px;background:light-dark(#dbe7f2,#1b2b3a);padding:4px;border-radius:12px;margin:0 0 12px}.fsrc button{flex:1;border:0;background:none;font:inherit;font-weight:700;padding:9px 8px;border-radius:9px;cursor:pointer;color:var(--mute)}.fsrc button[aria-selected=true]{background:var(--card);color:var(--blue2);box-shadow:0 1px 3px #0002}.fsrc button[data-fsrc=maint][aria-selected=true]{color:#b35c00}.fsrc span{font-size:12px;background:light-dark(#eef3f8,#263645);border-radius:10px;padding:1px 7px;margin-inline-start:4px}.mnt{background:light-dark(#fff6ea,#2a2216);border-color:light-dark(#f2cf9e,#5a4526)}
 .esec{margin-bottom:8px}.anote{margin-top:18px;padding:10px 12px 4px;border-radius:14px;background:light-dark(#fdeeee,#2a1616);border:1px solid light-dark(#f1b9b3,#5a2a26)}.anote .sec{flex-wrap:wrap;margin-top:4px}.anote .sec h2{color:#c8102e}.anote .sec .note{flex-basis:100%;margin:0}.anote .addrow{border-color:#c8102e;color:#c8102e}.esec .dsw{margin-inline-start:auto;font-size:13px}.nodate .erow input[data-f=date]{display:none}
 .erow{display:grid;gap:8px}.erow.off{opacity:.55}
 .etop{display:grid;grid-template-columns:150px minmax(0,1fr) auto auto;gap:8px;align-items:center}.trow{display:grid;grid-template-columns:minmax(0,1fr) 130px 100px 100px;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -1089,14 +1090,25 @@ const APT_INTRO=`1. הבדיקה הינה בדיקה ויזואלית, שאינ�
 8.סדקים ברוחב גדול מ־1.5 מ״מ ברכיבים לא נושאים – חמש שנים.
 9.התנתקות, התקלפות או התפוררות של חיפויי חוץ – שבע שנים.
 10.כל אי־התאמה אחרת שאינה אי־התאמה יסודית – שנה אחת.`;
-const BLDG_INTRO=`1. הבדיקה היא בדיקה ויזואלית הנדסאית, שאינה מהווה כיסוי מושלם למכלול הליקויים של הנכס.
-2. הבדיקה מתארת את מצב הנכס והליקויים הקיימים במועד הביקור ומסתייעת במכשור לא-הרסני. ייתכן ובעתיד יתגלו/יופיעו ליקויים נוספים ו/או ליקויים נסתרים, סדקים, רטיבות, מפגעים תרמיים ואקוסטיים, תקלות אינסטלציה, חשמל, אשר לא בנמצא במועד המבדק, במקרה כזה, ייתכן והדוח יעודכן או שיתווסף נספח.
-3. אין בדוח זה משום מיצוי כל הדרישות מהקבלן. על הקבלן מוטלת האחריות המלאה לביצוע התיקונים גם לליקויים שאינם מצוינים בדוח זה לרבות ליקויים שלא ניתן היה לאתרם ביום המבדק בשל מצב הבניין או ליקויים אשר ייווצרו או יתגלו בעתיד במועד כלשהו לאחר המבדק.
-4. דוח זה אינו מהווה בדיקת חשמל למבנה. מערכות החשמל נבדקות ע"י חשמלאי מוסמך.
-5. דוח זה אינו מהווה בדיקת גז למבנה. בדיקת גז נעשית ע"י טכנאי גז מוסמך בלבד.
-6. דוח זה אינו מהווה בדיקת אינסטלציה למבנה.
-7. דו"ח זה אינו מהווה בדיקה או אישור תקינות של מערכות הבניין.
-8. מערכות הבניין ימסרו לחברת ניהול במקביל.`;
+const BLDG_INTRO=`1. מטרת הביקורת
+הביקורת נערכת מטעם בעלי הדירות ונועדה לתעד ממצאים חזותיים ברכוש המשותף, ובהם ליקויים גלויים, עבודות להשלמה ונושאים הדורשים בירור או בדיקה נוספת.
+
+2. אופן הבדיקה
+הביקורת כוללת סקירה חזותית בלבד של האזורים והרכיבים הגלויים והנגישים במועד הביקור. לפי הצורך, המפקח משווה פריטים מסוימים למפרט הדיירים או לתוכניות הרלוונטיות שהועמדו לעיונו. ההשוואה מתייחסת לפריטים שצוינו בדוח. הביקורת אינה כוללת מדידות, הפעלת מערכות, בדיקות תפקוד, פירוק או פתיחת רכיבים.
+
+3. מגבלות הביקורת
+הדוח משקף את הממצאים שניתן היה לזהות בתנאי הביקור. מגבלות גישה, הסתרה או כיסוי שהשפיעו על הבדיקה יצוינו לפי העניין. היעדר הערה לגבי אזור או רכיב אינו מעיד כשלעצמו שנבדק או שנמצא תקין. ממצאים נוספים שיתגלו לאחר הביקור, לרבות לאחר פתיחת גישה או הסרת כיסוי, ניתן לתעד בדוח משלים.
+
+4. מערכות הבניין והערות מגורמים אחרים
+הערות המפקח ביחס למערכות הבניין, לרבות חשמל, גז, מים, ביוב וניקוז, מתייחסות לממצאים חזותיים בלבד. תיעוד ממצא במערכת אינו מהווה בדיקת תפקוד, בטיחות או תקינות שלה, או אישור לקבלתה. חברת האחזקה מטפלת בקבלת מערכות הבניין בשיתוף נציגות בעלי הדירות. אישורים מקצועיים למערכות, ככל שנדרשים, ניתנים בידי הגורמים המוסמכים לכך. קבלת המערכות תתועד בהתאם לנוהל המסירה בפרויקט.
+לצורך ריכוז ההערות במסמך אחד, הדוח עשוי לכלול הערות שהתקבלו מחברת האחזקה, מנציגות בעלי הדירות או מגורם מקצועי אחר. מקורן יצוין בדוח. הכללתן נועדה לתיעוד ולמעקב ואינה מהווה אימות של תוכנן, בדיקת המערכת או אישור שלה מטעם המפקח.
+
+5. מעמד הדוח ואחריות המפקח
+הדוח משמש לתיעוד ממצאים ולמעקב אחר הטיפול בהם. חתימת המפקח מתייחסת לעריכת דוח הביקורת בלבד. קבלת הרכוש המשותף והמערכות מתועדת בהליך המסירה בידי הגורמים המוסמכים לכך. אחריות המפקח היא לביצוע השירותים שקיבל על עצמו לפי הסכם ההתקשרות, בכפוף לחובותיו לפי דין. האחריות לביצוע העבודות, לתיקון ליקויים ולמתן אישורים מוטלת על הגורם האחראי לכל פעולה לפי ההסכם והדין.
+הדוח אינו ממצה את דרישות בעלי הדירות להשלמת עבודות ולתיקון ליקויים ברכוש המשותף. דרישות נוספות, לרבות בגין ליקויים שלא אותרו בביקור או שהתגלו לאחריו, יועלו בהתאם להוראות ההסכם והדין.
+
+6. מעקב אחר תיקונים
+הודעה על תיקון שהתקבלה מהיזם, מהקבלן או מגורם אחר תתועד בציון מקורה. אם המפקח ערך ביקורת חוזרת, הדוח יציין מה נמצא בבדיקה החזותית. סגירת הערה בעקבות ביקורת חוזרת מתייחסת לממצא שנצפה בלבד.`;
 const LOC_APT=['מבואת כניסה','סלון','מטבח','חדר שינה הורים','חדר שינה','ממ"ד','חדר רחצה כללי','חדר רחצה הורים','שירותי אורחים','מרפסת','מסדרון','כלל הדירה'];
 const LOC_BLDG=['גג עליון','חדר מדרגות','לובאים','לובי ראשי','חניון','סביב הבניין','חדר אשפה','כניסה לחניון','מעליות','חדר מכונות'];
 const NSTAT=['לטיפול','הערה','לא תקין'];
@@ -1118,7 +1130,7 @@ function newHo(kind,apt){
     tours:[{name:'סיור טרום מסירה',date:'',time:'',people:kind==='apt'?[{name:a.owners||'',role:'בעלי הדירה'},{name:'',role:'מפקח הדיירים'},{name:'',role:'נציג הקבלן'}]:[{name:'',role:'מפקח הדיירים'},{name:'',role:'נציגות הדיירים'},{name:'',role:'נציג הקבלן'}]},
       {name:kind==='apt'?'מסירת הדירה':'סיור מסירה סופי',date:'',time:'',people:[]}],
     inspectors:clone(P.inspectors||[]),
-    introTitle:kind==='apt'?'הערות כלליות לבדיקת טרום מסירה/מסירה:':'הערות כלליות לבדיקת שטחים משותפים (רכוש משותף) - דוח מסירה',
+    introTitle:kind==='apt'?'הערות כלליות לבדיקת טרום מסירה/מסירה:':'היקף הביקורת, מעמד הדוח וחלוקת אחריות',
     intro:kind==='apt'?APT_INTRO:BLDG_INTRO,
     notesTitle:kind==='apt'?'ממצאים כלליים':'הערות כלליות',notes:[],
     locs:kind==='apt'?['מבואת כניסה','סלון','מטבח','חדר רחצה כללי','מרפסת']:['גג עליון','חדר מדרגות','לובאים','לובי ראשי','חניון']};
@@ -1262,7 +1274,9 @@ function vHText(which){
 }
 const vHIntro=()=>vHText('intro'),vHNotes=()=>vHText('notes');
 function vHFind(){
-  const R=HO(),F=hof(),order=locOrder(R,F),used=order.filter(l=>F.some(f=>f.loc===l));
+  const R0=HO(),mx=R0.kind!=='apt';S.fsrc=S.fsrc||{};const src=mx&&S.fsrc[R0.id]==='maint'?'maint':'';
+  const FS=()=>hof().filter(f=>(f.src||'')===src),nM=mx?hof().filter(f=>f.src==='maint').length:0,nI=hof().length-nM;
+  const R=R0,F=FS(),order=locOrder(R,hof()),used=order.filter(l=>F.some(f=>f.loc===l));
   S.locSel=S.locSel||{};let cur=S.locSel[R.id];if(!order.includes(cur))cur=used[0]||order[0];S.locSel[R.id]=cur;
   const sug=R.kind==='apt'?LOC_APT:LOC_BLDG,ix=order.indexOf(cur),num=l=>{const i=used.indexOf(l);return i<0?'':(i+1)+'. '};
   const fs=F.filter(f=>f.loc===cur),gi=used.indexOf(cur);
@@ -1272,8 +1286,10 @@ function vHFind(){
     <select data-ff="loc" aria-label="העבר למיקום">${order.map(l=>`<option${l===f.loc?' selected':''}>${esc(l)}</option>`).join('')}</select>
     <div class="acts">${eyeBtn(f.off,'fact')}<button class="btn" data-fact="dup">שכפל</button><button class="btn x" data-fact="del">מחק</button></div></div>
     <textarea data-ff="text" placeholder="תיאור הליקוי" aria-label="תיאור הליקוי">${esc(f.text)}</textarea>${phStrip(f.photos,'f:'+f.id)}</div>`;
-  $('#main').innerHTML=`<h1>ליקויים – ${esc(hoLabel(R))}</h1>
-  <p class="note">${F.length} ליקויים ב-${used.length} מיקומים. בוחרים מיקום ומתעדים בו. לחיצה על תמונה פותחת סימון.</p>
+  $('#main').innerHTML=`<h1>${src?'הערות חברת האחזקה':'ליקויים'} – ${esc(hoLabel(R))}</h1>
+  ${mx?`<div class="fsrc" role="tablist"><button role="tab" data-fsrc="" aria-selected="${!src}">ליקויי מפקח <span>${nI}</span></button><button role="tab" data-fsrc="maint" aria-selected="${!!src}">הערות חב' אחזקה <span>${nM}</span></button></div>`:''}
+  ${src?`<div class="card mnt"><label class="f">שם חברת האחזקה (יופיע בדוח כמקור ההערות)<input id="maintName" value="${esc(R.maintName||'')}" placeholder="לדוגמה: חברת אחזקה בע״מ"></label><p class="note" style="margin:6px 0 0">הערות שהתקבלו מחברת האחזקה (בדיקה מערכתית). בדוח הן מופיעות בפרק נפרד, אחרי ליקויי המפקח, עם ציון המקור.</p></div>`:''}
+  <p class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים. בוחרים מיקום ומתעדים בו. לחיצה על תמונה פותחת סימון.</p>
   <details class="card" id="locMgr" style="margin-bottom:12px"${S.locMgr||!order.length?' open':''}><summary>ניהול מיקומים <span>· הוספה, שינוי שם, סידור ומחיקה (${order.length})</span></summary>
    <div class="llist">${order.map(l=>`<div class="lrow2" data-loc="${esc(l)}">${grip}<input data-locname="${esc(l)}" value="${esc(l)}" aria-label="שם המיקום"><span class="note">${F.filter(f=>f.loc===l).length} ליקויים</span><button class="btn x" data-dloc="${esc(l)}">הסר</button></div>`).join('')}</div>
    <div class="row" style="margin-top:10px"><label class="f" style="flex:1">מיקום חדש<input id="newLoc" list="locSug" placeholder="לדוגמה: קומה 7, חניון -3"></label><button class="btn p" id="addLoc">+ הוסף מיקום</button></div></details>
@@ -1282,7 +1298,7 @@ function vHFind(){
    <button class="btn" data-lstep="1" aria-label="מיקום הבא"${ix>=order.length-1?' disabled':''}>‹</button><span class="note">${ix+1}/${order.length}</span></div>
   <section class="lsec" data-loc="${esc(cur)}"><div class="sec"><h2>${esc(num(cur)+cur)}</h2><span>${fs.length} ליקויים</span></div>
    ${fs.map(fcard).join('')}
-   <div class="addf"><button class="btn" data-addf="${esc(cur)}">+ ליקוי ב${esc(cur)}</button><div class="btn g" tabindex="0" role="button" data-cam="1" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${CAMI}צילום ליקוי<input type="file" hidden accept="image/*" capture="environment"></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${GALI}ליקוי מהגלריה<input type="file" hidden multiple accept="image/*,video/*"></div></div></section>`:'<div class="card">אין עדיין מיקומים – הוסף מיקום למטה.</div>'}
+   <div class="addf"><button class="btn" data-addf="${esc(cur)}">+ ${src?'הערה':'ליקוי'} ב${esc(cur)}</button><div class="btn g" tabindex="0" role="button" data-cam="1" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${CAMI}צילום ליקוי<input type="file" hidden accept="image/*" capture="environment"></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${GALI}ליקוי מהגלריה<input type="file" hidden multiple accept="image/*,video/*"></div></div></section>`:'<div class="card">אין עדיין מיקומים – הוסף מיקום למטה.</div>'}
   <datalist id="locSug">${sug.filter(l=>!order.includes(l)).map(l=>`<option>${esc(l)}</option>`).join('')}</datalist>`;
   const M=$('#main');
   $('#locMgr').ontoggle=e=>{S.locMgr=e.target.open};
@@ -1291,13 +1307,15 @@ function vHFind(){
   const reord=async list=>{for(let i=0;i<list.length;i++)if(list[i].ord!==i)await saveF({...list[i],ord:i})};
   const saveLocs=locs=>saveHo({...HO(),locs});
   const go=l=>{S.locSel[R.id]=l;vHFind();scrollTo(0,0)};
-  const addF=async(loc,photos)=>{const fs=hof().filter(f=>f.loc===loc);const f={id:uid(),hid:S.hid,loc,spot:'',text:'',photos:photos||[],ord:fs.length?Math.max(...fs.map(x=>x.ord||0))+1:0,ts:Date.now()};
+  const addF=async(loc,photos)=>{const fs=hof().filter(f=>f.loc===loc);const f={id:uid(),hid:S.hid,loc,...(src?{src}:{}),spot:'',text:'',photos:photos||[],ord:fs.length?Math.max(...fs.map(x=>x.ord||0))+1:0,ts:Date.now()};
     if(!(HO().locs||[]).includes(loc))await saveLocs([...(HO().locs||[]),loc]);await saveF(f);vHFind();
     const ta=M.querySelector(`.frow[data-id="${f.id}"] textarea`);if(ta){ta.scrollIntoView({block:'center'});ta.focus()}};
   M.oninput=ev=>{const t=ev.target;
+    if(t.id==='maintName'){later('ho',()=>saveHo({...HO(),maintName:t.value}));return}
     if(t.dataset.ff==='text'||t.dataset.ff==='spot'){const f=get(t);if(f)touch({...f,[t.dataset.ff]:t.value});return}
     if(t.dataset.cap!=null){const f=get(t);if(!f)return;const P=(f.photos||[]).slice();P[+t.dataset.cap]=withCap(P[+t.dataset.cap],t.value);touch({...f,photos:P})}};
   M.onclick=async ev=>{const t=ev.target;
+    const fsb=t.closest('[data-fsrc]');if(fsb){flush();S.fsrc[R.id]=fsb.dataset.fsrc;vHFind();scrollTo(0,0);return}
     const ls=t.closest('[data-lstep]');if(ls){flush();const l=order[ix+ +ls.dataset.lstep];if(l)go(l);return}
     if(t.closest('.lrow2 .grip')){ev.preventDefault();return}
     const ad=t.closest('[data-addf]');if(ad){flush();await addF(ad.dataset.addf);return}
@@ -1309,13 +1327,13 @@ function vHFind(){
     const fa=t.closest('[data-fact]');if(fa){const f=get(fa);if(!f)return;flush();
       if(fa.dataset.fact==='eye'){await saveF({...f,off:!f.off});toast(f.off?'הליקוי יופיע שוב בדוח':'הליקוי כבוי – נשמר ברישום ולא יופיע בדוח');vHFind();return}
       if(fa.dataset.fact==='del'){if(!await ask(`למחוק את הליקוי${(f.photos||[]).length?' כולל '+f.photos.length+' תמונות':''}?`))return;await saveF({...f,deleted:true})}
-      else{const list=hof().filter(x=>x.loc===f.loc),i=list.findIndex(x=>x.id===f.id),n={...clone(f),id:uid(),ts:Date.now()};list.splice(i+1,0,n);await saveF(n);await reord(list)}
+      else{const list=FS().filter(x=>x.loc===f.loc),i=list.findIndex(x=>x.id===f.id),n={...clone(f),id:uid(),ts:Date.now()};list.splice(i+1,0,n);await saveF(n);await reord(list)}
       vHFind();return}
     const a=t.closest('[data-act]');if(a){const f=get(a);if(!f)return;flush();const P=await photoAct(a,f.photos||[]);if(P){await saveF({...hof().find(x=>x.id===f.id),photos:P});vHFind()}return}
     zoneClick(ev)};
   sortable(M,'.frow,.lrow2',async(item,from,to)=>{flush();
     if(item.classList.contains('lrow2')){const o=order.slice();move(o,from,to);await saveLocs(o)}
-    else{const list=hof().filter(x=>x.loc===cur);move(list,from,to);await reord(list)}
+    else{const list=FS().filter(x=>x.loc===cur);move(list,from,to);await reord(list)}
     vHFind()});
   zones(M,async(z,files)=>{flush();
     if(z.startsWith('newf:')){const P=await upPhotos(files,[]);if(P&&P.length){await addF(z.slice(5),P);toast('הליקוי נוסף – כתוב תיאור')}return}
@@ -1429,7 +1447,7 @@ async function saveTpl(t){S.tpls=S.tpls||new Map();S.tpls.set(t.id,t);const{id,.
 async function makeTpl(kind,data,def){const name=await askName(`שמירה כתבנית – ${tplKind(kind)}`,def);if(!name)return;
   await saveTpl({id:'t'+uid().slice(1),kind,name,ts:Date.now(),data:clone(data)});toast(`התבנית "${name}" נשמרה ✓ – זמינה בכל הפרויקטים`)}
 function applyHoTpl(r,t){if(!t)return r;const d=t.data||{};const o={...r};
-  for(const k of['title','introTitle','intro','notesTitle'])if(d[k]!=null&&!(k==='intro'&&r.kind==='apt'))o[k]=d[k];
+  for(const k of['title','introTitle','intro','notesTitle'])if(d[k]!=null&&!(k==='intro'||(k==='introTitle'&&r.kind!=='apt')))o[k]=d[k];
   if(d.notes)o.notes=clone(d.notes);if(d.locs)o.locs=clone(d.locs);
   if(d.tours&&d.tours.length){o.tours=clone(d.tours);if(r.kind==='apt'&&r.owners){const p=(o.tours[0].people||[]).find(x=>/בעל|דייר/.test(x.role||''));if(p)p.name=r.owners}}
   return o}
@@ -1555,7 +1573,7 @@ function vArchive(){
 /* ---------- report design (company-wide): page header, footer, headings ---------- */
 const TITLES=[['cover','דוח פיקוח באתר','hl','l','c'],['sched','לוחות זמנים','hl','l','c'],['insp','פרטי מפקחים','plain','m','r'],['status','טבלת סטטוס בנייה – הבניין','plain','m','c'],['statusApt','טבלת סטטוס בנייה – עבודות בדירות','plain','m','c'],['aptnotes','הערות מפקח – לטיפול','plain','m','c'],['summary','סיכום התקדמות חודשי','plain','m','c'],['ext','תיעוד התקדמות חיצוני','plain','m','r'],['common','תיעוד עבודות בשטחים המשותפים','plain','m','r'],['apts','תיעוד התקדמות דירות בעלים','plain','m','c'],['plans','טבלת תוכניות מצורפות','plain','m','r'],['aptwork','תיעוד התקדמות בעבודות בדירה','plain','m','r'],
  ['hoTitle','כותרת הדוח','hl','l','c','h',1],['hoBldg','פרטי בניין','plain','m','r','h'],['hoApt','פרטי הדירה','plain','m','r','h'],['hoPart','משתתפים','plain','m','r','h'],['hoInsp','פרטי מפקחים','plain','m','r','h'],
- ['hoIntro','כותרת פסקת הטקסט','hl','m','c','h',1],['hoNotes','כותרת טבלת ההערות הכלליות','plain','m','r','h',1],['hoSum','רשימת ממצאים','plain','m','c','h'],['hoLoc','כותרת כל מיקום (1. גג עליון)','ul','m','r','h',1]];
+ ['hoIntro','כותרת פסקת הטקסט','hl','m','c','h',1],['hoNotes','כותרת טבלת ההערות הכלליות','plain','m','r','h',1],['hoSum','רשימת ממצאים','plain','m','c','h'],['hoLoc','כותרת כל מיקום (1. גג עליון)','ul','m','r','h',1],['hoMaint','כותרת פרק הערות חברת האחזקה','hl','m','c','h',1]];
 const perFor=n=>n<=1?1:(n===2||n===4)?2:3;
 const DEF_FOOT='ט.ל הנדסה פיקוח תמ"א 38 בע"מ | 052-8321-655 | Tama38nihul@gmail.com';
 const DES0=()=>({header:'img/header.jpg',hmode:'banner',hh:70,foot:DEF_FOOT,fcolor:'#222222',fpage:true,fdate:true,hl:'#c9efd1',tcolor:'#111111',titles:{}});
@@ -1711,7 +1729,7 @@ function layout(I){
     /* general information paragraph */
     if((R.intro||'').trim()||(R.introTitle||'').trim()){newPage();
       if(R.introTitle)head(TT('hoIntro',R.introTitle));y+=4;
-      for(const raw of String(R.intro||'').split('\n')){const b=/:\s*$/.test(raw.trim()),ls=raw.trim()?wrap(raw.trim(),XR-XL,14,b?700:400):[''];
+      for(const raw of String(R.intro||'').split('\n')){const rt=raw.trim(),b=/:\s*$/.test(rt)||(/^\d+\.\s*\S/.test(rt)&&rt.length<=45&&!/[.,;]$/.test(rt)),ls=raw.trim()?wrap(raw.trim(),XR-XL,14,b?700:400):[''];
         for(const l of ls){if(y+21>BOT)newPage();y+=21;if(l)text(l,XR,y,14,b?700:400,{u:b})}}
       y+=12}
     /* general notes table */
@@ -1721,11 +1739,12 @@ function layout(I){
       table(cols,notes.map((n,i)=>{const f=FILL[n.status]||[];const r=[{t:String(i+1)},{t:n.text},{t:n.status,fill:f[0],color:f[1]}];
         if(hasP)r.push(n.ims.length?{imgs:n.ims.map(x=>({im:x.im,cap:x.cap||n.text})),auto:1,contain:1}:{});return r}),{title:TT('hoNotes',R.notesTitle||'הערות כלליות')})}
     /* findings: summary, then one chapter per location; photos laid out automatically */
-    const G=I.groups,N=G.reduce((a,g)=>a+g.fs.length,0);
+    const finds=(G,mt)=>{const N=G.reduce((a,g)=>a+g.fs.length,0);
     if(N){newPage();
-      table([{t:'',w:50},{t:'מיקום',w:0},{t:'סה"כ ממצאים',w:140}],G.map((g,i)=>[{t:String(i+1),b:1},{t:g.loc,b:1},{t:String(g.fs.length),b:1}]),{title:{...T('hoSum'),text:`${T('hoSum').text||'רשימת ממצאים'} (${N})`}});
+      if(mt){head(TT('hoMaint','הערות חברת האחזקה'));const ln=wrap(`מקור ההערות: ${I.ho.maintName?I.ho.maintName:'חברת האחזקה'} (בדיקה מערכתית). ההערות מובאות לצורך ריכוז, תיעוד ומעקב בלבד, ואינן מהוות אימות של תוכנן, בדיקת המערכת או אישור שלה מטעם המפקח.`,XR-XL,13);for(const l of ln){y+=19;text(l,XR,y,13,400,{color:'#7a4a00'})}y+=14}
+      table([{t:'',w:50},{t:'מיקום',w:0},{t:'סה"כ ממצאים',w:140}],G.map((g,i)=>[{t:String(i+1),b:1},{t:g.loc,b:1},{t:String(g.fs.length),b:1}]),{title:mt?{...T('hoSum'),text:`רשימת הערות חברת האחזקה (${N})`}:{...T('hoSum'),text:`${T('hoSum').text||'רשימת ממצאים'} (${N})`},...(mt?{hc:'#f6e2c4'}:{})});
       const GP=16,CS=12,CL=16,PWd=n=>(XR-XL-GP*(n-1))/n;
-      G.forEach((g,gi)=>{newPage();head(TT('hoLoc',`${gi+1}. ${g.loc}`));y+=4;
+      G.forEach((g,gi)=>{newPage();head(TT('hoLoc',`${mt?'הערות חב׳ אחזקה – ':''}${gi+1}. ${g.loc}`));y+=4;
         g.fs.forEach((f,fi)=>{
           const per=perFor(f.ims.length),pw=PWd(per===1?2:per),phh=Math.round(pw*4/3);
           const LW=96,ls=wrap(f.text||'',XR-XL-LW-16,14),h1=Math.max(30,ls.length*20+12),h2=30;
@@ -1733,7 +1752,7 @@ function layout(I){
           const row0=f.ims.slice(0,per),need=h1+h2+12+(row0.length?phh+capH(row0):0);
           if(y+need>BOT&&y>TOP+60)newPage();
           rect(XL,y,XR-XL,h2);text('מיקום',XR-10,y+20,14,800,{u:1});text(f.spot||g.loc,XR-LW-8,y+20,14,400);y+=h2;
-          rect(XL,y,XR-XL,h1,'#f0f0f0');text(`${gi+1}.${fi+1} ממצא`,XR-10,y+21,14,800,{u:1});
+          rect(XL,y,XR-XL,h1,'#f0f0f0');text(`${gi+1}.${fi+1} ${mt?'הערה':'ממצא'}`,XR-10,y+21,14,800,{u:1});
           let ty=y+21;for(const l of ls){text(l,XR-LW-8,ty,14,400);ty+=20}y+=h1+12;
           for(let k=0;k<f.ims.length;k+=per){const row=f.ims.slice(k,k+per),rh=phh+capH(row);
             if(y+rh>BOT)newPage();
@@ -1741,7 +1760,8 @@ function layout(I){
               pic(im,dx,dy,dw,dh,0,[g.loc,`${gi+1}.${fi+1}`,x.cap||f.text].filter(Boolean).join(' · '));rect(dx,dy,dw,dh);
               if(x.cap){let cy=dy+dh+CL;for(const l of wrap(x.cap,pw-4,CS)){text(l,cx+pw/2,cy,CS,400,{align:'center',color:'#333'});cy+=CL}}});
             y+=rh+14}
-          y+=8})})}
+          y+=8})})}};
+    finds(I.groups,0);if(I.mgroups&&I.mgroups.length)finds(I.mgroups,1);
     return pages}
   /* 1. cover */
   head(T('cover'));
@@ -1791,11 +1811,11 @@ async function hoInput(){
   const R=HO(),F=hof().filter(f=>!f.off),P=proj();await fontsReady();
   const imgOf=p=>loadImg(ph(p)).then(im=>im?{im,cap:capOf(p)}:null);
   const ims=async L=>(await Promise.all((L||[]).map(imgOf))).filter(Boolean);
-  const order=locOrder(R,F).filter(l=>F.some(f=>f.loc===l));
-  const groups=await Promise.all(order.map(async loc=>({loc,fs:await Promise.all(F.filter(f=>f.loc===loc).map(async f=>({...f,ims:await ims(f.photos)})))})));
+  const grpOf=async L=>Promise.all(locOrder(R,L).filter(l=>L.some(f=>f.loc===l)).map(async loc=>({loc,fs:await Promise.all(L.filter(f=>f.loc===loc).map(async f=>({...f,ims:await ims(f.photos)})))})));
+  const groups=await grpOf(F.filter(f=>f.src!=='maint')),mgroups=R.kind==='apt'?[]:await grpOf(F.filter(f=>f.src==='maint'));
   const notes=await Promise.all((R.notes||[]).filter(n=>!n.off).map(async n=>({...n,ims:await ims(n.photos)})));
   const [render,hd]=await Promise.all([loadImg(hoRender(R)),loadImg(des().header)]);
-  return {ho:R,P,render,hd,groups,notes};
+  return {ho:R,P,render,hd,groups,mgroups,notes};
 }
 async function reportInput(){
   if(S.hid)return hoInput();
