@@ -1838,7 +1838,7 @@ function layout(I){
   /* 3. summary + exterior */
   newPage();
   table([{t:'תאריך',w:110},{t:'תיאור',w:0}],[[{t:'חודש '+MONTHS[+I.m.split('-')[1]-1]},{t:I.summary||''}]],{title:T('summary')});
-  if(I.msgs&&I.msgs.length)table([{t:'',w:40},{t:'הודעה',w:0}],I.msgs.map((t,i)=>[{t:String(i+1),b:1},{t}]),{title:T('msgs'),hc:'#1c6fb5',hink:'#fff'});
+  if(I.msgs&&I.msgs.length)table([{t:'הודעה',w:0}],I.msgs.map(t=>[{t}]),{title:T('msgs'),hc:'#1c6fb5',hink:'#fff'});
   if(I.ext.length)workTable(T('ext'),I.ext,102,136,0,'חזית המבנה',0,(I.P.noDate||{}).ext,1);
   /* 4. common areas */
   if(I.com.length){newPage();workTable(T('common'),I.com,102,136,0,'שטחים משותפים',0,(I.P.noDate||{}).common)}
