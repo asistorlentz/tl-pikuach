@@ -1796,6 +1796,26 @@ const clip=(t,w,sz)=>{t=String(t);if(tw(t,sz)<=w)return t;while(t.length>1&&tw(t
 const imgCache=new Map();
 function loadImg(src){src=safeSrc(src);if(!src)return Promise.resolve(null);
   if(!imgCache.has(src))imgCache.set(src,new Promise(r=>{const i=new Image();i._src=src;if(/^https:/.test(src))i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src}));return imgCache.get(src)}
+/* report photos: a small copy (≤1000px) for drawing the pages, so dozens of photos don't exhaust the phone's memory.
+   _orig/_ow/_oh keep the original so the PDF still embeds the full-quality photo. */
+const PAGE_LOAD=Math.random().toString(36).slice(2);
+try{const b=sessionStorage.getItem('tl.repBusy');if(b&&!b.endsWith('|old'))sessionStorage.setItem('tl.repBusy',b.replace(/\|[^|]*$/,'|old'))}catch(_){}
+const thumbCache=new Map();let thumbQ=Promise.resolve(),thumbN=0;
+const oneAtATime=fn=>{const p=thumbQ.then(fn,fn);thumbQ=p.catch(()=>{});return p};
+function loadThumb(src){src=safeSrc(src);if(!src)return Promise.resolve(null);
+  if(!thumbCache.has(src))thumbCache.set(src,oneAtATime(async()=>{
+    try{const r=await fetch(src,{mode:'cors'});if(!r.ok)throw 0;const b=await r.blob();
+      const head=new Uint8Array(await b.slice(0,262144).arrayBuffer()),inf=head[0]===0xFF&&head[1]===0xD8?jpegInfo(head):null;
+      const big=inf?Math.max(inf.w,inf.h):0,M=1000;
+      const bmp=inf&&big>M?await createImageBitmap(b,inf.w>=inf.h?{resizeWidth:M,resizeQuality:'medium'}:{resizeHeight:M,resizeQuality:'medium'}):await createImageBitmap(b);
+      const ow=inf?inf.w:bmp.width,oh=inf?inf.h:bmp.height;
+      if(!inf||big<=M){bmp.close&&bmp.close();const i=await loadImg(src);if(i){i._orig=src;i._ow=i.naturalWidth;i._oh=i.naturalHeight}return i}
+      const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);bmp.close&&bmp.close();
+      const tb=await new Promise(q=>c.toBlob(q,'image/jpeg',.85));c.width=c.height=0;
+      const i=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(tb)});
+      i._orig=src;i._ow=ow;i._oh=oh;return i}
+    catch(_){thumbCache.delete(src);return loadImg(src)}}));
+  return thumbCache.get(src)}
 function drawImg(c,img,x,y,w,h,contain){
   if(!img)return;const iw=img.naturalWidth,ih=img.naturalHeight;
   if(contain){const r=Math.min(w/iw,h/ih),dw=iw*r,dh=ih*r;c.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);return}
@@ -1963,7 +1983,7 @@ function layout(I){
 const fontsReady=()=>Promise.race([Promise.all(['400','700','800'].map(w=>document.fonts.load(`${w} 16px Assistant`,'אב'))).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);
 async function hoInput(){
   const R=HO(),F=hof().filter(f=>!f.off),P=proj();await fontsReady();
-  const imgOf=p=>loadImg(ph(p)).then(im=>im?{im,cap:capOf(p)}:null);
+  const imgOf=p=>loadThumb(ph(p)).then(im=>im?{im,cap:capOf(p)}:null);
   const ims=async L=>(await Promise.all((L||[]).map(imgOf))).filter(Boolean);
   const grpOf=async L=>Promise.all(locOrder(R,L).filter(l=>L.some(f=>f.loc===l)).map(async loc=>({loc,fs:await Promise.all(L.filter(f=>f.loc===loc).map(async f=>({...f,ims:await ims(f.photos)})))})));
   const groups=await grpOf(F.filter(f=>f.src!=='maint')),mgroups=R.kind==='apt'?[]:await grpOf(F.filter(f=>f.src==='maint'));
@@ -1975,7 +1995,7 @@ async function reportInput(){
   if(S.hid)return hoInput();
   const P=proj(),m=S.month;
   const es=entries().filter(e=>e.date.startsWith(m)&&!e.off);
-  const withImgs=async list=>Promise.all(list.map(async e=>({...e,imgs:(await Promise.all((e.photos||[]).map(p=>loadImg(ph(p))))).filter(Boolean)})));
+  const withImgs=async list=>{const out=[];for(const e of list){const imgs=[];for(const p of e.photos||[]){const i=await loadThumb(ph(p));if(i)imgs.push(i)}out.push({...e,imgs})}return out};
   const fontsOk=Promise.all(['400','700','800'].map(w=>document.fonts.load(`${w} 16px Assistant`,'אב'))).catch(()=>{});
   await Promise.race([fontsOk,new Promise(r=>setTimeout(r,4000))]);
   const [render,map,hd,sched]=await Promise.all([loadImg(P.render),loadImg(P.map),loadImg(des().header),P.schedule&&P.schedule.type==='image'?loadImg(P.schedule.src):null]);
@@ -2009,6 +2029,10 @@ async function buildPages(onProg){
 const b64bytes=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
 function jpegInfo(b){let i=2;while(i+9<b.length){if(b[i]!==0xFF){i++;continue}const m=b[i+1];if(m>=0xC0&&m<=0xCF&&m!==0xC4&&m!==0xC8&&m!==0xCC)return{h:(b[i+5]<<8)|b[i+6],w:(b[i+7]<<8)|b[i+8],n:b[i+9]};i+=2+((b[i+2]<<8)|b[i+3])}return null}
 async function jpegOf(img,max){
+  /* report photo with a small preview: embed the original file's bytes directly (no decoding, no extra memory) */
+  if(img&&img._orig&&(!max||Math.max(img._ow,img._oh)<=max)){try{const r=await fetch(img._orig);if(r.ok){const b=new Uint8Array(await r.arrayBuffer()),inf=b[0]===0xFF&&b[1]===0xD8?jpegInfo(b):null;
+    if(inf)return{b,w:inf.w,h:inf.h,cs:inf.n===1?'/DeviceGray':inf.n===4?'/DeviceCMYK':'/DeviceRGB'}}}catch(_){}}
+  if(img&&img._orig&&max&&Math.max(img._ow,img._oh)>max){const o=await new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=safeSrc(img._orig)});if(o)img=o}
   const src=img.src;let b=null;
   if(max&&Math.max(img.naturalWidth,img.naturalHeight)>max){const r=max/Math.max(img.naturalWidth,img.naturalHeight),t=document.createElement('canvas');t.width=Math.round(img.naturalWidth*r);t.height=Math.round(img.naturalHeight*r);t.getContext('2d').drawImage(img,0,0,t.width,t.height);
     return{b:new Uint8Array(await (await new Promise(q=>t.toBlob(q,'image/jpeg',.8))).arrayBuffer()),w:t.width,h:t.height,cs:'/DeviceRGB'}}
@@ -2102,14 +2126,18 @@ function vReport(){
   <p class="note" id="mediaN" style="color:var(--red)"></p><div id="paperWrap"><div class="pages" id="pages"></div></div>`;
   $('#pdf').onclick=makePdf;
   const key=repKey();
+  let busy=null;try{busy=sessionStorage.getItem('tl.repBusy')}catch(_){}
+  /* the flag survives only if the page died while building (same report, earlier page load) */
+  if(busy&&busy===key+'|'+'old'&&!S.repForce){$('#pdfN').innerHTML='הכנת הדוח נקטעה בפעם הקודמת (כנראה הטלפון נשאר בלי זיכרון). <button class="btn" id="repTry">נסה שוב</button>';$('#repTry').onclick=()=>{S.repForce=1;try{sessionStorage.removeItem('tl.repBusy')}catch(_){}render()};return}
+  try{sessionStorage.setItem('tl.repBusy',key+'|'+PAGE_LOAD)}catch(_){}
   getPages((i,n)=>{const e=$('#pdfN');if(e)e.textContent=`מכין עמוד ${i} מתוך ${n}…`}).then(R=>{
     if(!S.rep||S.rep.key!==key||!$('#pages'))return;
     $('#pages').innerHTML=S.rep.urls.map((u,i)=>`<img src="${esc(u)}" alt="עמוד ${i+1}" data-pg="${i}">`).join('');
     $('#pdfN').textContent=`${R.pages.length} עמודים · ${info}`;$('#pdf').disabled=false;
-  }).catch(()=>{const e=$('#pdfN');if(e)e.textContent='הכנת העמודים נכשלה'});
+  }).catch(()=>{const e=$('#pdfN');if(e)e.textContent='הכנת העמודים נכשלה'}).finally(()=>{try{sessionStorage.removeItem('tl.repBusy')}catch(_){}S.repForce=0});
   $('#main').onclick=ev=>{const im=ev.target.closest('img[data-pg]');if(!im||!S.rep)return;const P=S.rep.R.pages[+im.dataset.pg];
     const r=im.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*PW,y=(ev.clientY-r.top)/r.height*PH;
-    const q=P.ph.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);if(q)lightbox(q.img.src,q.cap)};
+    const q=P.ph.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);if(q)lightbox(q.img._orig||q.img.src,q.cap)};
   $('#main').onmousemove=ev=>{const im=ev.target.closest('img[data-pg]');if(!im||!S.rep)return;const P=S.rep.R.pages[+im.dataset.pg];
     const r=im.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*PW,y=(ev.clientY-r.top)/r.height*PH;
     im.style.cursor=P.ph.some(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h)?'zoom-in':''};
@@ -2200,7 +2228,7 @@ async function startApp(){
   S.ready=true;userUI();if(navigator.onLine)loadMe();let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
   const h=location.hash.slice(1);
   if(last&&h&&h!=='home'){S.pid=last;const s=st(last);S.meta=s.meta;S.dbEnt=s.dbEnt;S.month=defaultMonth();if(/^h(info|intro|notes|find|rep)$/.test(h)){try{S.hid=localStorage.getItem('tl.hid')||''}catch(_){}}}
-  if(location.hostname==='localhost'){window.__S=S;window.__T={reportInput,saveEntry,aptDocStarted,migrateStatus}}
+  if(location.hostname==='localhost'){window.__S=S;window.__T={reportInput,saveEntry,aptDocStarted,migrateStatus,loadThumb,buildPages,repKey,layout:(I)=>layout(I)}}
   connect();render();
   setTimeout(()=>cloud.repair().catch(()=>{}),1500);
   if(/[?&]shared=1/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash)}
