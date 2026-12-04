@@ -1133,7 +1133,7 @@ function newHo(kind,apt){
     introTitle:kind==='apt'?'הערות כלליות לבדיקת טרום מסירה/מסירה:':'היקף הביקורת, מעמד הדוח וחלוקת אחריות',
     intro:kind==='apt'?APT_INTRO:BLDG_INTRO,
     notesTitle:kind==='apt'?'ממצאים כלליים':'הערות כלליות',notes:[],
-    locs:kind==='apt'?['מבואת כניסה','סלון','מטבח','חדר רחצה כללי','מרפסת']:['גג עליון','חדר מדרגות','לובאים','לובי ראשי','חניון']};
+    locs:kind==='apt'?['מבואת כניסה','סלון','מטבח','מסדרון','ממ״ד','חדר רחצה כללי','יחידת הורים','חדר רחצה הורים','מסתור כביסה','חדר 1','חדר 2','מרפסת']:['גג עליון','חדר מדרגות','לובאים','לובי ראשי','חניון']};
 }
 const hoRender=R=>safeSrc(proj().render)||safeSrc(R&&R.render)||'';
 function openHo(hid,to){
@@ -1448,7 +1448,7 @@ async function makeTpl(kind,data,def){const name=await askName(`שמירה כת�
   await saveTpl({id:'t'+uid().slice(1),kind,name,ts:Date.now(),data:clone(data)});toast(`התבנית "${name}" נשמרה ✓ – זמינה בכל הפרויקטים`)}
 function applyHoTpl(r,t){if(!t)return r;const d=t.data||{};const o={...r};
   for(const k of['title','introTitle','intro','notesTitle'])if(d[k]!=null&&!(k==='intro'||(k==='introTitle'&&r.kind!=='apt')))o[k]=d[k];
-  if(d.notes)o.notes=clone(d.notes);if(d.locs)o.locs=clone(d.locs);
+  if(d.notes)o.notes=clone(d.notes);if(d.locs&&r.kind!=='apt')o.locs=clone(d.locs);
   if(d.tours&&d.tours.length){o.tours=clone(d.tours);if(r.kind==='apt'&&r.owners){const p=(o.tours[0].people||[]).find(x=>/בעל|דייר/.test(x.role||''));if(p)p.name=r.owners}}
   return o}
 function vTemplates(){
