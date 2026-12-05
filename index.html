@@ -338,7 +338,7 @@ dialog{border-radius:14px}
     <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
     <button id="expAll" role="menuitem">גיבוי כל הפרויקטים (ZIP)</button>
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
-    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 29</div></div></div>
+    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 30</div></div></div>
 </header>
 <div class="wrap">
 <nav id="nav">
@@ -522,6 +522,28 @@ const status=()=>(metaAt('status')||{rows:isSeed()?S.seed.status:TEMPLATE()}).ro
 const aptDocStarted=m=>entries().some(e=>e.sec==='apt'&&!e.off&&(e.photos||[]).length&&(!m||e.date.slice(0,7)<=m));
 /* projects whose status tables were never filled get the current default tables (once) */
 const untouched=L=>Array.isArray(L)&&L.every(r=>(r.status||'טרם החל')==='טרם החל'&&!r.date);
+/* one-time repair (Zichron Yaakov 16, 5.12.2026): work done that day landed in September because the app jumped to September on refresh.
+   Moves that day's September rows to November and moves that day's September versions of project/apartments/status to November (merged), September back to base. Runs once, on the device, after uploads finish. */
+const FIX1={pid:'pmx7shx24qxlk',from:'2026-09',to:'2026-11',day:Date.parse('2026-12-05T00:00:00+02:00'),flag:'fix-zy1'};
+function mergeProj(n,o){if(!o)return n;if(!n)return clone(o);const r={...clone(o),...clone(n)};for(const k in o)if((r[k]==null||r[k]===''||(Array.isArray(r[k])&&!r[k].length))&&o[k]!=null)r[k]=clone(o[k]);
+  const ids=new Set((r.docs||[]).map(d=>d.id));r.docs=[...(r.docs||[]),...clone((o.docs||[]).filter(d=>!ids.has(d.id)))];return r}
+function mergeApts(n,o){if(!o)return n;if(!n)return clone(o);const L=clone(n.list||[]);
+  for(const a of o.list||[]){const b=L.find(x=>x.num===a.num);if(!b){L.push(clone(a));continue}
+    for(const k in a)if(k!=='plans'&&(b[k]==null||b[k]===''))b[k]=a[k];
+    b.plans=b.plans||[];for(const p of a.plans||[]){const q=b.plans.find(x=>x.name===p.name);if(!q){b.plans.push(clone(p));continue}
+      const ss=new Set((q.files||[]).map(f=>f.src||f));q.files=[...(q.files||[]),...clone((p.files||[]).filter(f=>!ss.has(f.src||f)))];for(const k of['note','status'])if(!q[k]&&p[k])q[k]=p[k]}}
+  return {...clone(n),list:L}}
+async function runFix1(){const F=FIX1;if(S.pid!==F.pid||!S.meta||S.meta[F.flag]||S._fix1)return;const s0=st(F.pid);if(!s0.rd||!s0.rd.entries||!s0.rd.meta)return;
+  if(cloud.pending||!cloud.online){setTimeout(runFix1,5000);return}
+  S._fix1=1;let moved=0,ph=0;
+  try{for(const[id,e]of S.dbEnt){if(e.deleted||!(e.date||'').startsWith(F.from)||!(+e.ts>=F.day))continue;
+      await saveEntry({id,...e,date:F.to+e.date.slice(7)});moved++;ph+=(e.photos||[]).length}
+    const vers={};for(const k of['project','apts','status']){const o=S.meta[k+'@'+F.from];if(!o)continue;const n=S.meta[k+'@'+F.to];
+      const m=k==='project'?mergeProj(n,o):k==='apts'?mergeApts(n,o):(n||clone(o));
+      await saveMeta(k,m,F.to);if(S.meta[k])await saveMeta(k,clone(S.meta[k]),F.from);vers[k]=1}
+    await saveMeta(F.flag,{at:new Date().toISOString(),moved,ph,vers:Object.keys(vers)},'base');
+    if(moved||Object.keys(vers).length)toast(`תיקון זכרון יעקב: ${moved} שורות (${ph} תמונות) הועברו מספטמבר לנובמבר`);render()}
+  catch(e){S._fix1=0;console.warn('fix1',e)}}
 function migrateStatus(){const st0=S.meta&&metaAt('status');if(!st0||!S.pid||S._mig===S.pid)return;S._mig=S.pid;
   const same=(L,D)=>Array.isArray(L)&&L.length===D.length&&L.every((r,i)=>r.desc===D[i]);
   if(untouched(st0.rows)&&untouched(st0.apt||[])&&!(same(st0.rows,DEF_STATUS)&&same(st0.apt||[],DEF_APT))){saveMeta('status',{rows:TEMPLATE(),apt:APT_TEMPLATE()},verOf('status',S.month)||'base')}}
@@ -562,7 +584,7 @@ const defDate=()=>today().startsWith(S.month)?today():S.month+'-01';
 function subscribe(pid){
   if(!S.db||S.subs[pid])return;S.subs[pid]=1;const b=base(pid),s=st(pid);s.rd=s.rd||{};
   S.db.collection(b+'entries').onSnapshot(q=>{s.rd.entries=1;s.dbEnt=new Map(q.docs.map(d=>[d.id,d.data()]));if(S.pid===pid)S.dbEnt=s.dbEnt;if(!s.mset&&q.docs.length&&S.pid===pid){s.mset=1;if(!S.monthUser&&!savedMonth(pid)){S.month=defaultMonth();if($('#cal').open){S.calYear=+S.month.slice(0,4);drawCal()}render()}}if(!q.metadata.fromCache)$('#mode').textContent='נשמר בענן';render()},()=>{});
-  S.db.collection(b+'meta').onSnapshot(q=>{s.rd.meta=1;for(const d of q.docs)s.meta[d.id]=d.data();if(S.pid===pid&&!q.metadata.fromCache)migrateStatus();render()},()=>{});
+  S.db.collection(b+'meta').onSnapshot(q=>{s.rd.meta=1;for(const d of q.docs)s.meta[d.id]=d.data();if(S.pid===pid&&!q.metadata.fromCache){migrateStatus();setTimeout(runFix1,1500)}render()},()=>{});
   S.db.collection(b+'ho').onSnapshot(q=>{s.rd.ho=1;s.ho=new Map(q.docs.map(d=>[d.id,{...d.data(),id:d.id}]));render()},()=>{});
   S.db.collection(b+'hof').onSnapshot(q=>{s.rd.hof=1;s.hof=new Map(q.docs.map(d=>[d.id,d.data()]));render()},()=>{});
   S.db.collection(b+'reports').onSnapshot(q=>{s.rd.reports=1;s.reps=new Map(q.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if(view()==='archive'||view()==='all')render()},()=>{});
@@ -2295,7 +2317,7 @@ async function startApp(){
   S.ready=true;userUI();if(navigator.onLine)loadMe();let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
   const h=location.hash.slice(1);
   if(last&&h&&h!=='home'){S.pid=last;const s=st(last);S.meta=s.meta;S.dbEnt=s.dbEnt;S.month=defaultMonth();if(/^h(info|intro|notes|find|rep)$/.test(h)){try{S.hid=localStorage.getItem('tl.hid')||''}catch(_){}}}
-  if(location.hostname==='localhost'){window.__S=S;window.__T={render:()=>render(),reportInput,saveEntry,saveMeta,aptDocStarted,migrateStatus,loadThumb,buildPages,repKey,layout:(I)=>layout(I)}}
+  if(location.hostname==='localhost'){window.__S=S;window.__T={FIX1,runFix1,render:()=>render(),reportInput,saveEntry,saveMeta,aptDocStarted,migrateStatus,loadThumb,buildPages,repKey,layout:(I)=>layout(I)}}
   connect();render();
   setTimeout(()=>cloud.repair().catch(()=>{}),1500);
   if(/[?&]shared=1/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash)}
