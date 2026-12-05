@@ -442,7 +442,10 @@ async function api(path,opt={}){const t=await token();const r=await fetch(SB_URL
   if(r.status===401){AUTH.s={...AUTH.s,exp:0};}if(!r.ok)throw Object.assign(new Error('http '+r.status),{status:r.status,body:await r.text().catch(()=>'')});return r}
 const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:navigator.onLine,pending:0,busy:false,onAuth:()=>{},onState:()=>{},
   key:(c,i)=>c+'\u0001'+i,
-  async boot(){for(const[k,v]of await idb.all('docs'))this.mem.set(k,v);this.lastSync=(await idb.get('kv','lastSync'))||'';await this.count()},
+  async boot(){for(const[k,v]of await idb.all('docs'))this.mem.set(k,v);this.lastSync=(await idb.get('kv','lastSync'))||'';this.pmap=new Map(Object.entries((await idb.get('kv','pmap'))||{}));await this.count()},
+  /* a record saved after its file already went up (several files attached at once) still carries the local address: swap it here */
+  swapPend(data){if(!this.pmap||!this.pmap.size)return data;let s=JSON.stringify(data);if(!s.includes('pend/'))return data;
+    for(const[from,url]of this.pmap)if(s.includes(from))s=s.split(from).join(url);return JSON.parse(s)},
   docsOf(c){const out=[];for(const v of this.mem.values())if(v.coll===c)out.push(v);return out},
   emit(c){const L=this.subs.get(c);if(!L)return;const docs=this.docsOf(c).map(v=>({id:v.id,data:()=>v.data}));const q={docs,metadata:{fromCache:!this.fetched.has(c)}};for(const f of[...L])try{f(q)}catch(e){console.error(e)}},
   async local(c,i,data,ts){const k=this.key(c,i),v={coll:c,id:i,data,updated_at:ts||new Date().toISOString()};this.mem.set(k,v);await idb.put('docs',k,v);return v},
@@ -471,11 +474,23 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
       /* swap the local address for the cloud link everywhere it is used */
       for(const v of[...this.mem.values()]){const s=JSON.stringify(v.data);if(s.includes(from)){const nd=JSON.parse(s.split(from).join(url));await this.write(v.coll,v.id,nd,true)}}
       for(const[k,o]of await idb.all('outbox')){const s=JSON.stringify(o.data);if(s.includes(from))await idb.put('outbox',k,{...o,data:JSON.parse(s.split(from).join(url))})}
+      this.pmap=this.pmap||new Map();this.pmap.set(from,url);await idb.put('kv','pmap',Object.fromEntries(this.pmap));
       imgCacheSwap(from,url);await idb.del('blobs',id);await this.count()}},
   /* the user chose to drop files that cannot upload: forget them and strip their references so everything else syncs */
   async dropFailed(){for(const f of this.failed||[])await idb.del('blobs',f.id);this.failed=[];const n=await this.repair();await this.count();this.kick();return n},
   /* photos whose local file is gone (empty/failed) can never upload: remove them from the records so everything else syncs */
   async repair(){const have=new Set((await idb.all('blobs')).filter(([,b])=>b&&b.blob&&b.blob.size).map(([id,b])=>`pend/${id}.${b.ext}`));
+    /* recover: a reference whose file is no longer on the phone may already be in the cloud – find it before giving up */
+    if(navigator.onLine){const miss=new Map();
+      for(const v of this.mem.values()){const s=JSON.stringify(v.data);if(!s.includes('pend/'))continue;const pid=(v.coll.match(/^projects\/([^/]+)/)||[])[1]||'app';
+        for(const m of s.match(/pend\/[\w.-]+/g)||[])if(!have.has(m)&&!(this.pmap&&this.pmap.has(m)))miss.set(m,pid)}
+      const now=new Date(),mons=[0,1,2].map(d=>new Date(now.getFullYear(),now.getMonth()-d,15).toISOString().slice(0,7));
+      for(const[m,pid]of miss){const name=m.slice(5);
+        for(const folder of[pid,'app'])for(const mo of mons){const url=`${SB_URL}/storage/v1/object/public/${BUCKET}/${folder}/${mo}/${name}`;
+          try{const r=await fetch(url,{method:'HEAD'});if(r.ok){this.pmap=this.pmap||new Map();this.pmap.set(m,url);break}}catch(_){}}}
+      if(this.pmap&&this.pmap.size)await idb.put('kv','pmap',Object.fromEntries(this.pmap));
+      for(const v of[...this.mem.values()]){const nd=this.swapPend(v.data);if(nd!==v.data)await this.write(v.coll,v.id,nd,true)}
+      for(const[k,o]of await idb.all('outbox')){const nd=this.swapPend(o.data);if(nd!==o.data)await idb.put('outbox',k,{...o,data:nd})}}
     const dead=s=>typeof s==='string'&&/^pend\//.test(s)&&!have.has(s.replace(/^.*?(pend\/)/,'$1'));
     const clean=v=>Array.isArray(v)?v.filter(x=>!(dead(x)||(x&&typeof x==='object'&&(dead(x.src)||dead(x.video))))).map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([a,b])=>[a,dead(b)?'':b&&typeof b==='object'&&!Array.isArray(b)&&(dead(b.src)||dead(b.video))?null:clean(b)])):v;
     let n=0;for(const v of[...this.mem.values()]){const s=JSON.stringify(v.data);if(!s.includes('pend/'))continue;const nd=clean(v.data),ns=JSON.stringify(nd);
@@ -484,11 +499,12 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
     if(n)toast(`${n} תמונות פגומות הוסרו (הקובץ לא נשמר בטלפון) – יש להעלות אותן שוב`);await this.count();return n},
   async pushOutbox(){
     for(const[k,o]of await idb.all('outbox')){
+      if(JSON.stringify(o.data).includes('pend/')){const nd=this.swapPend(o.data);if(nd!==o.data){o.data=nd;await idb.put('outbox',k,o);await this.local(o.coll,o.id,nd);this.emit(o.coll)}}
       if(JSON.stringify(o.data).includes('pend/'))continue; /* waits for its photos */
       let r;try{r=await api('/rest/v1/docs?on_conflict=coll,id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({coll:o.coll,id:o.id,data:o.data})})}catch(e){if(!navigator.onLine||!e.status||e.status===401)throw e;console.warn('push',k,e);continue}
       const[x]=await r.json();const cur=await idb.get('outbox',k);if(cur&&cur.ts===o.ts)await idb.del('outbox',k);
       if(x){const m=this.mem.get(k);if(m)m.updated_at=x.updated_at}await this.count()}},
-  async write(c,i,data,silent){await this.local(c,i,data);await idb.put('outbox',this.key(c,i),{coll:c,id:i,data,ts:Date.now()+Math.random()});if(!silent)this.emit(c);else this.emit(c);await this.count();this.kick()},
+  async write(c,i,data,silent){data=this.swapPend(data);await this.local(c,i,data);await idb.put('outbox',this.key(c,i),{coll:c,id:i,data,ts:Date.now()+Math.random()});if(!silent)this.emit(c);else this.emit(c);await this.count();this.kick()},
   kick(){clearTimeout(this._k);this._k=setTimeout(()=>this.sync(),400)},
   async sync(){if(this.busy||!AUTH.s){return}if(!navigator.onLine){this.online=false;this.onState();return}
     this.busy=true;this.onState();
@@ -708,7 +724,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=37;
+const APPV=38;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -2293,7 +2309,7 @@ async function startApp(){
   S.ready=true;userUI();if(navigator.onLine)loadMe();let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
   const h=location.hash.slice(1);
   if(last&&h&&h!=='home'){S.pid=last;const s=st(last);S.meta=s.meta;S.dbEnt=s.dbEnt;S.month=defaultMonth();if(/^h(info|intro|notes|find|rep)$/.test(h)){try{S.hid=localStorage.getItem('tl.hid')||''}catch(_){}}}
-  if(location.hostname==='localhost'){window.__S=S;window.__T={FIX1,runFix1,render:()=>render(),reportInput,saveEntry,saveMeta,aptDocStarted,migrateStatus,loadThumb,buildPages,repKey,layout:(I)=>layout(I)}}
+  if(location.hostname==='localhost'){window.__S=S;window.__T={cloud,idb,FIX1,runFix1,render:()=>render(),reportInput,saveEntry,saveMeta,aptDocStarted,migrateStatus,loadThumb,buildPages,repKey,layout:(I)=>layout(I)}}
   connect();render();
   setTimeout(()=>cloud.repair().catch(()=>{}),1500);
   if(/[?&]shared=1/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash)}
