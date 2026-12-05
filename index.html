@@ -138,6 +138,7 @@ header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text
 #lb[open]{display:flex;flex-direction:column;align-items:center;gap:8px}
 #lb img{flex:1;min-height:0;max-width:100%;object-fit:contain}#lbX{align-self:flex-start}#lbC{margin:0;text-align:center;font-weight:600}
 .pages img{display:block;width:100%;max-width:794px;margin:0 auto 14px;background:#fff;box-shadow:0 2px 14px #0003}
+.mode.bad{cursor:pointer;color:#8a1c10;font-weight:700}
 .verbar{background:#eef6fc;color:#111;border:1px solid #b9dcf2;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:13.5px;line-height:1.5}.verbar .note{color:#445}.verlater{margin-top:6px;color:#a35a00;font-weight:600}.verlater .btn{margin-top:4px;font-size:13px}
 .stnote{display:block;margin-top:4px;color:#a35a00;font-weight:600;font-size:12.5px}
 .inbox{position:fixed;bottom:14px;inset-inline:10px;z-index:8;background:#0d4f7a;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #0004;font-weight:600;font-size:14.5px}.inbox span{flex:1}.inbox .btn{background:#fff2;color:#fff;border-color:#fff5}
@@ -397,7 +398,7 @@ dialog{border-radius:14px}
 <dialog id="tplD" aria-labelledby="tplT"><p id="tplT" style="font-weight:700;margin-top:0"></p><label class="f">שם התבנית<input id="tplN" autocomplete="off"></label>
  <p class="note" style="margin:6px 0 0">נשמר רק המבנה – בלי פרטי בניין, תאריכים, אנשים, תמונות ותוכניות.</p>
  <div class="row" style="margin-top:12px"><button class="btn p" id="tplY">שמור</button><button class="btn" id="tplX">ביטול</button></div></dialog>
-<dialog id="dlg"><p id="dlgT"></p><div class="row"><button class="btn x" id="dlgY">מחק</button><button class="btn" id="dlgN">ביטול</button></div></dialog>
+<dialog id="dlg"><p id="dlgT" style="white-space:pre-line"></p><div class="row"><button class="btn x" id="dlgY">מחק</button><button class="btn" id="dlgN">ביטול</button></div></dialog>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -454,9 +455,14 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
     if(!rows.length)return;const ob=new Set((await idb.all('outbox')).map(([k])=>k)),touched=new Set();
     for(const x of rows){if(x.updated_at>this.lastSync)this.lastSync=x.updated_at;const k=this.key(x.coll,x.id);if(ob.has(k))continue;this.mem.set(k,x);await idb.put('docs',k,x);touched.add(x.coll)}
     await idb.put('kv','lastSync',this.lastSync);for(const c of touched)this.emit(c)},
-  async uploadBlobs(){
+  async uploadBlobs(){const failed=[];
     for(const[id,b]of await idb.all('blobs')){
       if(!b||!b.blob||!b.blob.size){await idb.del('blobs',id);await this.count();continue} /* empty file – removed by repair() */
+      try{await this.upOne(id,b)}catch(e){if(!navigator.onLine)throw e;
+        const why=e&&e.status===413||/too large|exceeded/i.test((e&&e.body)||'')?'הקובץ גדול מדי לשרת':e&&e.status?`השרת דחה את הקובץ (${e.status})`:'שגיאת רשת';
+        failed.push({id,ext:b.ext,size:b.blob.size,why});console.warn('blob',id,e)}}
+    this.failed=failed;this.onState()},
+  async upOne(id,b){{
       const path=`${b.folder||'app'}/${new Date(b.ts||Date.now()).toISOString().slice(0,7)}/${id}.${b.ext}`;
       await api(`/storage/v1/object/${BUCKET}/${path}`,{method:'POST',headers:{'Content-Type':b.type,'x-upsert':'true','cache-control':'31536000'},body:b.blob});
       const url=`${SB_URL}/storage/v1/object/public/${BUCKET}/${path}`,from=`pend/${id}.${b.ext}`;
@@ -464,10 +470,12 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
       for(const v of[...this.mem.values()]){const s=JSON.stringify(v.data);if(s.includes(from)){const nd=JSON.parse(s.split(from).join(url));await this.write(v.coll,v.id,nd,true)}}
       for(const[k,o]of await idb.all('outbox')){const s=JSON.stringify(o.data);if(s.includes(from))await idb.put('outbox',k,{...o,data:JSON.parse(s.split(from).join(url))})}
       imgCacheSwap(from,url);await idb.del('blobs',id);await this.count()}},
+  /* the user chose to drop files that cannot upload: forget them and strip their references so everything else syncs */
+  async dropFailed(){for(const f of this.failed||[])await idb.del('blobs',f.id);this.failed=[];const n=await this.repair();await this.count();this.kick();return n},
   /* photos whose local file is gone (empty/failed) can never upload: remove them from the records so everything else syncs */
   async repair(){const have=new Set((await idb.all('blobs')).filter(([,b])=>b&&b.blob&&b.blob.size).map(([id,b])=>`pend/${id}.${b.ext}`));
     const dead=s=>typeof s==='string'&&/^pend\//.test(s)&&!have.has(s.replace(/^.*?(pend\/)/,'$1'));
-    const clean=v=>Array.isArray(v)?v.filter(x=>!(dead(x)||(x&&typeof x==='object'&&(dead(x.src)||dead(x.video))))).map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([a,b])=>[a,clean(b)])):v;
+    const clean=v=>Array.isArray(v)?v.filter(x=>!(dead(x)||(x&&typeof x==='object'&&(dead(x.src)||dead(x.video))))).map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([a,b])=>[a,dead(b)?'':b&&typeof b==='object'&&!Array.isArray(b)&&(dead(b.src)||dead(b.video))?null:clean(b)])):v;
     let n=0;for(const v of[...this.mem.values()]){const s=JSON.stringify(v.data);if(!s.includes('pend/'))continue;const nd=clean(v.data),ns=JSON.stringify(nd);
       if(ns!==s){n+=(s.match(/pend\//g)||[]).length-(ns.match(/pend\//g)||[]).length;await this.write(v.coll,v.id,nd,true)}}
     for(const[id,b]of await idb.all('blobs'))if(!b||!b.blob||!b.blob.size)await idb.del('blobs',id);
@@ -475,7 +483,7 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
   async pushOutbox(){
     for(const[k,o]of await idb.all('outbox')){
       if(JSON.stringify(o.data).includes('pend/'))continue; /* waits for its photos */
-      const r=await api('/rest/v1/docs?on_conflict=coll,id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({coll:o.coll,id:o.id,data:o.data})});
+      let r;try{r=await api('/rest/v1/docs?on_conflict=coll,id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({coll:o.coll,id:o.id,data:o.data})})}catch(e){if(!navigator.onLine||!e.status||e.status===401)throw e;console.warn('push',k,e);continue}
       const[x]=await r.json();const cur=await idb.get('outbox',k);if(cur&&cur.ts===o.ts)await idb.del('outbox',k);
       if(x){const m=this.mem.get(k);if(m)m.updated_at=x.updated_at}await this.count()}},
   async write(c,i,data,silent){await this.local(c,i,data);await idb.put('outbox',this.key(c,i),{coll:c,id:i,data,ts:Date.now()+Math.random()});if(!silent)this.emit(c);else this.emit(c);await this.count();this.kick()},
@@ -697,7 +705,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=32;
+const APPV=33;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -2272,7 +2280,12 @@ function connect(){
 }
 function netState(){const m=$('#mode');if(!m)return;const n=cloud.pending;if(!AUTH.s){m.textContent='לא מחובר';m.style.background='';return}
   m.textContent=cloud.busy?'מסנכרן…':!navigator.onLine?(n?`ללא קליטה · ${n} ממתינים`:'ללא קליטה · נשמר בטלפון'):n?`${n} ממתינים לעלייה`:cloud.online?'✓ מסונכרן':'אין חיבור לשרת';
-  m.style.background=!navigator.onLine||!cloud.online?'#fde7c8':n?'var(--soft)':'#dff1cf';m.title='מצב הסנכרון';}
+  m.style.background=!navigator.onLine||!cloud.online?'#fde7c8':n?'var(--soft)':'#dff1cf';m.title='מצב הסנכרון';
+  const F=cloud.failed||[];m.classList.toggle('bad',!!F.length);if(F.length&&!cloud.busy){m.textContent=`⚠ ${F.length} ${F.length===1?'קובץ לא עולה':'קבצים לא עולים'} – לחץ`;m.style.background='#fbd5d0'}}
+$('#mode').onclick=async()=>{const F=cloud.failed||[];if(!F.length)return;
+  const L=F.map(f=>`• ${f.ext==='pdf'?'קובץ PDF':f.ext==='mp4'||f.ext==='webm'?'סרטון':'תמונה'} ${(f.size/1048576).toFixed(1)}MB – ${f.why}`).join('\n');
+  if(!await ask(`${F.length===1?'קובץ אחד לא מצליח':F.length+' קבצים לא מצליחים'} לעלות לענן, ובגללם שינויים אחרים מחכים:\n${L}\n\nלהסיר אותם מהאפליקציה כדי שכל השאר יסתנכרן? אחר כך אפשר לצרף אותם שוב (קובץ גדול – לכווץ קודם).`))return;
+  await cloud.dropFailed();toast(`הוסרו ${F.length} קבצים – הסנכרון ממשיך. צרף אותם שוב במקומם`);render()};
 
 /* user menu in the top bar */
 function userUI(){const a=AUTH.s||{},e=a.email||'',n=a.name||'';$('#userBtn').hidden=!AUTH.s;$('#userIni').textContent=n;$('#userHi').textContent=n?'שלום, '+n:'שלום';$('#userMail').textContent=e}
