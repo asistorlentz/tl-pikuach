@@ -337,7 +337,7 @@ dialog{border-radius:14px}
     <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
     <button id="expAll" role="menuitem">גיבוי כל הפרויקטים (ZIP)</button>
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
-    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 23</div></div></div>
+    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 24</div></div></div>
 </header>
 <div class="wrap">
 <nav id="nav">
@@ -1759,7 +1759,7 @@ function vAll(){
     ctxPid(pid);await archClick(ev)};
 }
 /* ---------- report design (company-wide): page header, footer, headings ---------- */
-const TITLES=[['cover','דוח פיקוח באתר','hl','l','c'],['sched','לוחות זמנים','hl','l','c'],['docs','מסמכים מצורפים','plain','m','r'],['insp','פרטי מפקחים','plain','m','r'],['status','טבלת סטטוס בנייה – הבניין','plain','m','c'],['statusApt','טבלת סטטוס בנייה – עבודות בדירות','plain','m','c'],['aptnotes','הערות מפקח – לטיפול','plain','m','c'],['msgs','הודעות','plain','m','c'],['summary','סיכום התקדמות חודשי','plain','m','c'],['ext','תיעוד התקדמות חיצוני','plain','m','r'],['common','תיעוד עבודות בשטחים המשותפים','plain','m','r'],['apts','תיעוד התקדמות דירות בעלים','plain','m','c'],['plans','טבלת תוכניות מצורפות','plain','m','r'],['aptwork','תיעוד התקדמות בעבודות בדירה','plain','m','r'],
+const TITLES=[['cover','דוח פיקוח באתר','hl','l','c'],['sched','לוחות זמנים','hl','l','c'],['docs','מסמכים מצורפים','plain','m','r'],['insp','פרטי מפקחים','plain','m','r'],['status','טבלת סטטוס בנייה – הבניין','plain','m','c'],['statusApt','טבלת סטטוס בנייה – עבודות בדירות','plain','m','c'],['aptnotes','הערות מפקח – לטיפול','plain','m','c'],['msgs','הודעות','plain','m','c'],['summary','סיכום התקדמות חודשי','plain','m','c'],['ext','תיעוד התקדמות חיצוני','plain','m','r'],['common','תיעוד עבודות בשטחים המשותפים','plain','m','r'],['apts','תיעוד התקדמות דירות בעלים','plain','m','c'],['aptHead','כותרת כל דירה (דירה מס׳ · קומה · שטח · בעלים)','hl','l','c',0,1],['plans','טבלת תוכניות מצורפות','plain','m','r'],['aptwork','תיעוד התקדמות בעבודות בדירה','plain','m','r'],
  ['hoTitle','כותרת הדוח','hl','l','c','h',1],['hoBldg','פרטי בניין','plain','m','r','h'],['hoApt','פרטי הדירה','plain','m','r','h'],['hoPart','משתתפים','plain','m','r','h'],['hoInsp','פרטי מפקחים','plain','m','r','h'],
  ['hoIntro','כותרת פסקת הטקסט','hl','m','c','h',1],['hoNotes','כותרת טבלת ההערות הכלליות','plain','m','r','h',1],['hoSum','רשימת ממצאים','plain','m','c','h'],['hoLoc','כותרת כל מיקום (1. גג עליון)','ul','m','r','h',1],['hoMaint','כותרת פרק הערות חברת האחזקה','hl','m','c','h',1]];
 const perFor=n=>n<=1?1:(n===2||n===4)?2:3;
@@ -1789,7 +1789,7 @@ function vDesign(){
    <div class="row" style="margin-top:8px"><label class="sw"><input type="checkbox" data-d="fpage"${D.fpage?' checked':''}>מספרי עמודים</label><label class="sw"><input type="checkbox" data-d="fdate"${D.fdate?' checked':''}>תאריך הוצאה</label>
    <label class="sw">צבע הטקסט<input type="color" data-d="fcolor" value="${esc(D.fcolor)}" style="width:52px;height:36px;padding:2px"></label></div></div>
   <h2>כותרות הדוח החודשי</h2><div class="card"><div class="row"><label class="sw">צבע רקע להדגשה<input type="color" data-d="hl" value="${esc(D.hl)}" style="width:52px;height:36px;padding:2px"></label><label class="sw">צבע הכותרות<input type="color" data-d="tcolor" value="${esc(D.tcolor)}" style="width:52px;height:36px;padding:2px"></label></div>
-   ${TITLES.filter(x=>!x[5]).map(([k,def])=>{const t=T(k);return `<div class="trow" data-t="${k}"><input data-tt="text" aria-label="${esc(def)}" placeholder="${esc(def)}" value="${esc(t.text)}">
+   ${TITLES.filter(x=>!x[5]).map(([k,def,,,,,fx])=>{const t=T(k);return `<div class="trow" data-t="${k}">${fx?`<div style="align-self:center"><b>${esc(def)}</b><div class="note">הטקסט נקבע לפי פרטי הדירה</div></div>`:`<input data-tt="text" aria-label="${esc(def)}" placeholder="${esc(def)}" value="${esc(t.text)}">`}
     ${sel('tt="style"',[['hl','רקע צבעוני'],['ul','קו תחתון'],['plain','רגיל']],t.style,'סגנון')}${sel('tt="size"',[['l','גדול'],['m','בינוני'],['s','קטן']],t.size,'גודל')}${sel('tt="align"',[['c','במרכז'],['r','לימין']],t.align,'יישור')}</div>`}).join('')}
    <p class="note" style="margin:6px 0 0">טקסט ריק = הכותרת לא תודפס.</p></div>
   <h2>כותרות דוחות טרום מסירה / מסירה</h2><div class="card"><p class="note" style="margin-top:0">אותם צבעים כמו בדוח החודשי. כותרות שהטקסט שלהן נקבע בכל דוח בנפרד – כאן קובעים רק את העיצוב.</p>
@@ -1811,7 +1811,7 @@ function vDesign(){
   async function drawPrev(){const cv=$('#dprev');if(!cv)return;const k=1.2;cv.width=PW*k;cv.height=PH*k;const c=cv.getContext('2d');c.setTransform(k,0,0,k,0,0);
     const d=des(),hd=await loadImg(d.header);await fontsReady();c.fillStyle='#fff';c.fillRect(0,0,PW,PH);
     const r=hdRect(hd,d);if(r)c.drawImage(hd,...r);let y=TOP;
-    for(const[kk,,,,,g]of TITLES){if(g)continue;const t=T(kk);if(!t.text)continue;if(y+headH(t)+40>BOT)break;headDraw(c,t,y,d);y+=headH(t);
+    for(const[kk,,,,,g]of TITLES){if(g)continue;const t=kk==='aptHead'?{...T(kk),text:"דירה מס' 21 · קומה 5 · כהן"}:T(kk);if(!t.text)continue;if(y+headH(t)+40>BOT)break;headDraw(c,t,y,d);y+=headH(t);
       if(t.style!=='hl'){c.fillStyle='#f0f0f0';c.fillRect(XL,y,XR-XL,24);c.strokeStyle='#222';c.lineWidth=.9;c.strokeRect(XL,y,XR-XL,24);y+=34}else y+=8}
     footerText(c,1,12,'1.11.2025',1102)}
 }
@@ -2015,7 +2015,7 @@ function layout(I){
     newPage();
     if(!k){head(T('apts'));
       if(I.map){const w=430,h=w*I.map.naturalHeight/I.map.naturalWidth;pic(I.map,PW/2-w/2,y,w,h);y+=h+10}}
-    y+=6;text([`דירה מס' ${a.num}`+(a.floor?` קומה ${a.floor}`:''),a.area?`${a.area} מ"ר`:'',a.owners].filter(Boolean).join(' - '),XR,y+16,15,700);y+=24;
+    y+=4;head({...T('aptHead'),text:[`דירה מס' ${a.num}`+(a.floor?` · קומה ${a.floor}`:''),a.area?`${a.area} מ"ר`:'',a.owners].filter(Boolean).join(' · ')});y+=4;
     table([{t:'תוכנית',w:0},{t:'קבצים',w:170},{t:'סטטוס',w:120}],
       a.plans.map(p=>{const f=FILL[p.status]||[];
         const fl=[...(p.img?[{src:safeSrc(p.img),name:'תמונה',type:'image'}]:[]),...(p.files||[]).map(fileObj)];
