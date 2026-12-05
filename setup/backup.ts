@@ -146,6 +146,22 @@ Deno.serve(async (req) => {
       const r = await backup(String(b.pid), String(b.rid));
       return json(r, (r as { status?: number }).status || 200);
     }
+    if (b.action === "backupAll") {
+      // every archived report of every project that is not in Dropbox yet, oldest first (so version numbers follow the order they were produced)
+      const r = await db(`docs?coll=like.projects/*/reports&select=coll,id,data&order=updated_at.asc&limit=500`);
+      const rows = ((await r.json()) as { coll: string; id: string; data: Record<string, unknown> }[])
+        .filter((x) => !x.data?.deleted && !(x.data?.dbx as { path?: string })?.path && /^https:\/\//.test(String(x.data?.src || "")))
+        .sort((a, b) => Number(a.data.ts || 0) - Number(b.data.ts || 0));
+      const done: unknown[] = [], failed: unknown[] = [];
+      const t0 = Date.now();
+      for (const x of rows) {
+        if (Date.now() - t0 > 110e3) break; // stay inside the function time limit; the rest goes on the next call
+        const pid = x.coll.split("/")[1];
+        const res = await backup(pid, x.id) as Record<string, unknown>;
+        (res.ok ? done : failed).push({ pid, rid: x.id, ...res });
+      }
+      return json({ total: rows.length, done, failed });
+    }
     return json({ error: "unknown action" }, 400);
   } catch (e) {
     const err = e as Error & { code?: string };

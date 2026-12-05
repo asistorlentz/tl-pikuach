@@ -708,7 +708,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=36;
+const APPV=37;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -1691,13 +1691,12 @@ async function dbxCall(body){try{const r=await api('/functions/v1/backup',{metho
 async function dbxStatus(){const r=await dbxCall({action:'status'});DBX.on=r.status===200?!!r.connected:DBX.on;DBX.root=r.root||'';return DBX.on}
 async function dbxKick(){if(DBX.busy||!AUTH.s||!navigator.onLine)return;DBX.busy=true;
   try{if(DBX.on===null)await dbxStatus();if(!DBX.on)return;
-    const todo=[];for(const[pid,s0]of Object.entries(S.store||{}))for(const r of(s0.reps||new Map()).values())if(!r.deleted&&!r.dbx&&/^https:\/\//.test(r.src||''))todo.push([pid,r]);
-    todo.sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
-    for(const[pid,r]of todo){const x=await dbxCall({action:'backup',pid,rid:r.id});
-      if(x.status===200&&x.path){r.dbx={path:x.path,v:x.v,at:x.at};delete r.dbxErr}
-      else if(x.status===412){DBX.on=false;break}
-      else r.dbxErr=x.error||('שגיאה '+x.status)}
-    if(todo.length&&/^(archive|all)$/.test(view()))reArch()}
+    /* the server backs up every project's reports that are not in Dropbox yet */
+    const x=await dbxCall({action:'backupAll'});
+    if(x.status===412){DBX.on=false;return}
+    for(const d of x.done||[]){const r=st(d.pid).reps.get(d.rid);if(r){r.dbx={path:d.path,v:d.v,at:d.at};delete r.dbxErr}}
+    for(const d of x.failed||[]){const r=st(d.pid).reps.get(d.rid);if(r)r.dbxErr=d.error||'שגיאה'}
+    if(((x.done||[]).length||(x.failed||[]).length)&&/^(archive|all)$/.test(view()))reArch()}
   finally{DBX.busy=false}}
 setInterval(dbxKick,120000);setTimeout(dbxKick,8000);
 /* back from Dropbox's approval page: finish the connection with this session, then tidy the address */
