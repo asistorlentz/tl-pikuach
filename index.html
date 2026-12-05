@@ -526,7 +526,8 @@ async function verCopy(k){const L=laterVers(k);flush();if(!await ask(`להעתי
 const proj=()=>metaAt('project')||(isSeed()?S.seed.project:{...blankProject(),...(S.plist.get(S.pid)||{})});
 const status=()=>(metaAt('status')||{rows:isSeed()?S.seed.status:TEMPLATE()}).rows;
 /* the apartments status table goes into the report only once apartment photos exist (דירות – תיעוד), up to the report month */
-const aptDocStarted=m=>entries().some(e=>e.sec==='apt'&&!e.off&&(e.photos||[]).length&&(!m||e.date.slice(0,7)<=m));
+/* the apartments' status table joins the report once any apartment work exists up to that month (photos or text in the apartment sections) */
+const aptDocStarted=m=>entries().some(e=>(e.sec==='apt'||e.sec==='aptnote')&&!e.off&&((e.photos||[]).length||(e.work||'').trim()||(e.loc||'').trim())&&(!m||e.date.slice(0,7)<=m));
 /* projects whose status tables were never filled get the current default tables (once) */
 const untouched=L=>Array.isArray(L)&&L.every(r=>(r.status||'טרם החל')==='טרם החל'&&!r.date);
 /* one-time repair (Zichron Yaakov 16, 5.12.2026): work done that day landed in September because the app jumped to September on refresh.
@@ -705,7 +706,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=33;
+const APPV=34;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
