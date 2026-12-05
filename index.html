@@ -338,7 +338,7 @@ dialog{border-radius:14px}
     <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
     <button id="expAll" role="menuitem">גיבוי כל הפרויקטים (ZIP)</button>
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
-    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 31</div></div></div>
+    <button id="logout" role="menuitem">יציאה</button><div class="note" id="verTxt" style="text-align:center;padding:4px 0 2px;font-size:12px"></div></div></div>
 </header>
 <div class="wrap">
 <nav id="nav">
@@ -642,16 +642,21 @@ async function shrink(file,max,q){
   throw new Error('התמונה לא נטענה – נסה שוב או בחר אותה מתיקייה אחרת')}
 const blobUrl=r=>r.url;
 async function storeFile(f,max){
+  /* files from Drive/Dropbox/WhatsApp often arrive without a type: recognise PDF and images by name or by content */
+  if(!f.type||f.type==='application/octet-stream'){let t='';
+    try{const h=new Uint8Array(await f.slice(0,5).arrayBuffer());if(String.fromCharCode(...h)==='%PDF-')t='application/pdf'}catch(_){}
+    if(!t&&/\.pdf$/i.test(f.name||''))t='application/pdf';if(!t)t=await sniffType(f)||'';
+    if(t)f=new File([f],f.name||(t==='application/pdf'?'file.pdf':'image'),{type:t})}
   if(/^image\//.test(f.type)){
     if(S.assets){const{blob}=await shrink(f,max||1600,.9);const src=blobUrl(await S.assets.upload(blob));linkLater(src,f.name,'image/jpeg');return{src,name:f.name||'תמונה',type:'image'}}
     const{blob:sb}=await shrink(f,900,.7);const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(sb)});return{src:url,name:f.name||'תמונה',type:'image'};
   }
   if(f.type==='application/pdf'){
     if(!S.assets)throw new Error('אין הרשאה להעלות קבצים בתצוגה הזו');
-    if(f.size>20*1048576)throw new Error('הקובץ גדול מ-20MB');
+    if(f.size>50*1048576)throw new Error(`הקובץ גדול מדי (${Math.round(f.size/1048576)}MB) – אפשר עד 50MB. אפשר לכווץ אותו (למשל ב-ilovepdf) ולצרף שוב`);
     const src=blobUrl(await S.assets.upload(f));linkLater(src,f.name,'application/pdf');return{src,name:f.name,type:'pdf'};
   }
-  throw new Error('אפשר לצרף תמונה או PDF בלבד');
+  throw new Error(`אפשר לצרף תמונה או PDF בלבד (הקובץ "${f.name||''}" מסוג ${f.type||'לא ידוע'})`);
 }
 /* ---------- public links (TL Media connector → Supabase storage), like Reporto ---------- */
 const MEDIA='TL Media';
@@ -692,6 +697,8 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
+const APPV=32;
+try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
   $('#main').innerHTML=`<div class="homeh"><h1>הפרויקטים שלי</h1><a class="btn" href="#all" style="text-decoration:none;margin-inline-start:auto">ארכיון כל הפרויקטים</a><button class="btn p" id="newP">+ פרויקט חדש</button></div>
@@ -710,7 +717,7 @@ function vHome(){
     <div class="pi">${safeSrc(p.render)?`<img src="${esc(safeSrc(p.render))}" alt="">`:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 21V4h14v17M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/></svg>'}</div>
     <div class="pb"><b>${esc(p.address||'פרויקט ללא כתובת')}</b><span>${p.developer?'יזם: '+esc(p.developer):''}${p.developer&&p.contractor?' · ':''}${p.contractor?'קבלן: '+esc(p.contractor):''}</span>${p.start?`<span>תחילת עבודות: ${esc(dLong(p.start))}</span>`:''}</div></button><button class="pmenu" data-pm="${esc(p.id)}" aria-label="אפשרויות לפרויקט ${esc(p.address||'')}">⋮</button></div>`).join('')}
 </div>${L.length?'':'<div class="empty">עדיין אין פרויקטים. לחץ "+ פרויקט חדש" כדי להתחיל.</div>'}
-`;
+<p class="note" style="text-align:center;margin-top:28px">גרסת האפליקציה: ${APPV}</p>`;
   const M=$('#main');
   M.onclick=async ev=>{
     const pm=ev.target.closest('[data-pm]');if(pm){openPM(pm.dataset.pm);return}
@@ -1145,7 +1152,7 @@ const docsUI=L=>{const n=L.filter(d=>d.file).length;
    <div class="dtop"><input data-dn="name" list="docNames" placeholder="שם המסמך (למשל היתר בנייה)" aria-label="שם המסמך" value="${esc(d.name)}">
     ${eyeBtn(d.off,'dact')}<button class="btn" data-dact="dup" title="שכפל" aria-label="שכפל">⧉</button><button class="btn x" data-dact="del" aria-label="מחק מסמך">מחק</button></div>
    ${f?`<div class="dfile has">${f.type==='image'&&ok?`<img src="${esc(safeSrc(f.src))}" alt="">`:''}${ok?`<a href="${esc(f.src)}" target="_blank" rel="noopener">${f.type==='pdf'?'PDF · ':''}${esc(f.name||'קובץ')}</a>`:`<span>${esc(f.name||'קובץ')}</span>`}<button class="btn x" data-dact="rmfile">הסר קובץ</button></div>`
-     :`<div class="dfile" tabindex="0" role="button" data-z="doc:${esc(d.id)}" aria-label="צירוף קובץ">📎 צירוף קובץ – תמונה או PDF<input type="file" hidden accept="image/*,application/pdf"></div>`}
+     :`<div class="dfile" tabindex="0" role="button" data-z="doc:${esc(d.id)}" aria-label="צירוף קובץ">📎 צירוף קובץ – תמונה או PDF<input type="file" hidden></div>`}
    <textarea data-dn="note" placeholder="הערה" aria-label="הערה">${esc(d.note||'')}</textarea></div>`}).join('')};
 function vProject(){
   const P=JSON.parse(JSON.stringify(proj()));
@@ -2194,10 +2201,11 @@ function vReport(){
   }).catch(()=>{const e=$('#pdfN');if(e)e.textContent='הכנת העמודים נכשלה'}).finally(()=>{try{sessionStorage.removeItem('tl.repBusy')}catch(_){}S.repForce=0});
   $('#main').onclick=ev=>{const im=ev.target.closest('img[data-pg]');if(!im||!S.rep)return;const P=S.rep.R.pages[+im.dataset.pg];
     const r=im.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*PW,y=(ev.clientY-r.top)/r.height*PH;
-    const q=P.ph.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);if(q)lightbox(q.img._orig||q.img.src,q.cap)};
+    const q=P.ph.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);if(q)return lightbox(q.img._orig||q.img.src,q.cap);
+    const l=(P.lk||[]).find(l=>x>=l.x-6&&x<=l.x+l.w+6&&y>=l.y-4&&y<=l.y+l.h+4);if(l){const u=/^https:/.test(l.src)?l.src:ph(l.src);window.open(u,'_blank','noopener')}};
   $('#main').onmousemove=ev=>{const im=ev.target.closest('img[data-pg]');if(!im||!S.rep)return;const P=S.rep.R.pages[+im.dataset.pg];
     const r=im.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*PW,y=(ev.clientY-r.top)/r.height*PH;
-    im.style.cursor=P.ph.some(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h)?'zoom-in':''};
+    im.style.cursor=P.ph.some(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h)?'zoom-in':(P.lk||[]).some(l=>x>=l.x-6&&x<=l.x+l.w+6&&y>=l.y-4&&y<=l.y+l.h+4)?'pointer':''};
 }
 function lightbox(src,cap){const d=$('#lb');$('#lbI').src=src;$('#lbC').textContent=cap||'';d.showModal()}
 async function makePdf(){
