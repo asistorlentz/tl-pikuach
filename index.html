@@ -338,7 +338,7 @@ dialog{border-radius:14px}
     <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
     <button id="expAll" role="menuitem">גיבוי כל הפרויקטים (ZIP)</button>
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
-    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 28</div></div></div>
+    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 29</div></div></div>
 </header>
 <div class="wrap">
 <nav id="nav">
@@ -2270,6 +2270,9 @@ async function makePdf(){
     if(cloud.pending){n.textContent='מעלה תמונות לענן…';await cloud.sync()}
     S.vmap=new Map();{const walk=o=>{if(Array.isArray(o))o.forEach(walk);else if(o&&typeof o==='object'){if(o.video&&o.src)S.vmap.set(o.src,o.video);Object.values(o).forEach(walk)}};walk([entries(),HO(),hof()])}
     const miss=[...need].filter(([src])=>!linkOf(src));
+    /* safety net: every photo in the report must carry a link to its full-size original */
+    const noSrc=R.photos.filter(p=>!p.img._src||/^blob:/.test(p.img._src)).length;
+    if(noSrc){const m=`שים לב: ל-${noSrc} תמונות בדוח אין קישור לגודל מלא. אל תשלח את הדוח – פנה לתמיכה.`;toast(m);const d=$('#mediaN');if(d)d.textContent=m}
     if(miss.length){const m=`${miss.length} תמונות/קבצים עדיין לא עלו לענן (אין קליטה) – בדוח הם יופיעו בלי קישור לגודל מלא. כדאי להפיק שוב כשיש קליטה.`;toast(m);const d=$('#mediaN');if(d)d.textContent=m}
     n.textContent='אורז PDF…';
     const blob=await pdfBlob(R,(i,t)=>{n.textContent=`אורז תמונות ${i}/${t}…`},440,false,linkOf);
