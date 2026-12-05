@@ -116,6 +116,7 @@ header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text
 .pwrap{position:relative;display:flex}.pwrap>.pcard{flex:1}
 .pmenu{position:absolute;bottom:10px;left:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}.pmenu:hover{border-color:var(--blue)}
 .etop.nd{grid-template-columns:minmax(0,1fr) auto auto}
+.gloc{display:flex;align-items:center;gap:2px;min-width:0}.gloc input{flex:1;min-width:0}.erow.drag{position:relative;z-index:5;box-shadow:0 8px 24px #0003}
 .erow textarea{min-height:56px}
 .phs{display:flex;flex-wrap:wrap;gap:8px}
 .pht{position:relative;width:96px;height:124px;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--soft)}
@@ -132,7 +133,7 @@ header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text
 .tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.tools input{width:220px}
 .astage{flex:1;display:grid;place-items:center;padding:10px;min-height:0}
 #annC{max-width:100%;max-height:100%;touch-action:none;cursor:crosshair;background:#000}
-@media(max-width:600px){.etop{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.etop.nd>[data-f=loc]{grid-column:1/-1}.etop .sw{justify-self:start}.etop .btn{justify-self:end}.tools input{width:100%}.pht{width:calc(33.3% - 6px);height:118px}}
+@media(max-width:600px){.etop{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.etop.nd>[data-f=loc],.etop.nd>.gloc{grid-column:1/-1}.etop .sw{justify-self:start}.etop .btn{justify-self:end}.tools input{width:100%}.pht{width:calc(33.3% - 6px);height:118px}}
 #lb{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:12px;border-radius:0;background:#0b0f14;color:#fff}
 #lb[open]{display:flex;flex-direction:column;align-items:center;gap:8px}
 #lb img{flex:1;min-height:0;max-width:100%;object-fit:contain}#lbX{align-self:flex-start}#lbC{margin:0;text-align:center;font-weight:600}
@@ -519,7 +520,8 @@ const msgs=()=>(S.meta.msgs||{map:{}}).map||{};
 function entries(){
   const m=new Map();
   for(const[id,e]of S.dbEnt)m.set(id,{...e,id});
-  return [...m.values()].filter(e=>!e.deleted).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+  const ok=e=>e.ord!=null?e.ord:(e.ts||0);
+  return [...m.values()].filter(e=>!e.deleted).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:ok(a)-ok(b));
 }
 function projects(){
   const L=[];
@@ -731,7 +733,7 @@ function erow(e,apt){
   return `<div class="card erow${e.off?' off':''}" data-id="${esc(e.id)}">
    <div class="etop${apt?' nd':''}">
     ${apt?'':`<input type="date" data-f="date" aria-label="תאריך" value="${esc(e.date)}">`}
-    <input data-f="loc" list="${apt?'atopics':'locs'}" aria-label="${apt?'נושא':'מיקום'}" placeholder="${apt?'נושא (חשמל, אינסטלציה, מחיצות…)':'מיקום'}" value="${esc(e.loc)}">
+    ${apt?`<div class="gloc">${grip}`:''}<input data-f="loc" list="${apt?'atopics':'locs'}" aria-label="${apt?'נושא':'מיקום'}" placeholder="${apt?'נושא (חשמל, אינסטלציה, מחיצות…)':'מיקום'}" value="${esc(e.loc)}">${apt?'</div>':''}
     <label class="sw"><input type="checkbox" data-f="on"${e.off?'':' checked'}>בדוח</label>
     <button class="btn x" data-act="del" aria-label="מחק שורה">מחק</button>
    </div>
@@ -774,6 +776,12 @@ function docView(mode){
     if(t.id==='aptQ'){const q=t.value.trim().toLowerCase();M.querySelectorAll('.atab').forEach(b=>b.hidden=!!q&&!b.dataset.q.includes(q));return}
     if(!f||f==='on'||f==='date')return;const e=get(t);if(e)touch({...e,[f]:t.value})};
   if(!M._nd){M._nd=1;M.addEventListener('change',async ev=>{const nd=ev.target.dataset&&ev.target.dataset.nodate;if(!nd)return;flush();const P=proj(),o={...(P.noDate||{})};if(ev.target.checked)delete o[nd];else o[nd]=1;await saveMeta('project',{...P,noDate:o});toast(ev.target.checked?'עמודת התאריך תופיע בדוח':'עמודת התאריך הוסתרה בדוח');docView('site')})}
+  if(isA)sortable(M,'.erow',async(item,from,to)=>{flush();
+    const ids=[...item.parentElement.children].filter(x=>x.matches('.erow')).map(x=>x.dataset.id);move(ids,from,to);
+    const all=entries(),L=ids.map(id=>all.find(x=>x.id===id)).filter(Boolean);
+    const b=Math.min(...L.map(e=>e.ord!=null?e.ord:(e.ts||0)));
+    for(let k=0;k<L.length;k++){const e=L[k];if(e.ord!==b+k)await saveEntry({...e,ord:b+k})}
+    again()});
   M.onclick=async ev=>{
     const t=ev.target;
     if(await aiClick(ev,get,saveEntry,again))return;
@@ -2264,7 +2272,7 @@ async function startApp(){
   S.ready=true;userUI();if(navigator.onLine)loadMe();let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
   const h=location.hash.slice(1);
   if(last&&h&&h!=='home'){S.pid=last;const s=st(last);S.meta=s.meta;S.dbEnt=s.dbEnt;S.month=defaultMonth();if(/^h(info|intro|notes|find|rep)$/.test(h)){try{S.hid=localStorage.getItem('tl.hid')||''}catch(_){}}}
-  if(location.hostname==='localhost'){window.__S=S;window.__T={reportInput,saveEntry,aptDocStarted,migrateStatus,loadThumb,buildPages,repKey,layout:(I)=>layout(I)}}
+  if(location.hostname==='localhost'){window.__S=S;window.__T={reportInput,saveEntry,saveMeta,aptDocStarted,migrateStatus,loadThumb,buildPages,repKey,layout:(I)=>layout(I)}}
   connect();render();
   setTimeout(()=>cloud.repair().catch(()=>{}),1500);
   if(/[?&]shared=1/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash)}
