@@ -337,7 +337,7 @@ dialog{border-radius:14px}
     <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
     <button id="expAll" role="menuitem">גיבוי כל הפרויקטים (ZIP)</button>
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
-    <button id="logout" role="menuitem">יציאה</button></div></div>
+    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 23</div></div></div>
 </header>
 <div class="wrap">
 <nav id="nav">
@@ -2021,6 +2021,8 @@ function layout(I){
         const fl=[...(p.img?[{src:safeSrc(p.img),name:'תמונה',type:'image'}]:[]),...(p.files||[]).map(fileObj)];
         const lk=fl.map(x=>x.src?{t:'צפיה בקובץ',src:x.src,name:x.name,type:x.type==='image'?'image/jpeg':'application/pdf'}:'צפיה בקובץ');
         return[{t:p.name},{lk},{t:p.status,fill:f[0],color:f[1]}]}),{title:T('plans')});
+    /* the apartment's work documentation always starts on its own page, right after the plans table */
+    if(y>TOP+1)newPage();
     workTable(T('aptwork'),a.ents,124,166,0,`דירה ${a.num}`,1);
     if(a.notes&&a.notes.length)table([{t:'נושא',w:96},{t:'הערה – נדרש תיקון',w:150},{t:'תמונות',w:0}],a.notes.map(e=>[{t:e.loc,b:1},{t:(e.work||'')+(e.ai&&!e.ai.off&&(e.ai.text||'').trim()?`\n\nהמלצת סוכן: ${e.ai.text.trim()}`+(e.ai.q?`\n\nציטוט מהתקן: ${aiCite(e.ai.q)}`:''):'')},{imgs:e.imgs.map(im=>({im,cap:[`דירה ${a.num}`,'הערת מפקח',e.loc,e.work].filter(Boolean).join(' · ')})),auto:1}]),{title:T('aptnotes'),hc:'#c8102e',hink:'#fff'});
   });
