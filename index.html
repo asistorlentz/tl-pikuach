@@ -338,7 +338,7 @@ dialog{border-radius:14px}
     <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
     <button id="expAll" role="menuitem">גיבוי כל הפרויקטים (ZIP)</button>
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
-    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 26</div></div></div>
+    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 27</div></div></div>
 </header>
 <div class="wrap">
 <nav id="nav">
@@ -555,11 +555,13 @@ const timers={};
 const later=(k,fn)=>{if(timers[k])clearTimeout(timers[k].t);timers[k]={t:setTimeout(()=>{delete timers[k];fn()},700),fn}};
 const flush=()=>{for(const k of Object.keys(timers)){clearTimeout(timers[k].t);const f=timers[k].fn;delete timers[k];f()}};
 function saveEntry(e){const{id,...rest}=e;S.dbEnt.set(id,rest);return put(base(S.pid)+'entries/'+id,rest)}
-const defaultMonth=()=>{const e=entries();return e.length?e[e.length-1].date.slice(0,7):today().slice(0,7)};
+const savedMonth=pid=>{try{const m=localStorage.getItem('tl.month.'+(pid||S.pid));return /^\d{4}-\d{2}$/.test(m||'')?m:''}catch(_){return''}};
+const keepMonth=()=>{try{if(S.pid&&S.month)localStorage.setItem('tl.month.'+S.pid,S.month)}catch(_){}};
+const defaultMonth=()=>{const sm=savedMonth();if(sm)return sm;const e=entries();return e.length?e[e.length-1].date.slice(0,7):today().slice(0,7)};
 const defDate=()=>today().startsWith(S.month)?today():S.month+'-01';
 function subscribe(pid){
   if(!S.db||S.subs[pid])return;S.subs[pid]=1;const b=base(pid),s=st(pid);s.rd=s.rd||{};
-  S.db.collection(b+'entries').onSnapshot(q=>{s.rd.entries=1;s.dbEnt=new Map(q.docs.map(d=>[d.id,d.data()]));if(S.pid===pid)S.dbEnt=s.dbEnt;if(!s.mset&&q.docs.length&&S.pid===pid){s.mset=1;if(!S.monthUser){S.month=defaultMonth();if($('#cal').open){S.calYear=+S.month.slice(0,4);drawCal()}render()}}if(!q.metadata.fromCache)$('#mode').textContent='נשמר בענן';render()},()=>{});
+  S.db.collection(b+'entries').onSnapshot(q=>{s.rd.entries=1;s.dbEnt=new Map(q.docs.map(d=>[d.id,d.data()]));if(S.pid===pid)S.dbEnt=s.dbEnt;if(!s.mset&&q.docs.length&&S.pid===pid){s.mset=1;if(!S.monthUser&&!savedMonth(pid)){S.month=defaultMonth();if($('#cal').open){S.calYear=+S.month.slice(0,4);drawCal()}render()}}if(!q.metadata.fromCache)$('#mode').textContent='נשמר בענן';render()},()=>{});
   S.db.collection(b+'meta').onSnapshot(q=>{s.rd.meta=1;for(const d of q.docs)s.meta[d.id]=d.data();if(S.pid===pid&&!q.metadata.fromCache)migrateStatus();render()},()=>{});
   S.db.collection(b+'ho').onSnapshot(q=>{s.rd.ho=1;s.ho=new Map(q.docs.map(d=>[d.id,{...d.data(),id:d.id}]));render()},()=>{});
   S.db.collection(b+'hof').onSnapshot(q=>{s.rd.hof=1;s.hof=new Map(q.docs.map(d=>[d.id,d.data()]));render()},()=>{});
@@ -583,7 +585,7 @@ function drawCal(){
     return `<button class="mt${c||sm[ym]?' has':''}${ym===now?' now':''}${out?' out':''}" data-ym="${ym}" aria-pressed="${ym===S.month}"><b>${n}</b><small>${c?c+' רשומות':sm[ym]?'יש סיכום':ym===now?'החודש':'—'}</small></button>`}).join('');
 }
 document.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.target.closest('[data-vcopy]');if(!b)return;ev.stopPropagation();ev.preventDefault();if(await verCopy(b.dataset.vcopy))render()},true);
-$('#calG').onclick=ev=>{const b=ev.target.closest('[data-ym]');if(!b)return;flush();S.month=b.dataset.ym;S.monthUser=1;S.draft.date='';$('#cal').close();render()};
+$('#calG').onclick=ev=>{const b=ev.target.closest('[data-ym]');if(!b)return;flush();S.month=b.dataset.ym;S.monthUser=1;keepMonth();S.draft.date='';$('#cal').close();render()};
 $('#calPrev').onclick=()=>{S.calYear--;drawCal()};
 $('#calNext').onclick=()=>{S.calYear++;drawCal()};
 $('#calX').onclick=()=>$('#cal').close();
@@ -678,7 +680,7 @@ function drawHeader(home){
   if(!home)$('#typeTxt').textContent=ho?hoLabel(HO()):'דוח חודשי';
   $('#hAddr').textContent=home?'ט.ל הנדסה · דוחות פיקוח':(proj().address||'פרויקט חדש');
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
-  if(!home){if(!S.month)S.month=defaultMonth();$('#monthTxt').textContent=mName(S.month)}
+  if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
 function vHome(){
   const L=projects();
