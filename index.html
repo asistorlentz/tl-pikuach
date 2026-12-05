@@ -418,7 +418,7 @@ const DEF_STATUS=["הריסת המבנה הישן", "דיפון -כלונסאו�
 const S={pid:'',hid:'',store:{},plist:new Map(),subs:{},calYear:0,openApt:0,seed:null,meta:{},dbEnt:new Map(),month:'',db:null,assets:null,dl:null,user:null,edit:null,draft:{sec:'ext',apt:'',photos:[]},pending:false};
 
 const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
-const ask=t=>new Promise(r=>{const d=$('#dlg');$('#dlgT').textContent=t;d.showModal();$('#dlgY').onclick=()=>{d.close();r(true)};$('#dlgN').onclick=()=>{d.close();r(false)}});
+const ask=(t,yes)=>new Promise(r=>{const d=$('#dlg');$('#dlgT').textContent=t;$('#dlgY').textContent=yes||'מחק';$('#dlgY').classList.toggle('x',!yes);d.showModal();$('#dlgY').onclick=()=>{d.close();r(true)};$('#dlgN').onclick=()=>{d.close();r(false)}});
 /* ===================== CLOUD: Supabase + offline-first sync (no external libraries) =====================
    docs table (coll,id,data,updated_at) mirrors the old document db; IndexedDB keeps a full local copy,
    an outbox of unsent writes and pending photo/PDF blobs. Photos taken offline get a local "pend/<id>"
@@ -523,7 +523,7 @@ const verOf=(k,m)=>{m=m||S.month;let bm='';for(const id in S.meta||{})if(id.star
 const laterVers=(k,m)=>Object.keys(S.meta||{}).filter(id=>id.startsWith(k+'@')&&id.slice(k.length+1)>(m||S.month)).map(id=>id.slice(k.length+1)).sort();
 const verBar=k=>{const v=verOf(k),L=laterVers(k);
   return `<div class="verbar"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-3px;margin-left:4px"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><b>גרסת ${esc(mName(S.month))}</b> – שינוי כאן חל על ${esc(mName(S.month))} ועל החודשים שאחריו. דוחות של חודשים קודמים לא משתנים.${v&&v!==S.month?` <span class="note">(כרגע מוצגת הגרסה מ${esc(mName(v))} – השינוי הראשון ייצור גרסה ל${esc(mName(S.month))})</span>`:''}${L.length?`<div class="verlater">שים לב: ל${L.map(m=>esc(mName(m))).join(', ')} כבר יש גרסה ${L.length>1?'משלהם':'משלו'}, והשינויים כאן לא יעברו ${L.length>1?'אליהם':'אליו'}. <button class="btn" data-vcopy="${k}">העתק את הגרסה הזו גם ל${L.length>1?'חודשים האלה':esc(mName(L[0]))}</button></div>`:''}</div>`};
-async function verCopy(k){const L=laterVers(k);flush();if(!await ask(`להעתיק את הגרסה של ${mName(S.month)} גם ל${L.map(mName).join(', ')}? מה שנשמר בגרסאות שלהם יוחלף.`))return false;
+async function verCopy(k){const L=laterVers(k);flush();if(!await ask(`להעתיק את הגרסה של ${mName(S.month)} גם ל${L.map(mName).join(', ')}? מה שנשמר בגרסאות שלהם יוחלף.`,'העתק'))return false;
   const v=clone(metaAt(k));for(const m of L)await saveMeta(k,clone(v),m);toast('הועתק ✓');return true}
 const proj=()=>metaAt('project')||(isSeed()?S.seed.project:{...blankProject(),...(S.plist.get(S.pid)||{})});
 const status=()=>(metaAt('status')||{rows:isSeed()?S.seed.status:TEMPLATE()}).rows;
@@ -708,7 +708,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=35;
+const APPV=36;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -1709,7 +1709,7 @@ setInterval(dbxKick,120000);setTimeout(dbxKick,8000);
 $('#dbxBtn').onclick=async()=>{$('#userPop').hidden=true;toast('בודק חיבור לדרופבוקס…');const on=await dbxStatus();
   if(on){toast(`הגיבוי לדרופבוקס מחובר ✓ – כל דוח שמופק נשמר ב"${DBX.root||'גיבוי דוחות'}"`);dbxKick();return}
   if(on===null){toast('אין חיבור לשרת הגיבוי – נסה שוב בעוד רגע');return}
-  if(!await ask('הגיבוי לדרופבוקס עדיין לא מחובר. לחבר עכשיו? יעבור לדף של דרופבוקס – לאשר, והוא יחזיר אותך לאפליקציה.'))return;
+  if(!await ask('הגיבוי לדרופבוקס עדיין לא מחובר. לחבר עכשיו? יעבור לדף של דרופבוקס – לאשר, והוא יחזיר אותך לאפליקציה.','חבר לדרופבוקס'))return;
   const r=await dbxCall({action:'connect'});if(r.url){location.href=r.url}else toast('החיבור נכשל: '+(r.code==='no_keys'?'חסרים מפתחות האפליקציה בשרת':r.error||''))};
 async function archivePdf(blob,meta){
   if(!S.assets){return null}
@@ -1863,7 +1863,7 @@ function vDesign(){
     if(t.dataset.tt){const k=t.closest('[data-t]').dataset.t;D.titles=D.titles||{};D.titles[k]={...T(k),...(D.titles[k]||{}),[t.dataset.tt]:t.value};return true}};
   M.oninput=ev=>{if(upd(ev.target))save()};
   M.onclick=async ev=>{const t=ev.target;
-    if(t.closest('#dReset')){if(!await ask('לאפס את כל העיצוב (לוגו, תחתית וכותרות) לברירת המחדל?'))return;flush();S.design=DES0();S.rep=null;await put('settings/design',S.design);vDesign();toast('העיצוב אופס');return}
+    if(t.closest('#dReset')){if(!await ask('לאפס את כל העיצוב (לוגו, תחתית וכותרות) לברירת המחדל?','אפס'))return;flush();S.design=DES0();S.rep=null;await put('settings/design',S.design);vDesign();toast('העיצוב אופס');return}
     if(t.closest('[data-rm]')){flush();D.header='img/header.jpg';save();vDesign();return}
     zoneClick(ev)};
   zones(M,async(z,files)=>{toast('מעלה…');try{const r=await storeFile(files[0],1600);if(r.type!=='image')throw new Error('צריך תמונה');flush();D.header=r.src;save();vDesign();toast('הלוגו עודכן ✓')}catch(e){toast(e&&e.message||'ההעלאה נכשלה')}});
@@ -2314,7 +2314,7 @@ function netState(){const m=$('#mode');if(!m)return;const n=cloud.pending;if(!AU
   const F=cloud.failed||[];m.classList.toggle('bad',!!F.length);if(F.length&&!cloud.busy){m.textContent=`⚠ ${F.length} ${F.length===1?'קובץ לא עולה':'קבצים לא עולים'} – לחץ`;m.style.background='#fbd5d0'}}
 $('#mode').onclick=async()=>{const F=cloud.failed||[];if(!F.length)return;
   const L=F.map(f=>`• ${f.ext==='pdf'?'קובץ PDF':f.ext==='mp4'||f.ext==='webm'?'סרטון':'תמונה'} ${(f.size/1048576).toFixed(1)}MB – ${f.why}`).join('\n');
-  if(!await ask(`${F.length===1?'קובץ אחד לא מצליח':F.length+' קבצים לא מצליחים'} לעלות לענן, ובגללם שינויים אחרים מחכים:\n${L}\n\nלהסיר אותם מהאפליקציה כדי שכל השאר יסתנכרן? אחר כך אפשר לצרף אותם שוב (קובץ גדול – לכווץ קודם).`))return;
+  if(!await ask(`${F.length===1?'קובץ אחד לא מצליח':F.length+' קבצים לא מצליחים'} לעלות לענן, ובגללם שינויים אחרים מחכים:\n${L}\n\nלהסיר אותם מהאפליקציה כדי שכל השאר יסתנכרן? אחר כך אפשר לצרף אותם שוב (קובץ גדול – לכווץ קודם).`,'הסר והמשך'))return;
   await cloud.dropFailed();toast(`הוסרו ${F.length} קבצים – הסנכרון ממשיך. צרף אותם שוב במקומם`);render()};
 
 /* user menu in the top bar */
