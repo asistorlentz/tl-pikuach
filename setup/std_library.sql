@@ -40,3 +40,30 @@ language sql stable security invoker set search_path = public as $f$
 $f$;
 revoke execute on function public.std_search(text[], int) from anon, public;
 grant execute on function public.std_search(text[], int) to authenticated;
+
+-- Standards catalog (numbers and names only, from the SII price list; no texts) – lets the agent name the relevant standard
+-- when the library has no clause. Data imported via the dashboard, not stored here.
+create table if not exists public.std_catalog (
+  code text primary key, num text not null, part text default '', title text not null, kinds text[] default '{}', created_at timestamptz default now());
+alter table public.std_catalog enable row level security;
+drop policy if exists "catalog read for signed-in" on public.std_catalog;
+create policy "catalog read for signed-in" on public.std_catalog for select to authenticated using (true);
+revoke all on public.std_catalog from anon;
+create or replace function public.std_catalog_search(terms text[], n int default 10)
+returns table(code text, num text, part text, title text, in_library boolean, hits int)
+language sql stable security invoker set search_path = public as $f$
+  with t as (select distinct x as term from unnest(terms) x where length(x) >= 2),
+  s as (
+    select c.code, c.num, c.part, c.title,
+      (select count(*) from t where c.title ilike '%'||t.term||'%' or c.num = t.term
+         or ('ת"י '||c.num) = t.term or (c.num||'-'||c.part) = t.term)::int as hits
+    from public.std_catalog c)
+  select s.code, s.num, s.part, s.title,
+    exists(select 1 from public.std_clauses x where x.std = s.num and (s.part = '' or x.part = s.part or x.part like s.part||'.%')) as in_library,
+    s.hits
+  from s where s.hits > 0
+  order by s.hits desc, length(s.title), s.num::int, s.part
+  limit greatest(1, least(n, 25));
+$f$;
+revoke execute on function public.std_catalog_search(text[], int) from anon, public;
+grant execute on function public.std_catalog_search(text[], int) to authenticated;

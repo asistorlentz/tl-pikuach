@@ -26,6 +26,7 @@ const SYSTEM = `אתה עוזר למהנדס מפקח בנייה בישראל (�
 
 תהליך:
 - קודם קרא לכלי search_standards עם 3–8 מילות חיפוש בעברית (שמות עצם בצורה בסיסית, בלי ה/ו/ב/ל/מ בתחילת המילה; לדוגמה: טיח, מישוריות, סטייה, ריצוף, אריחים, מעקה, גובה, איטום, שיפוע). מותר לחפש פעם שנייה עם מילים אחרות.
+- אם לא נמצא בספרייה סעיף שחל באמת על הממצא – קרא לכלי find_standard (קטלוג שמות התקנים של מכון התקנים) כדי לזהות את התקן הישראלי הרלוונטי, ומלא אותו בשדה ref של answer.
 - בסוף קרא תמיד לכלי answer.
 
 כללי ההמלצה (recommendation):
@@ -52,6 +53,15 @@ const TOOLS = [
     },
   },
   {
+    name: "find_standard",
+    description: "חיפוש בקטלוג מכון התקנים (מספרים ושמות של כל התקנים הישראליים, בלי תוכן). מחזיר תקנים ששמם מכיל את המילים, ואם התוכן שלהם קיים בספרייה (in_library).",
+    input_schema: {
+      type: "object",
+      properties: { terms: { type: "array", items: { type: "string" }, description: "1–4 מילים משם התקן (למשל: חיפוי, אבן) או מספר תקן" } },
+      required: ["terms"],
+    },
+  },
+  {
     name: "answer",
     description: "התשובה הסופית.",
     input_schema: {
@@ -60,6 +70,7 @@ const TOOLS = [
         recommendation: { type: "string" },
         cite_id: { type: "string", description: "id של הסעיף המצוטט, או ריק" },
         quote: { type: "string", description: "העתקה מדויקת מתוך body של הסעיף, או ריק" },
+        ref: { type: "string", description: "רק כשאין ציטוט: ת\"י רלוונטי מהקטלוג (מספר, חלק ושם), או ריק" },
       },
       required: ["recommendation"],
     },
@@ -84,6 +95,18 @@ async function search(auth: string, apikey: string, terms: string[]): Promise<Cl
   });
   if (!r.ok) return [];
   return (await r.json().catch(() => [])) as Clause[];
+}
+
+async function catalog(auth: string, apikey: string, terms: string[]) {
+  const t = (terms || []).map((x) => String(x).trim()).filter((x) => x.length >= 2).slice(0, 6);
+  if (!t.length) return [];
+  const r = await fetch(`${SB}/rest/v1/rpc/std_catalog_search`, {
+    method: "POST",
+    headers: { Authorization: auth, apikey, "Content-Type": "application/json" },
+    body: JSON.stringify({ terms: t, n: 12 }),
+  });
+  if (!r.ok) return [];
+  return (await r.json().catch(() => [])) as { num: string; part: string; title: string; in_library: boolean }[];
 }
 
 Deno.serve(async (req) => {
@@ -116,7 +139,8 @@ Deno.serve(async (req) => {
     ],
   }];
   const seen = new Map<string, Clause>();
-  let final: { recommendation?: string; cite_id?: string; quote?: string } | null = null;
+  let final: { recommendation?: string; cite_id?: string; quote?: string; ref?: string } | null = null;
+  const catSeen = new Set<string>();
 
   for (let turn = 0; turn < 4 && !final; turn++) {
     const r = await fetch("https://api.anthropic.com/v1/messages", {
@@ -136,6 +160,14 @@ Deno.serve(async (req) => {
         rows.forEach((x) => seen.set(x.id, x));
         const payload = rows.map((x) => ({ id: x.id, standard: stdLabel(x), clause: x.clause, title: x.title, normative: x.normative, body: (x.body || "").slice(0, 1800) }));
         results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(payload.length ? payload : "לא נמצאו סעיפים") });
+      } else if (c.name === "find_standard") {
+        const rows = await catalog(auth, apikey, c.input?.terms || []);
+        const payload = rows.map((x) => {
+          const label = `ת"י ${x.num}${x.part ? ` חלק ${x.part}` : ""} – ${x.title}`;
+          catSeen.add(x.num);
+          return { standard: label, in_library: x.in_library };
+        });
+        results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(payload.length ? payload : "לא נמצאו תקנים") });
       }
     }
     if (!final) {
@@ -159,5 +191,12 @@ Deno.serve(async (req) => {
   if (c && q.length >= 12 && norm(c.body).includes(q)) {
     cite = { id: c.id, std: stdLabel(c), clause: c.clause || "", title: c.title || "", quote: (final!.quote || "").trim(), normative: c.normative };
   }
-  return json({ text, cite, model: MODEL });
+  // a catalog reference is returned only when there is no quote and it names a standard the catalog actually returned
+  let ref = "";
+  const rf = (final?.ref || "").trim();
+  const m = norm(rf).match(/ת"י\s*(\d+)/);
+  if (!cite && m && catSeen.has(m[1])) ref = rf.slice(0, 200);
+  // the app shows only text + cite, so the reference is appended to the recommendation
+  const out = ref ? `${text.replace(/\s*$/, "")} (לבדיקה מול ${ref})` : text;
+  return json({ text: out, cite, ref, model: MODEL });
 });
