@@ -38,7 +38,8 @@ const SYSTEM = `אתה עוזר למהנדס מפקח בנייה בישראל (�
 כללי הציטוט (cite_id + quote):
 - רק מתוך הסעיפים שהוחזרו מ-search_standards, ורק אם הסעיף חל ישירות על סוג הליקוי.
 - quote הוא העתקה מדויקת, תו בתו, של קטע רצוף מתוך שדה body של הסעיף (משפט אחד או שניים, עד כ-300 תווים) – הקטע שמכיל את הדרישה או הערך הרלוונטי. אסור לשנות, לקצר באמצע או לחבר קטעים.
-- אם אין סעיף מתאים באמת – cite_id ו-quote ריקים. עדיף בלי ציטוט מאשר ציטוט לא מדויק או לא רלוונטי.`;
+- אם אין סעיף מתאים באמת – cite_id ו-quote ריקים. עדיף בלי ציטוט מאשר ציטוט לא מדויק או לא רלוונטי.
+- סדר עדיפות למקור הציטוט: תקן ישראלי (ת"י) או תקנות התכנון והבנייה; אחריהם המפרט הכללי (הספר הכחול); מדריך דקל ומקורות עם normative=false – רק אם אין סעיף מתאים בתקן. אם יש רשומת "גיליון תיקון" שמשנה את הסעיף – הנוסח בגיליון גובר.`;
 
 const TOOLS = [
   {
@@ -68,7 +69,10 @@ const TOOLS = [
 type Clause = { id: string; std: string; part: string | null; year: number | null; std_title: string | null; clause: string | null; title: string | null; body: string; normative: boolean };
 const norm = (s: string) =>
   (s || "").replace(/[״“”]/g, '"').replace(/[׳‘’]/g, "'").replace(/[‎‏]/g, "").replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
-const stdLabel = (c: Clause) => `ת"י ${c.std}${c.part ? ` חלק ${c.part}` : ""}${c.year ? ` (${c.year})` : ""}`;
+// numeric std = Israeli standard (ת"י); otherwise the source name as stored (regulations, specification, guide)
+const stdLabel = (c: Clause) => /^\d/.test(c.std || "")
+  ? `ת"י ${c.std}${c.part ? ` חלק ${c.part}` : ""}${c.year ? ` (${c.year})` : ""}`
+  : `${c.std}${c.part ? ` – ${c.part}` : ""}${c.year && !String(c.std).includes(String(c.year)) ? ` (${c.year})` : ""}`;
 
 async function search(auth: string, apikey: string, terms: string[]): Promise<Clause[]> {
   const t = (terms || []).map((x) => String(x).trim()).filter((x) => x.length >= 2).slice(0, 10);
