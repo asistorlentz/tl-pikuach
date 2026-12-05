@@ -338,7 +338,7 @@ dialog{border-radius:14px}
     <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
     <button id="expAll" role="menuitem">גיבוי כל הפרויקטים (ZIP)</button>
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
-    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 30</div></div></div>
+    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 31</div></div></div>
 </header>
 <div class="wrap">
 <nav id="nav">
@@ -409,7 +409,6 @@ const dShort=d=>{const[y,m,dd]=d.split('-');return (+dd)+'.'+(+m)+'.'+y.slice(2)
 const dLong=d=>{if(!d)return'';const[y,m,dd]=d.split('-');return dd+'.'+m+'.'+y};
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const uid=()=>'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const SECS={ext:'תיעוד התקדמות חיצוני',common:'תיעוד עבודות בשטחים המשותפים',apt:'דירות בעלים'};
 const STAT=['בוצע','בתהליך','טרם החל'];
 const SEED_ID='__none__';
 const DEF_STATUS=["הריסת המבנה הישן", "דיפון -כלונסאות דיפון קידוח יבש", "חפירה", "סיום חפירה לביסוס המבנה", "ביסוס המבנה", "שלד-חניון תת קרקעי קומה 3-", "שלד-חניון תת קרקעי קומה 2-", "שלד-חניון תת קרקעי קומה 1-", "שלד יציקת רצפה קומת קרקע", "שלד יציקת תקרה קומה 1", "שלד יציקת תקרה קומה 2", "שלד יציקת תקרה קומה 3", "שלד יציקת תקרה קומה 4", "שלד יציקת תקרה קומה 5", "שלד יציקת תקרה קומה 6", "שלד יציקת תקרה קומה 7", "גג עליון ומעקות", "הקמת פיגומים", "עבודות טיח ושליכט צבעוני קירות חוץ", "חניונים - פיתוח חניונים", "לובי ראשי - עבודות גמר", "לובאי קומות - עבודות גמר", "חדר מדרגות - עבודות גמר", "מעליות", "גג עליון - עבודות גמר ואיטום", "גג עליון - קולטנים, מעבים וגנרטור", "פיתוח חוץ"];
@@ -682,17 +681,6 @@ async function publish(src,name,type){
   const v={src,url:p.url,key:p.key||''};s.links.set(src,v);put(base(pid)+'links/'+linkKey(src),v);return v;
 }
 const linkLater=(src,name,type)=>{if(S.mcp&&src&&!/^data:/.test(src))publish(src,name,type).catch(()=>{})};
-const mediaMsg=e=>{const c=e&&e.code;return c==='server_not_connected'?'החיבור TL Media לא מחובר – הוסף אותו בהגדרות Claude':c==='needs_reauth'?'צריך לחבר מחדש את TL Media בהגדרות Claude':c==='approval_required'||c==='not_in_manifest'?'צריך לאשר לאפליקציה להשתמש ב-TL Media':'העלאה לענן נכשלה'};
-async function addPhotos(files){
-  for(const f of files){
-    try{
-      if(S.assets){const{blob}=await shrink(f,2400,.85);const r=await S.assets.upload(blob);S.draft.photos.push(r.url)}
-      else{const{blob:sb}=await shrink(f,640,.6);S.draft.photos.push(await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(sb)}))}
-    }catch(e){toast('התמונה לא נטענה')}
-    drawDraftThumbs();
-  }
-}
-
 /* ---------- views ---------- */
 const view=()=>{const h=location.hash.slice(1);if(h==='design'||h==='templates'||h==='all')return h;return !S.pid||!h?'home':h};
 function drawHeader(home){
@@ -752,20 +740,12 @@ function render(){
   ({home:vHome,summary:vSummary,visit:vAptDoc,journal:vJournal,apts:vApts,status:vStatus,project:vProject,report:vReport,design:vDesign,templates:vTemplates,archive:vArchive,all:vAll,hinfo:vHInfo,hintro:vHIntro,hnotes:vHNotes,hfind:vHFind,hrep:vReport}[v]||vReport)();
 }
 const secLabel=e=>e.sec==='aptnote'?`הערות מפקח · דירה ${e.apt}`:e.sec==='apt'?`דירה ${e.apt}`:e.sec==='ext'?'חזית המבנה':'שטחים משותפים';
-const thumbs=ps=>`<div class="thumbs">${(ps||[]).map(p=>`<img src="${esc(safeSrc(ph(p)))}" alt="" loading="lazy">`).join('')}</div>`;
 
 function keepDraft(){const d=S.draft;for(const[k,id]of[['date','fDate'],['loc','fLoc'],['work','fWork']]){const e=$('#'+id);if(e)d[k]=e.value}}
-function drawDraftThumbs(){
-  const box=$('#dThumbs');if(!box)return;
-  box.innerHTML=`<div class="thumbs">${S.draft.photos.map((p,i)=>`<div class="t"><img src="${esc(safeSrc(ph(p)))}" alt=""><button data-i="${i}" aria-label="הסר תמונה">×</button></div>`).join('')}</div>`;
-  $('#phN').textContent=S.draft.photos.length?S.draft.photos.length+' תמונות':'';
-  box.onclick=ev=>{const b=ev.target.closest('button');if(b){S.draft.photos.splice(+b.dataset.i,1);drawDraftThumbs()}};
-}
 
 /* ---------- site documentation (was: journal) – rows edited in place ---------- */
 const ph=p=>typeof p==='string'?p:(p&&p.src)||'';
 const isAptSec=x=>x==='apt'||x==='aptnote';
-const keyOf=e=>isAptSec(e.sec)?e.sec+':'+e.apt:e.sec;
 function erow(e,apt){
   return `<div class="card erow${e.off?' off':''}" data-id="${esc(e.id)}">
    <div class="etop${apt?' nd':''}">
@@ -1691,7 +1671,6 @@ async function archivePdf(blob,meta){
   const up=await S.assets.upload(new File([blob],'report.pdf',{type:'application/pdf'}));const src=blobUrl(up);
   const rec={id:'r'+uid().slice(1),ts:Date.now(),src,url:'',size:blob.size,by:(AUTH.s&&AUTH.s.name)||'',...meta};
   st(S.pid).reps.set(rec.id,rec);const{id,...rest}=rec;await put(base(S.pid)+'reports/'+id,rest);
-  if(false)publish(src,'report.pdf','application/pdf').then(v=>{const r2={...rec,url:v.url};st(S.pid).reps.set(id,r2);put(base(S.pid)+'reports/'+id,{...rest,url:v.url})}).catch(()=>{});
   return rec;
 }
 function monthList(){
@@ -1877,7 +1856,7 @@ function loadImg(src){src=safeSrc(src);if(!src)return Promise.resolve(null);
    _orig/_ow/_oh keep the original so the PDF still embeds the full-quality photo. */
 const PAGE_LOAD=Math.random().toString(36).slice(2);
 try{const b=sessionStorage.getItem('tl.repBusy');if(b&&!b.endsWith('|old'))sessionStorage.setItem('tl.repBusy',b.replace(/\|[^|]*$/,'|old'))}catch(_){}
-const thumbCache=new Map();let thumbQ=Promise.resolve(),thumbN=0;
+const thumbCache=new Map();let thumbQ=Promise.resolve();
 const oneAtATime=fn=>{const p=thumbQ.then(fn,fn);thumbQ=p.catch(()=>{});return p};
 function loadThumb(src){src=safeSrc(src);if(!src)return Promise.resolve(null);
   if(!thumbCache.has(src))thumbCache.set(src,oneAtATime(async()=>{
@@ -1908,7 +1887,6 @@ function layout(I){
   const rect=(x,yy,w,h,fill)=>ops.push(c=>{if(fill){c.fillStyle=fill;c.fillRect(x,yy,w,h)}c.strokeStyle='#222';c.lineWidth=.9;c.strokeRect(x,yy,w,h)});
   const pic=(img,x,yy,w,h,contain,cap)=>{ops.push(c=>drawImg(c,img,x,yy,w,h,contain));if(cap!=null&&img)ops.ph.push({img,x,y:yy,w,h,contain:!!contain,cap})};
   const D=des(),head=t=>{if(!t||!t.text)return;const yy=y;ops.push(c=>headDraw(c,t,yy,D));y+=headH(t)};
-  const bigTitle=(t,fill)=>{const sz=30,W=tw(t,sz,800);y+=6;const yy=y;ops.push(c=>{c.fillStyle=fill||'#c9efd1';c.fillRect(PW/2-W/2-8,yy,W+16,sz+12)});y+=sz+3;text(t,PW/2,y,sz,800,{align:'center'});y+=15};
   const rich=(parts,sz)=>{const ws=parts.map(p=>tw(p.t,sz,p.b?700:400)),tot=ws.reduce((a,b)=>a+b,0);let x=PW/2+tot/2;y+=sz*1.7;parts.forEach((p,i)=>{text(p.t,x,y,sz,p.b?700:400);x-=ws[i]})};
   /* table: cols [{t,w}] right→left, one col may have w:0 (= flex). rows: arrays of cells {t,fill,color,links,imgs,iw,ih,contain} */
   function table(cols,rows,o={}){
@@ -2156,14 +2134,7 @@ async function pdfBlob(R,onProg,max,appendix,linkFor){
   if(hdId)imgObj(hdId,await jpegOf(R.hd));
   /* pop-up viewer (Acrobat): every photo has a hidden full-page button showing it large;
      its thumbnail un-hides it (Hide action, no scripts) and a click anywhere on it hides it again */
-  const fields=[],apOf=new Map();
-  const popupAP=async k=>{if(apOf.has(k))return apOf.get(k);const p=R.photos[k];
-    const bar=await band(56,c=>{c.fillStyle='#0b1118';c.fillRect(0,0,PW,56);c.fillStyle='#fff';c.direction='rtl';c.textAlign='right';c.font=fnt(14,600);c.fillText(clip(p.cap||'',540,14),770,34);
-      c.fillStyle='#fff';c.beginPath();c.roundRect?c.roundRect(18,11,112,34,9):c.rect(18,11,112,34);c.fill();c.fillStyle='#0d2a3f';c.font=fnt(16,800);c.textAlign='center';c.fillText('✕ סגור',74,34)});
-    const bId=id();imgObj(bId,bar);const fId=id(),[dx,dy,dw,dh]=fitR(p.img,14,70,PW-28,PH-84,1);
-    const st=`0.043 0.067 0.094 rg 0 0 595.28 841.89 re f\nq ${cm(0,0,PW,56)} /B Do Q\nq ${cm(dx,dy,dw,dh)} /I Do Q\n`;
-    obj(fId,`<< /Type /XObject /Subtype /Form /BBox [0 0 595.28 841.89] /Resources << /XObject << /B ${bId} 0 R /I ${phId[k]} 0 R >> >> /Length ${st.length} >>\nstream\n${st}\nendstream`);
-    apOf.set(k,fId);return fId};
+  const fields=[];
   /* report pages: page image + the real photos laid over their thumbnails */
   for(let i=0;i<M;i++){const P=R.pages[i],bg=id();imgObj(bg,{b:new Uint8Array(await P.blob.arrayBuffer()),w:P.w,h:P.h,cs:'/DeviceRGB'});
     const xo={Pg:bg},an=[],pops=[];let cs='q 595.28 0 0 841.89 0 0 cm /Pg Do Q\n';
@@ -2227,46 +2198,6 @@ function vReport(){
   $('#main').onmousemove=ev=>{const im=ev.target.closest('img[data-pg]');if(!im||!S.rep)return;const P=S.rep.R.pages[+im.dataset.pg];
     const r=im.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*PW,y=(ev.clientY-r.top)/r.height*PH;
     im.style.cursor=P.ph.some(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h)?'zoom-in':''};
-}
-const toData=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
-async function htmlBlob(R,onProg,max){
-  const t=`דוח פיקוח ${mName(S.month)} - ${proj().address}`,parts=[];
-  parts.push(`<!DOCTYPE html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><style>
-body{margin:0;background:#dfe5ea;font-family:Arial,sans-serif}
-.hint{max-width:900px;margin:10px auto 0;padding:0 10px;font-size:14px;color:#334}
-.pg{position:relative;max-width:900px;margin:12px auto;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.2)}
-.pg>img{display:block;width:100%;height:auto}
-.hs{position:absolute;display:block;cursor:zoom-in;-webkit-tap-highlight-color:rgba(17,143,208,.35)}
-.hs:hover,.hs:focus{outline:3px solid #118fd0;outline-offset:1px}
-.lb{display:none;position:fixed;inset:0;z-index:9;background:rgba(5,8,12,.93);flex-direction:column;align-items:center;justify-content:center;padding:52px 8px 10px;box-sizing:border-box}
-.lb:target{display:flex}
-.lb .bg{position:absolute;inset:0}
-.lb img{position:relative;width:100%;flex:1;min-height:0;object-fit:contain}
-.lb p{position:relative;color:#fff;margin:10px 0 0;text-align:center;font-size:15px}
-.lb .x{position:absolute;top:10px;left:10px;background:#fff;color:#0d2a3f;text-decoration:none;font-weight:700;padding:9px 16px;border-radius:10px;font-size:16px}
-</style></head><body><p class="hint">לחיצה על תמונה פותחת אותה בגודל מלא · ✕ סגור או לחיצה ברקע סוגרת</p>`);
-  for(let i=0;i<R.pages.length;i++){const P=R.pages[i];const seen=new Set();
-    parts.push(`<div class="pg" id="pg${i+1}"><img src="${await toData(P.blob)}" alt="עמוד ${i+1}">`);
-    for(const q of P.ph){const k=R.photos.findIndex(p=>p.key===q.img.src);
-      parts.push(`<a class="hs" href="#ph${k+1}" aria-label="${esc(q.cap||'תמונה')}" style="left:${(q.x/PW*100).toFixed(3)}%;top:${(q.y/PH*100).toFixed(3)}%;width:${(q.w/PW*100).toFixed(3)}%;height:${(q.h/PH*100).toFixed(3)}%"></a>`);void seen}
-    parts.push('</div>');if(onProg)onProg(i+1,R.pages.length,'עמודים')}
-  for(let k=0;k<R.photos.length;k++){const p=R.photos[k],j=await jpegOf(p.img,max);
-    parts.push(`<div class="lb" id="ph${k+1}"><a class="bg" href="#_" aria-label="סגור"></a><img src="${await toData(new Blob([j.b],{type:'image/jpeg'}))}" alt="" loading="lazy"><p>${esc(p.cap||'')}</p><a class="x" href="#_">✕ סגור</a></div>`);
-    if(onProg)onProg(k+1,R.photos.length,'תמונות')}
-  parts.push('</body></html>');
-  return new Blob(parts,{type:'text/html'});
-}
-async function makeHtml(){
-  const b=$('#html'),n=$('#pdfN'),old=n.textContent;b.disabled=true;
-  try{
-    const R=await getPages();
-    const blob=await htmlBlob(R,(i,t,w)=>{n.textContent=`אורז ${w} ${i}/${t}…`},1600);
-    if(location.hostname==='localhost')window.__html=blob;
-    if(!S.dl){toast('הורדה לא זמינה בתצוגה הזו – פתח את הדף בדפדפן');return}
-    n.textContent=`${(blob.size/1048576).toFixed(1)}MB – ממתין לאישור הורדה`;
-    await S.dl.save({filename:`דוח פיקוח ${mName(S.month)} - ${proj().address}.html`,data:blob});toast('הדוח נשמר ✓');
-  }catch(e){const c=e&&e.code;toast(c==='declined'?'ההורדה בוטלה':c==='host_unavailable'?'פתח בדפדפן או במחשב כדי לשמור':'הפקת הדוח נכשלה')}
-  finally{b.disabled=false;n.textContent=old}
 }
 function lightbox(src,cap){const d=$('#lb');$('#lbI').src=src;$('#lbC').textContent=cap||'';d.showModal()}
 async function makePdf(){
