@@ -570,6 +570,9 @@ async function runFix1(){const F=FIX1;if(S.pid!==F.pid||!S.meta||S.meta[F.flag]|
     await saveMeta(F.flag,{at:new Date().toISOString(),moved,ph,vers:Object.keys(vers)},'base');
     if(moved||Object.keys(vers).length)toast(`תיקון זכרון יעקב: ${moved} שורות (${ph} תמונות) הועברו מספטמבר לנובמבר`);render()}
   catch(e){S._fix1=0;console.warn('fix1',e)}}
+/* topic suggestions in apartment documentation: the standard list plus topics already used in this project, in alphabetical order */
+const ATOPICS=["חשמל", "אינסטלציה", "מחיצות", "טיח", "ריצוף", "חיפוי", "איטום", "אלומיניום", "מיזוג אוויר", "ספרינקלרים", "נגרות", "צבע", "מטבח", "שפכטל", "סניטריה", "דלתות", "דק", "מסגרות", "דוד מים", "עבודות", "תיקונים והתקנות"];
+const aptTopics=()=>[...new Set([...ATOPICS,...entries().filter(e=>e.sec==='apt'||e.sec==='aptnote').map(e=>(e.loc||'').trim()).filter(Boolean)])].sort((a,b)=>a.localeCompare(b,'he'));
 function migrateStatus(){const st0=S.meta&&metaAt('status');if(!st0||!S.pid||S._mig===S.pid)return;S._mig=S.pid;
   const same=(L,D)=>Array.isArray(L)&&L.length===D.length&&L.every((r,i)=>r.desc===D[i]);
   if(untouched(st0.rows)&&untouched(st0.apt||[])&&!(same(st0.rows,DEF_STATUS)&&same(st0.apt||[],DEF_APT))){saveMeta('status',{rows:TEMPLATE(),apt:APT_TEMPLATE()},verOf('status',S.month)||'base')}}
@@ -724,7 +727,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=39;
+const APPV=40;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -819,7 +822,7 @@ function docView(mode){
     return `<section class="esec${nd?' nodate':''}${sec==='aptnote'?' anote':''}"><div class="sec"><h2>${esc(t)}</h2><span>${g.length}</span>${sec==='aptnote'?'<p class="note">ליקויים שהמפקח הבחין בהם בדירה – מופיעים בדוח בטבלה נפרדת ובולטת, כדי שמנהל העבודה יטפל.</p>':''}${isA?'':`<label class="sw dsw" title="הצגת עמודת התאריך באפליקציה ובדוח"><input type="checkbox" data-nodate="${sec}"${nd?'':' checked'}>תאריך</label>`}</div>${g.map(e=>erow(e,isA)).join('')}
     <button class="btn addrow" data-add="${sec}" data-apt="${esc(apt)}">${sec==='aptnote'?'+ הוסף הערת מפקח':'+ הוסף שורה'}</button></section>`}).join('')}
   <datalist id="locs"><option>כללי</option><option>לובי כניסה</option><option>לובאים</option><option>חדר מדרגות</option><option>גג</option><option>חניון</option><option>מרפסת</option><option>חדר רטוב</option><option>ממ"ד</option></datalist>
-  <datalist id="atopics"><option>חשמל</option><option>אינסטלציה</option><option>מחיצות</option><option>טיח</option><option>ריצוף</option><option>חיפוי</option><option>איטום</option><option>אלומיניום</option><option>מיזוג אוויר</option><option>ספרינקלרים</option><option>נגרות</option><option>צבע</option><option>מטבח</option><option>שפכטל</option><option>סניטריה</option><option>דלתות</option><option>דק</option><option>מסגרות</option><option>דוד מים</option><option>עבודות</option><option>תיקונים והתקנות</option></datalist>`;
+  <datalist id="atopics">${aptTopics().map(t=>`<option>${esc(t)}</option>`).join('')}</datalist>`;
   const M=$('#main');
   const get=el=>{const id=el.closest('.erow').dataset.id;return entries().find(x=>x.id===id)};
   const touch=e=>{const{id,...r}=e;S.dbEnt.set(id,r);later('e:'+id,()=>put(base(S.pid)+'entries/'+id,r))};
