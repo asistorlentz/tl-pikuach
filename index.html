@@ -62,6 +62,12 @@ label.f>*{margin-top:4px}
 table.t{width:100%;border-collapse:collapse}table.t td,table.t th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:start;vertical-align:middle}
 table.t th{font-size:13px;color:var(--mute)}
 .note{font-size:13px;color:var(--mute)}
+.docrow{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;background:var(--card)}.docrow.off{opacity:.55}
+.docrow .dtop{display:flex;gap:6px;align-items:center}.docrow .dtop input{flex:1;min-width:0}
+.docrow .dfile{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:8px;border:2px dashed var(--blue);border-radius:8px;cursor:pointer;color:var(--blue2);font-weight:700}
+.docrow .dfile.has{border-style:solid;border-color:var(--line);color:inherit;font-weight:400;cursor:default}
+.docrow .dfile img{width:56px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line)}
+.docrow .dfile a{font-weight:700}.docrow textarea{min-height:52px}
 .phn{font-size:12px;color:var(--mute);margin:6px 2px 2px;font-weight:600}.phn.z{font-weight:400;opacity:.8}
 .bar{position:sticky;top:60px;z-index:3;background:var(--bg);padding:8px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 #paperWrap{overflow-x:auto;background:light-dark(#dfe6ec,#08111a);border-radius:14px;padding:16px}
@@ -1108,6 +1114,14 @@ function vStatus(){
 }
 
 /* ---------- project details ---------- */
+const docsUI=L=>{const n=L.filter(d=>d.file).length;
+  return `<div class="phn${n?'':' z'}">📎 ${n?(n===1?'קובץ אחד מצורף':n+' קבצים מצורפים'):'אין קבצים מצורפים'}${L.length?` · ${L.length} ${L.length===1?'מסמך':'מסמכים'}`:''}</div>`+L.map((d,i)=>{const f=d.file,ok=f&&/^(https:|pend\/|data:image)/.test(f.src);
+  return `<div class="docrow${d.off?' off':''}" data-d="${i}">
+   <div class="dtop"><input data-dn="name" list="docNames" placeholder="שם המסמך (למשל היתר בנייה)" aria-label="שם המסמך" value="${esc(d.name)}">
+    ${eyeBtn(d.off,'dact')}<button class="btn" data-dact="dup" title="שכפל" aria-label="שכפל">⧉</button><button class="btn x" data-dact="del" aria-label="מחק מסמך">מחק</button></div>
+   ${f?`<div class="dfile has">${f.type==='image'&&ok?`<img src="${esc(safeSrc(f.src))}" alt="">`:''}${ok?`<a href="${esc(f.src)}" target="_blank" rel="noopener">${f.type==='pdf'?'PDF · ':''}${esc(f.name||'קובץ')}</a>`:`<span>${esc(f.name||'קובץ')}</span>`}<button class="btn x" data-dact="rmfile">הסר קובץ</button></div>`
+     :`<div class="dfile" tabindex="0" role="button" data-z="doc:${esc(d.id)}" aria-label="צירוף קובץ">📎 צירוף קובץ – תמונה או PDF<input type="file" hidden accept="image/*,application/pdf"></div>`}
+   <textarea data-dn="note" placeholder="הערה" aria-label="הערה">${esc(d.note||'')}</textarea></div>`}).join('')};
 function vProject(){
   const P=JSON.parse(JSON.stringify(proj()));
   const render=P.render?{src:P.render,type:'image',name:'הדמיה'}:null;
@@ -1125,6 +1139,10 @@ function vProject(){
    <label class="f">סיום לפי לו"ז היזם<input type="date" data-k="endPlanned" value="${esc(P.endPlanned)}"></label>
   </div><label class="f" style="margin-top:10px">הערה ללוחות זמנים<textarea data-k="scheduleNote">${esc(P.scheduleNote)}</textarea></label>
   ${dropZone('schedule','לוח זמנים – תמונה או PDF',P.schedule,'image/*,application/pdf')}</div>
+  <h2>מסמכים מצורפים</h2>
+  <p class="note">למשל היתר בנייה או מפרט דיירים. נכנסים לדוח החודשי כטבלה אחרי לוחות הזמנים (שורה כבויה לא מופיעה בדוח). נשמרים מחודש לחודש.</p>
+  <div class="card">${docsUI(P.docs||[])}<button class="btn" id="addDoc" style="margin-top:10px">+ הוסף מסמך</button>
+  <datalist id="docNames"><option value="היתר בנייה"><option value="מפרט דיירים"><option value="מפרט טכני"><option value="תוכניות אדריכלות"><option value="הסכם דיירים"></datalist></div>
   <h2>מפקחים</h2>
   <div class="card"><table class="t"><thead><tr><th>שם</th><th>מייל</th><th>תפקיד</th><th></th></tr></thead><tbody>
   ${P.inspectors.map((x,i)=>`<tr data-i="${i}"><td><input data-n="name" aria-label="שם" value="${esc(x.name)}"></td><td><input data-n="email" aria-label="מייל" value="${esc(x.email)}"></td><td><input data-n="role" aria-label="תפקיד" value="${esc(x.role)}"></td><td><button class="btn x" data-delins="${i}" aria-label="הסר מפקח">הסר</button></td></tr>`).join('')}
@@ -1133,16 +1151,26 @@ function vProject(){
   M.oninput=ev=>{const t=ev.target;
     if(t.dataset.k)P[t.dataset.k]=t.value;
     if(t.dataset.n)P.inspectors[+t.closest('tr').dataset.i][t.dataset.n]=t.value;
-    if(t.dataset.k||t.dataset.n){S.meta.project=P;later('project',()=>saveMeta('project',P))}};
+    if(t.dataset.dn)P.docs[+t.closest('.docrow').dataset.d][t.dataset.dn]=t.value;
+    if(t.dataset.k||t.dataset.n||t.dataset.dn){S.meta.project=P;later('project',()=>saveMeta('project',P))}};
   M.onclick=async ev=>{const rm=ev.target.closest('[data-rm]');
     if(ev.target.closest('#addIns')){flush();P.inspectors.push({name:'',email:'',role:'פיקוח דיירים'});await saveMeta('project',P);vProject();const q=$('#main').querySelectorAll('[data-n=name]');q[q.length-1].focus();return}
     const di=ev.target.closest('[data-delins]');if(di){const i=+di.dataset.delins;if(!await ask(`להסיר את ${P.inspectors[i].name||'המפקח'} מרשימת המפקחים?`))return;flush();P.inspectors.splice(i,1);await saveMeta('project',P);vProject();return}
+    if(ev.target.closest('#addDoc')){flush();P.docs=P.docs||[];P.docs.push({id:uid(),name:'',file:null,note:''});await saveMeta('project',P);vProject();const q=$('#main').querySelectorAll('.docrow input[data-dn=name]');q[q.length-1].focus();return}
+    const da=ev.target.closest('[data-dact]');if(da){const i=+da.closest('.docrow').dataset.d,L=P.docs,a=da.dataset.dact;flush();
+      if(a==='eye')L[i].off=!L[i].off;
+      else if(a==='dup')L.splice(i+1,0,{...clone(L[i]),id:uid()});
+      else if(a==='rmfile'){if(!await ask('להסיר את הקובץ המצורף?'))return;L[i].file=null}
+      else if(a==='del'){if(!await ask(`למחוק את המסמך "${L[i].name||'ללא שם'}"?`))return;L.splice(i,1)}
+      await saveMeta('project',P);vProject();return}
     if(rm){flush();if(rm.dataset.rm==='schedule')P.schedule=null;else P[rm.dataset.rm]='';saveMeta('project',P);vProject();return}
     zoneClick(ev)};
   zones(M,async(z,files)=>{
     toast('מעלה…');
     try{const r=await storeFile(files[0],z==='render'?1600:2400);
-      if(z==='render'){if(r.type!=='image')throw new Error('להדמיה צריך תמונה');P.render=r.src}else P.schedule=r;
+      if(z==='render'){if(r.type!=='image')throw new Error('להדמיה צריך תמונה');P.render=r.src}
+      else if(z.startsWith('doc:')){const d=(P.docs||[]).find(x=>x.id===z.slice(4));if(!d)throw new Error('המסמך לא נמצא');d.file=r;if(!d.name)d.name=(files[0].name||'').replace(/\.[^.]+$/,'')}
+      else P.schedule=r;
       flush();await saveMeta('project',P);toast('נשמר ✓');vProject()}
     catch(e){toast(e&&e.message||'ההעלאה נכשלה')}
   });
@@ -1723,7 +1751,7 @@ function vAll(){
     ctxPid(pid);await archClick(ev)};
 }
 /* ---------- report design (company-wide): page header, footer, headings ---------- */
-const TITLES=[['cover','דוח פיקוח באתר','hl','l','c'],['sched','לוחות זמנים','hl','l','c'],['insp','פרטי מפקחים','plain','m','r'],['status','טבלת סטטוס בנייה – הבניין','plain','m','c'],['statusApt','טבלת סטטוס בנייה – עבודות בדירות','plain','m','c'],['aptnotes','הערות מפקח – לטיפול','plain','m','c'],['msgs','הודעות','plain','m','c'],['summary','סיכום התקדמות חודשי','plain','m','c'],['ext','תיעוד התקדמות חיצוני','plain','m','r'],['common','תיעוד עבודות בשטחים המשותפים','plain','m','r'],['apts','תיעוד התקדמות דירות בעלים','plain','m','c'],['plans','טבלת תוכניות מצורפות','plain','m','r'],['aptwork','תיעוד התקדמות בעבודות בדירה','plain','m','r'],
+const TITLES=[['cover','דוח פיקוח באתר','hl','l','c'],['sched','לוחות זמנים','hl','l','c'],['docs','מסמכים מצורפים','plain','m','r'],['insp','פרטי מפקחים','plain','m','r'],['status','טבלת סטטוס בנייה – הבניין','plain','m','c'],['statusApt','טבלת סטטוס בנייה – עבודות בדירות','plain','m','c'],['aptnotes','הערות מפקח – לטיפול','plain','m','c'],['msgs','הודעות','plain','m','c'],['summary','סיכום התקדמות חודשי','plain','m','c'],['ext','תיעוד התקדמות חיצוני','plain','m','r'],['common','תיעוד עבודות בשטחים המשותפים','plain','m','r'],['apts','תיעוד התקדמות דירות בעלים','plain','m','c'],['plans','טבלת תוכניות מצורפות','plain','m','r'],['aptwork','תיעוד התקדמות בעבודות בדירה','plain','m','r'],
  ['hoTitle','כותרת הדוח','hl','l','c','h',1],['hoBldg','פרטי בניין','plain','m','r','h'],['hoApt','פרטי הדירה','plain','m','r','h'],['hoPart','משתתפים','plain','m','r','h'],['hoInsp','פרטי מפקחים','plain','m','r','h'],
  ['hoIntro','כותרת פסקת הטקסט','hl','m','c','h',1],['hoNotes','כותרת טבלת ההערות הכלליות','plain','m','r','h',1],['hoSum','רשימת ממצאים','plain','m','c','h'],['hoLoc','כותרת כל מיקום (1. גג עליון)','ul','m','r','h',1],['hoMaint','כותרת פרק הערות חברת האחזקה','hl','m','c','h',1]];
 const perFor=n=>n<=1?1:(n===2||n===4)?2:3;
@@ -1955,6 +1983,9 @@ function layout(I){
   const sc=P.schedule;
   const scCell=I.sched?{imgs:[{im:I.sched,cap:'לוח זמנים'}],iw:96,ih:Math.min(130,96*I.sched.naturalHeight/I.sched.naturalWidth),contain:1}:sc&&sc.type==='pdf'?{lk:[{t:'צפיה בקובץ',src:sc.src,name:sc.name,type:'application/pdf'}]}:{};
   table([{t:'קובץ מצורף',w:110},{t:'לוחות זמנים',w:0}],[[scCell,{t:P.scheduleNote}]]);
+  if(I.docs&&I.docs.length)table([{t:'שם מסמך',w:170},{t:'קובץ מצורף',w:110},{t:'הערה',w:0}],I.docs.map(({d,im})=>{const f=d.file;
+    const c=im?{imgs:[{im,cap:d.name||'מסמך'}],iw:96,ih:Math.min(130,96*im.naturalHeight/im.naturalWidth),contain:1}:f&&f.type==='pdf'?{lk:[{t:'צפיה בקובץ',src:f.src,name:f.name,type:'application/pdf'}]}:{};
+    return[{t:d.name||'מסמך',b:1},c,{t:d.note||''}]}),{title:T('docs')});
   table([{t:'שם',w:150},{t:'מייל',w:250},{t:'חברה',w:130},{t:'תפקיד',w:0}],P.inspectors.map(x=>[{t:x.name},{t:x.email},{t:x.company||'ט.ל הנדסה'},{t:x.role}]),{title:T('insp')});
   /* 2. building status */
   newPage();
@@ -2003,8 +2034,9 @@ async function reportInput(){
   const fontsOk=Promise.all(['400','700','800'].map(w=>document.fonts.load(`${w} 16px Assistant`,'אב'))).catch(()=>{});
   await Promise.race([fontsOk,new Promise(r=>setTimeout(r,4000))]);
   const [render,map,hd,sched]=await Promise.all([loadImg(P.render),loadImg(P.map),loadImg(des().header),P.schedule&&P.schedule.type==='image'?loadImg(P.schedule.src):null]);
+  const docs=[];for(const d of P.docs||[]){if(d.off||!(d.file||(d.note||'').trim()||(d.name||'').trim()))continue;docs.push({d,im:d.file&&d.file.type==='image'?await loadImg(d.file.src):null})}
   const apts2=await Promise.all(apts().map(async a=>({...a,plans:a.plans,ents:await withImgs(es.filter(e=>e.sec==='apt'&&e.apt===a.num)),notes:await withImgs(es.filter(e=>e.sec==='aptnote'&&e.apt===a.num))})));
-  return {P,m,render,map,hd,sched,status:status(),statusApt:aptDocStarted(m)?statusApt():[],summary:summ()[m],msgs:(msgs()[m]||'').split('\n').map(x=>x.trim()).filter(Boolean),ext:await withImgs(es.filter(e=>e.sec==='ext')),com:await withImgs(es.filter(e=>e.sec==='common')),apts:apts2};
+  return {P,m,render,map,hd,sched,docs,status:status(),statusApt:aptDocStarted(m)?statusApt():[],summary:summ()[m],msgs:(msgs()[m]||'').split('\n').map(x=>x.trim()).filter(Boolean),ext:await withImgs(es.filter(e=>e.sec==='ext')),com:await withImgs(es.filter(e=>e.sec==='common')),apts:apts2};
 }
 const footerText=(c,i,N,issue,yy)=>{const D=des();c.fillStyle=D.fcolor;c.font=fnt(11,600);c.direction='rtl';c.textAlign='right';if(D.fpage)c.fillText(`עמוד ${i} מתוך ${N}`,770,yy);
   c.textAlign='center';c.fillText(clip(D.foot||'',D.fpage||D.fdate?560:740,11),PW/2,yy);
