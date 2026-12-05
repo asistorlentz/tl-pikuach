@@ -138,6 +138,7 @@ header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text
 #lb[open]{display:flex;flex-direction:column;align-items:center;gap:8px}
 #lb img{flex:1;min-height:0;max-width:100%;object-fit:contain}#lbX{align-self:flex-start}#lbC{margin:0;text-align:center;font-weight:600}
 .pages img{display:block;width:100%;max-width:794px;margin:0 auto 14px;background:#fff;box-shadow:0 2px 14px #0003}
+.dbx{display:block;color:var(--mute)}.dbx.ok{color:#2c7a2c;font-weight:600}.dbx.bad{color:#a32b1b}
 .mode.bad{cursor:pointer;color:#8a1c10;font-weight:700}
 .verbar{background:#eef6fc;color:#111;border:1px solid #b9dcf2;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:13.5px;line-height:1.5}.verbar .note{color:#445}.verlater{margin-top:6px;color:#a35a00;font-weight:600}.verlater .btn{margin-top:4px;font-size:13px}
 .stnote{display:block;margin-top:4px;color:#a35a00;font-weight:600;font-size:12.5px}
@@ -336,6 +337,7 @@ dialog{border-radius:14px}
    <div class="upop" id="userPop" hidden role="menu"><div class="uhead"><b id="userHi">שלום</b><span id="userMail"></span></div>
     <a href="#archive" id="archLink" role="menuitem" hidden>ארכיון דוחות של הפרויקט</a>
     <a href="#all" id="allLink" role="menuitem">ארכיון כל הפרויקטים</a>
+    <button id="dbxBtn" role="menuitem">גיבוי לדרופבוקס</button>
     <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
     <button id="expAll" role="menuitem">גיבוי כל הפרויקטים (ZIP)</button>
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
@@ -706,7 +708,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=34;
+const APPV=35;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -1682,6 +1684,33 @@ function askDel(msg){return new Promise(r=>{const d=$('#delD'),i=$('#delI'),y=$(
 /* ---------- archive of generated reports (frozen PDF copies) ---------- */
 const repList=()=>[...st(S.pid).reps.values()].filter(r=>!r.deleted&&safeSrc(r.src)!==''||(!r.deleted&&/^https:/.test(r.url||''))).sort((a,b)=>(b.ts||0)-(a.ts||0));
 const repKind=r=>r.kind==='m'?'דוח חודשי':r.kind==='apt'?'מסירה – דירה':'מסירה – בניין ושטחים משותפים';
+/* ---------- Dropbox backup: every archived report PDF is copied by the server to Dropbox "גיבוי דוחות/<project>/<label> - גרסה N.pdf" ---------- */
+const DBX={on:null,busy:false,err:''};
+async function dbxCall(body){try{const r=await api('/functions/v1/backup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return {status:r.status,...await r.json()}}
+  catch(e){let j={};try{j=JSON.parse(e.body||'{}')}catch(_){}return {status:e.status||0,error:j.error||e.message,code:j.code||''}}}
+async function dbxStatus(){const r=await dbxCall({action:'status'});DBX.on=r.status===200?!!r.connected:DBX.on;DBX.root=r.root||'';return DBX.on}
+async function dbxKick(){if(DBX.busy||!AUTH.s||!navigator.onLine)return;DBX.busy=true;
+  try{if(DBX.on===null)await dbxStatus();if(!DBX.on)return;
+    const todo=[];for(const[pid,s0]of Object.entries(S.store||{}))for(const r of(s0.reps||new Map()).values())if(!r.deleted&&!r.dbx&&/^https:\/\//.test(r.src||''))todo.push([pid,r]);
+    todo.sort((a,b)=>(a[1].ts||0)-(b[1].ts||0));
+    for(const[pid,r]of todo){const x=await dbxCall({action:'backup',pid,rid:r.id});
+      if(x.status===200&&x.path){r.dbx={path:x.path,v:x.v,at:x.at};delete r.dbxErr}
+      else if(x.status===412){DBX.on=false;break}
+      else r.dbxErr=x.error||('שגיאה '+x.status)}
+    if(todo.length&&/^(archive|all)$/.test(view()))reArch()}
+  finally{DBX.busy=false}}
+setInterval(dbxKick,120000);setTimeout(dbxKick,8000);
+/* back from Dropbox's approval page: finish the connection with this session, then tidy the address */
+(async()=>{const q=new URLSearchParams(location.search);if(!q.get('code')||!q.get('state'))return;
+  history.replaceState(null,'',location.pathname+location.hash);
+  for(let i=0;i<40&&!AUTH.s;i++)await new Promise(r=>setTimeout(r,500));if(!AUTH.s){toast('התחבר לאפליקציה ואז חבר שוב את הדרופבוקס');return}
+  const r=await dbxCall({action:'finish',code:q.get('code'),state:q.get('state')});
+  if(r.connected){DBX.on=true;DBX.root=r.root;toast('הגיבוי לדרופבוקס חובר ✓ – מגבה עכשיו את הדוחות הקיימים');dbxKick()}else toast('החיבור לדרופבוקס נכשל: '+(r.error||''))})();
+$('#dbxBtn').onclick=async()=>{$('#userPop').hidden=true;toast('בודק חיבור לדרופבוקס…');const on=await dbxStatus();
+  if(on){toast(`הגיבוי לדרופבוקס מחובר ✓ – כל דוח שמופק נשמר ב"${DBX.root||'גיבוי דוחות'}"`);dbxKick();return}
+  if(on===null){toast('אין חיבור לשרת הגיבוי – נסה שוב בעוד רגע');return}
+  if(!await ask('הגיבוי לדרופבוקס עדיין לא מחובר. לחבר עכשיו? יעבור לדף של דרופבוקס – לאשר, והוא יחזיר אותך לאפליקציה.'))return;
+  const r=await dbxCall({action:'connect'});if(r.url){location.href=r.url}else toast('החיבור נכשל: '+(r.code==='no_keys'?'חסרים מפתחות האפליקציה בשרת':r.error||''))};
 async function archivePdf(blob,meta){
   if(!S.assets){return null}
   const up=await S.assets.upload(new File([blob],'report.pdf',{type:'application/pdf'}));const src=blobUrl(up);
@@ -1723,7 +1752,7 @@ async function delMonth(m){
 const when=ts=>{const d=new Date(ts);return d.toLocaleDateString('he-IL')+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})};
 function archHTML(){
   const R=repList(),P=proj(),H=hoList();
-  const pdfs=L=>L.length?`<div class="pdfs">${L.map(r=>`<div class="arow pdf" data-rid="${esc(r.id)}"><div><b>PDF שהופק ${esc(when(r.ts))}</b><small>${r.by?'הופק ע״י '+esc(r.by)+' · ':''}${r.pages?r.pages+' עמודים':''}${r.size?' · '+(r.size/1048576).toFixed(1)+'MB':''}</small></div>
+  const pdfs=L=>L.length?`<div class="pdfs">${L.map(r=>`<div class="arow pdf" data-rid="${esc(r.id)}"><div><b>PDF שהופק ${esc(when(r.ts))}</b><small>${r.by?'הופק ע״י '+esc(r.by)+' · ':''}${r.pages?r.pages+' עמודים':''}${r.size?' · '+(r.size/1048576).toFixed(1)+'MB':''}</small>${r.dbx?`<small class="dbx ok" title="${esc(r.dbx.path)}">☁ גובה לדרופבוקס – גרסה ${esc(r.dbx.v)}</small>`:r.dbxErr?`<small class="dbx bad">☁ הגיבוי לדרופבוקס נכשל: ${esc(r.dbxErr)}</small>`:DBX.on?'<small class="dbx">☁ ממתין לגיבוי בדרופבוקס…</small>':''}</div>
     <div class="acts">${safeSrc(r.src)?`<a class="btn" href="${esc(r.src)}" target="_blank" rel="noopener">פתיחה</a>`:''}<button class="btn" data-ar="dl">הורדה</button>${/^https:\/\//.test(r.url||'')?`<button class="btn" data-ar="cp">העתק קישור</button>`:''}<button class="btn x" data-ar="del">מחק</button></div></div>`).join('')}</div>`:'<p class="note" style="margin:4px 0 0">עדיין לא הופק PDF</p>';
   const item=(key,title,meta,L)=>`<div class="aitem" data-key="${esc(key)}"><div class="arow"><div><b>${esc(title)}</b><small>${esc(meta)}</small></div>
     <div class="acts"><button class="btn p" data-it="open">פתח</button><button class="btn" data-it="dup">שכפל</button><button class="btn" data-it="tpl">שמור כתבנית</button><button class="btn x" data-it="del">מחק</button></div></div>${pdfs(L)}</div>`;
@@ -2248,7 +2277,7 @@ async function makePdf(){
     const blob=await pdfBlob(R,(i,t)=>{n.textContent=`אורז תמונות ${i}/${t}…`},440,false,linkOf);
     if(location.hostname==='localhost')window.__pdf=blob;
     {const H=HO();n.textContent='שומר עותק בארכיון…';
-      try{const rec=await archivePdf(blob,H?{kind:H.kind,hid:H.id,label:hoLabel(H),title:H.title||'',pages:R.pages.length}:{kind:'m',month:S.month,label:'דוח חודשי – '+mName(S.month),title:'דוח פיקוח באתר',pages:R.pages.length});if(rec)toast('נשמר עותק בארכיון ✓')}catch(_){toast('שמירה בארכיון נכשלה')}}
+      try{const rec=await archivePdf(blob,H?{kind:H.kind,hid:H.id,label:hoLabel(H),title:H.title||'',pages:R.pages.length}:{kind:'m',month:S.month,label:'דוח חודשי – '+mName(S.month),title:'דוח פיקוח באתר',pages:R.pages.length});if(rec){toast('נשמר עותק בארכיון ✓');setTimeout(dbxKick,4000)}}catch(_){toast('שמירה בארכיון נכשלה')}}
     if(!S.dl){toast('הורדה לא זמינה בתצוגה הזו – פתח את הדף בדפדפן');return}
     n.textContent=`${R.pages.length} עמודים · ${(blob.size/1048576).toFixed(1)}MB – ממתין לאישור הורדה`;
     const H=HO();await S.dl.save({filename:H?`${H.title||'פרוטוקול מסירה'} - ${hoLabel(H)} - ${H.address||proj().address}.pdf`.replace(/[\\/:*?"<>|]/g,'-'):`דוח פיקוח ${mName(S.month)} - ${proj().address}.pdf`,data:blob});toast('הדוח נשמר ✓');
