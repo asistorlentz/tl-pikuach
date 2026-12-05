@@ -138,6 +138,7 @@ header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text
 #lb[open]{display:flex;flex-direction:column;align-items:center;gap:8px}
 #lb img{flex:1;min-height:0;max-width:100%;object-fit:contain}#lbX{align-self:flex-start}#lbC{margin:0;text-align:center;font-weight:600}
 .pages img{display:block;width:100%;max-width:794px;margin:0 auto 14px;background:#fff;box-shadow:0 2px 14px #0003}
+.verbar{background:#eef6fc;border:1px solid #b9dcf2;border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:13.5px;line-height:1.5}.verlater{margin-top:6px;color:#a35a00;font-weight:600}.verlater .btn{margin-top:4px;font-size:13px}
 .stnote{display:block;margin-top:4px;color:#a35a00;font-weight:600;font-size:12.5px}
 .inbox{position:fixed;bottom:14px;inset-inline:10px;z-index:8;background:#0d4f7a;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 6px 20px #0004;font-weight:600;font-size:14.5px}.inbox span{flex:1}.inbox .btn{background:#fff2;color:#fff;border-color:#fff5}
 .toast{position:fixed;bottom:84px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#0d2a3f;color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none}
@@ -337,7 +338,7 @@ dialog{border-radius:14px}
     <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
     <button id="expAll" role="menuitem">גיבוי כל הפרויקטים (ZIP)</button>
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
-    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 24</div></div></div>
+    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 25</div></div></div>
 </header>
 <div class="wrap">
 <nav id="nav">
@@ -504,17 +505,28 @@ const DEF_APT=["סימון הדירה לקראת בניית שורה ראשונ�
 const APT_TEMPLATE=()=>DEF_APT.map((d,i)=>({id:'a'+(i+1),desc:d,status:'טרם החל',date:''}));
 const blankProject=()=>({address:'',developer:'',contractor:'',start:'',duration:'',endPlanned:'',scheduleNote:'',render:'',map:'',inspectors:clone((S.defaults&&S.defaults.inspectors)||[{name:'',email:'',role:'פיקוח דיירים'}])});
 const listInfo=P=>({address:P.address||'',developer:P.developer||'',contractor:P.contractor||'',start:P.start||'',render:P.render||'',ts:Date.now()});
-const proj=()=>S.meta.project||(isSeed()?S.seed.project:{...blankProject(),...(S.plist.get(S.pid)||{})});
-const status=()=>(S.meta.status||{rows:isSeed()?S.seed.status:TEMPLATE()}).rows;
+/* month snapshots: project details, status tables and apartment details are kept per month.
+   A month sees the latest version saved at or before it; an edit made while a month is selected applies from that month on – earlier months never change. */
+const VMETA=['project','status','apts'];
+const vkey=(k,m)=>VMETA.includes(k)&&m!=='base'?k+'@'+(m||S.month||defaultMonth()):k;
+function metaAt(k,m){m=m||S.month||'9999-99';const M=S.meta||{};let best,bm='';for(const id in M)if(id.startsWith(k+'@')){const mm=id.slice(k.length+1);if(mm<=m&&mm>bm){bm=mm;best=M[id]}}return best||M[k]}
+const verOf=(k,m)=>{m=m||S.month;let bm='';for(const id in S.meta||{})if(id.startsWith(k+'@')){const mm=id.slice(k.length+1);if(mm<=m&&mm>bm)bm=mm}return bm};
+const laterVers=(k,m)=>Object.keys(S.meta||{}).filter(id=>id.startsWith(k+'@')&&id.slice(k.length+1)>(m||S.month)).map(id=>id.slice(k.length+1)).sort();
+const verBar=k=>{const v=verOf(k),L=laterVers(k);
+  return `<div class="verbar">📅 <b>גרסת ${esc(mName(S.month))}</b> – שינוי כאן חל על ${esc(mName(S.month))} ועל החודשים שאחריו. דוחות של חודשים קודמים לא משתנים.${v&&v!==S.month?` <span class="note">(כרגע מוצגת הגרסה מ${esc(mName(v))} – השינוי הראשון ייצור גרסה ל${esc(mName(S.month))})</span>`:''}${L.length?`<div class="verlater">שים לב: ל${L.map(m=>esc(mName(m))).join(', ')} כבר יש גרסה ${L.length>1?'משלהם':'משלו'}, והשינויים כאן לא יעברו ${L.length>1?'אליהם':'אליו'}. <button class="btn" data-vcopy="${k}">העתק את הגרסה הזו גם ל${L.length>1?'חודשים האלה':esc(mName(L[0]))}</button></div>`:''}</div>`};
+async function verCopy(k){const L=laterVers(k);flush();if(!await ask(`להעתיק את הגרסה של ${mName(S.month)} גם ל${L.map(mName).join(', ')}? מה שנשמר בגרסאות שלהם יוחלף.`))return false;
+  const v=clone(metaAt(k));for(const m of L)await saveMeta(k,clone(v),m);toast('הועתק ✓');return true}
+const proj=()=>metaAt('project')||(isSeed()?S.seed.project:{...blankProject(),...(S.plist.get(S.pid)||{})});
+const status=()=>(metaAt('status')||{rows:isSeed()?S.seed.status:TEMPLATE()}).rows;
 /* the apartments status table goes into the report only once apartment photos exist (דירות – תיעוד), up to the report month */
 const aptDocStarted=m=>entries().some(e=>e.sec==='apt'&&!e.off&&(e.photos||[]).length&&(!m||e.date.slice(0,7)<=m));
 /* projects whose status tables were never filled get the current default tables (once) */
 const untouched=L=>Array.isArray(L)&&L.every(r=>(r.status||'טרם החל')==='טרם החל'&&!r.date);
-function migrateStatus(){const st0=S.meta&&S.meta.status;if(!st0||!S.pid||S._mig===S.pid)return;S._mig=S.pid;
+function migrateStatus(){const st0=S.meta&&metaAt('status');if(!st0||!S.pid||S._mig===S.pid)return;S._mig=S.pid;
   const same=(L,D)=>Array.isArray(L)&&L.length===D.length&&L.every((r,i)=>r.desc===D[i]);
-  if(untouched(st0.rows)&&untouched(st0.apt||[])&&!(same(st0.rows,DEF_STATUS)&&same(st0.apt||[],DEF_APT))){S.meta.status={rows:TEMPLATE(),apt:APT_TEMPLATE()};saveMeta('status',S.meta.status)}}
-const statusApt=()=>(S.meta.status&&S.meta.status.apt)||APT_TEMPLATE();
-const apts=()=>(S.meta.apts||{list:isSeed()?S.seed.apts:[]}).list;
+  if(untouched(st0.rows)&&untouched(st0.apt||[])&&!(same(st0.rows,DEF_STATUS)&&same(st0.apt||[],DEF_APT))){saveMeta('status',{rows:TEMPLATE(),apt:APT_TEMPLATE()},verOf('status',S.month)||'base')}}
+const statusApt=()=>((metaAt('status')||{}).apt)||APT_TEMPLATE();
+const apts=()=>(metaAt('apts')||{list:isSeed()?S.seed.apts:[]}).list;
 const summ=()=>(S.meta.summ||{map:isSeed()?S.seed.summaries:{}}).map;
 const msgs=()=>(S.meta.msgs||{map:{}}).map||{};
 function entries(){
@@ -534,10 +546,10 @@ function put(path,data){
   const run=()=>S.db.doc(path).set(data).catch(e=>{toast(e&&e.code==='quota_exceeded'?'האחסון מלא – לא נשמר':'השמירה נכשלה ('+(e&&e.code||'שגיאה')+')');throw e});
   chains[path]=(chains[path]||Promise.resolve()).then(run,run);return chains[path];
 }
-function saveMeta(k,obj){
-  S.meta[k]=obj;
+function saveMeta(k,obj,m){
+  const id=vkey(k,m);S.meta[id]=obj;
   if(k==='project'){const li=listInfo(obj);S.plist.set(S.pid,{...(S.plist.get(S.pid)||{}),...li});put('plist/'+S.pid,li)}
-  return put(base(S.pid)+'meta/'+k,obj);
+  return put(base(S.pid)+'meta/'+id,obj);
 }
 const timers={};
 const later=(k,fn)=>{if(timers[k])clearTimeout(timers[k].t);timers[k]={t:setTimeout(()=>{delete timers[k];fn()},700),fn}};
@@ -570,7 +582,8 @@ function drawCal(){
     const out=(start&&ym<start)||ym>now;
     return `<button class="mt${c||sm[ym]?' has':''}${ym===now?' now':''}${out?' out':''}" data-ym="${ym}" aria-pressed="${ym===S.month}"><b>${n}</b><small>${c?c+' רשומות':sm[ym]?'יש סיכום':ym===now?'החודש':'—'}</small></button>`}).join('');
 }
-$('#calG').onclick=ev=>{const b=ev.target.closest('[data-ym]');if(!b)return;S.month=b.dataset.ym;S.monthUser=1;S.draft.date='';$('#cal').close();render()};
+document.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.target.closest('[data-vcopy]');if(!b)return;ev.stopPropagation();ev.preventDefault();if(await verCopy(b.dataset.vcopy))render()},true);
+$('#calG').onclick=ev=>{const b=ev.target.closest('[data-ym]');if(!b)return;flush();S.month=b.dataset.ym;S.monthUser=1;S.draft.date='';$('#cal').close();render()};
 $('#calPrev').onclick=()=>{S.calYear--;drawCal()};
 $('#calNext').onclick=()=>{S.calYear++;drawCal()};
 $('#calX').onclick=()=>$('#cal').close();
@@ -697,7 +710,7 @@ function vHome(){
       const pid='p'+uid().slice(1);const P={...blankProject(),address:v('nA'),developer:v('nD'),contractor:v('nC'),start:$('#nS').value,duration:v('nM')};
       const tp=S.tpls&&S.tpls.get(($('#nT')||{}).value||'');if(tp&&tp.data.planNames)P.planNames=clone(tp.data.planNames);
       const s=st(pid);s.meta.project=P;s.meta.status={rows:tp&&tp.data.status?clone(tp.data.status):TEMPLATE(),apt:tp&&tp.data.statusApt?clone(tp.data.statusApt):APT_TEMPLATE()};S.plist.set(pid,listInfo(P));
-      openProject(pid,true);saveMeta('project',P);saveMeta('status',s.meta.status);toast('הפרויקט נפתח ✓');
+      openProject(pid,true);saveMeta('project',P,'base');saveMeta('status',s.meta.status,'base');toast('הפרויקט נפתח ✓');
     }
   };
 }
@@ -1042,7 +1055,7 @@ const PLANS=['אדריכלות','חשמל','אינסטלציה','ספרינקל�
 function vApts(){
   const L=JSON.parse(JSON.stringify(apts())),P=proj();
   const save=()=>saveMeta('apts',{list:L});
-  $('#main').innerHTML=`<h1>דירות - פרטים</h1><p class="note">הפרטים נשמרים פעם אחת ומופיעים בכל דוח חודשי.</p>
+  $('#main').innerHTML=`<h1>דירות - פרטים</h1>${verBar('apts')}
   <div class="card">${dropZone('map','מפת דירות (מודפסת בראש פרק הדירות בדוח)',P.map?{src:P.map,type:'image',name:'מפת דירות'}:null,'image/*')}</div>
   ${L.map((a,i)=>`<details class="card" data-i="${i}"${i===S.openApt?' open':''}><summary>${grip}דירה ${esc(a.num)} <span>· קומה ${esc(a.floor)} · ${esc(a.owners||'ללא פרטי דיירים')} · ${a.plans.filter(p=>p.status==='התקבל').length}/${a.plans.length} תוכניות</span></summary>
    <div class="grid">
@@ -1066,7 +1079,7 @@ function vApts(){
   <button class="btn p" id="addApt">+ הוסף דירה</button>`;
   const M=$('#main');
   M.oninput=ev=>{const t=ev.target,c=t.closest('[data-i]');if(!c)return;const a=L[+c.dataset.i];
-    if(t.dataset.k)a[t.dataset.k]=t.value;if(t.dataset.p)a.plans[+t.closest('[data-j]').dataset.j][t.dataset.p]=t.value;S.meta.apts={list:L};later('apts',save)};
+    if(t.dataset.k)a[t.dataset.k]=t.value;if(t.dataset.p)a.plans[+t.closest('[data-j]').dataset.j][t.dataset.p]=t.value;S.meta[vkey('apts')]={list:L};later('apts',save)};
   M.onclick=async ev=>{
     const t=ev.target;
     if(t.closest('.grip')){ev.preventDefault();return}
@@ -1103,12 +1116,12 @@ function vStatus(){
   const rowH=(k,r,i)=>`<div class="srow" data-i="${i}">${grip}<input data-k="desc" aria-label="תיאור" value="${esc(r.desc)}"><select data-k="status" aria-label="סטטוס">${STAT.map(s=>`<option${s===r.status?' selected':''}>${s}</option>`).join('')}</select><input type="date" data-k="date" aria-label="תאריך" value="${esc(r.date)}">
    <div class="acts"><button class="btn" data-act="dup" aria-label="שכפל שורה">שכפל</button><button class="btn x" data-act="del" aria-label="מחק שורה">מחק</button></div></div>`;
   const cnt=L=>{const d=L.filter(r=>r.status==='בוצע').length,w=L.filter(r=>r.status==='בתהליך').length;return `${d} בוצעו · ${w} בתהליך · ${L.length-d-w} טרם החלו`};
-  $('#main').innerHTML=`<h1>טבלת סטטוס בנייה</h1><p class="note">שתי טבלאות: הבניין והדירות. מעדכנים רק מה שהשתנה – הטבלאות עוברות אוטומטית לדוח הבא. גוררים בידית ⋮⋮ לשינוי סדר.</p>
+  $('#main').innerHTML=`<h1>טבלת סטטוס בנייה</h1>${verBar('status')}<p class="note">שתי טבלאות: הבניין והדירות. מעדכנים רק מה שהשתנה – הטבלאות עוברות אוטומטית לדוחות של החודשים הבאים. גוררים בידית ⋮⋮ לשינוי סדר.</p>
   <div class="stjump">${STB.map(T=>`<button class="btn" data-jump="${T.k}" style="--tc:${T.c};--tb:${T.bg}">${T.k==='rows'?'🏗 הבניין':'🏠 הדירות'}</button>`).join('')}</div>
   ${STB.map(T=>`<div class="card stab" data-tb="${T.k}" style="--tc:${T.c};--tb:${T.bg}"><div class="sthead"><div><h2>${T.t}</h2><span>${T.sub}</span>${T.k==='apt'&&!aptDocStarted(S.month)?'<small class="stnote">תופיע בדוח רק אחרי שיצולמו דירות בלשונית "דירות – תיעוד"</small>':''}</div><b class="stc">${cnt(D[T.k])}</b></div>
    <div class="slist">${D[T.k].map((r,i)=>rowH(T.k,r,i)).join('')}</div><button class="btn p" data-add="${T.k}" style="margin-top:10px">+ הוסף שלב</button></div>`).join('')}`;
   const M=$('#main');
-  M.oninput=ev=>{const t=ev.target,tr=t.closest('.srow');if(!tr)return;const k=t.closest('[data-tb]').dataset.tb;D[k][+tr.dataset.i][t.dataset.k]=t.value;S.meta.status={rows:D.rows,apt:D.apt};later('status',save)};
+  M.oninput=ev=>{const t=ev.target,tr=t.closest('.srow');if(!tr)return;const k=t.closest('[data-tb]').dataset.tb;D[k][+tr.dataset.i][t.dataset.k]=t.value;S.meta[vkey('status')]={rows:D.rows,apt:D.apt};later('status',save)};
   M.onchange=ev=>{if(ev.target.dataset.k==='status'){const c=ev.target.closest('.stab');c.querySelector('.stc').textContent=cnt(D[c.dataset.tb])}};
   M.onclick=async ev=>{
     const j=ev.target.closest('[data-jump]');if(j){const c=M.querySelector(`[data-tb="${j.dataset.jump}"]`);scrollTo({top:c.getBoundingClientRect().top+scrollY-118,behavior:'smooth'});return}
@@ -1133,7 +1146,7 @@ const docsUI=L=>{const n=L.filter(d=>d.file).length;
 function vProject(){
   const P=JSON.parse(JSON.stringify(proj()));
   const render=P.render?{src:P.render,type:'image',name:'הדמיה'}:null;
-  $('#main').innerHTML=`<h1>פרטי פרויקט</h1>
+  $('#main').innerHTML=`<h1>פרטי פרויקט</h1>${verBar('project')}
   <div class="card"><div class="grid">
    <label class="f">כתובת האתר<input data-k="address" value="${esc(P.address)}"></label>
    <label class="f">יזם<input data-k="developer" value="${esc(P.developer)}"></label>
@@ -1160,7 +1173,7 @@ function vProject(){
     if(t.dataset.k)P[t.dataset.k]=t.value;
     if(t.dataset.n)P.inspectors[+t.closest('tr').dataset.i][t.dataset.n]=t.value;
     if(t.dataset.dn)P.docs[+t.closest('.docrow').dataset.d][t.dataset.dn]=t.value;
-    if(t.dataset.k||t.dataset.n||t.dataset.dn){S.meta.project=P;later('project',()=>saveMeta('project',P))}};
+    if(t.dataset.k||t.dataset.n||t.dataset.dn){S.meta[vkey('project')]=P;later('project',()=>saveMeta('project',P))}};
   M.onclick=async ev=>{const rm=ev.target.closest('[data-rm]');
     if(ev.target.closest('#addIns')){flush();P.inspectors.push({name:'',email:'',role:'פיקוח דיירים'});await saveMeta('project',P);vProject();const q=$('#main').querySelectorAll('[data-n=name]');q[q.length-1].focus();return}
     const di=ev.target.closest('[data-delins]');if(di){const i=+di.dataset.delins;if(!await ask(`להסיר את ${P.inspectors[i].name||'המפקח'} מרשימת המפקחים?`))return;flush();P.inspectors.splice(i,1);await saveMeta('project',P);vProject();return}
@@ -2277,7 +2290,7 @@ async function startApp(){
   S.ready=true;userUI();if(navigator.onLine)loadMe();let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
   const h=location.hash.slice(1);
   if(last&&h&&h!=='home'){S.pid=last;const s=st(last);S.meta=s.meta;S.dbEnt=s.dbEnt;S.month=defaultMonth();if(/^h(info|intro|notes|find|rep)$/.test(h)){try{S.hid=localStorage.getItem('tl.hid')||''}catch(_){}}}
-  if(location.hostname==='localhost'){window.__S=S;window.__T={reportInput,saveEntry,saveMeta,aptDocStarted,migrateStatus,loadThumb,buildPages,repKey,layout:(I)=>layout(I)}}
+  if(location.hostname==='localhost'){window.__S=S;window.__T={render:()=>render(),reportInput,saveEntry,saveMeta,aptDocStarted,migrateStatus,loadThumb,buildPages,repKey,layout:(I)=>layout(I)}}
   connect();render();
   setTimeout(()=>cloud.repair().catch(()=>{}),1500);
   if(/[?&]shared=1/.test(location.search)){history.replaceState(null,'',location.pathname+location.hash)}
