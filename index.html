@@ -1892,7 +1892,8 @@ function layout(I){
     const tt=typeof o.title==='string'?{text:o.title,style:'plain',size:'m',align:o.center?'c':'r'}:o.title,titleH=headH(tt);
     /* the smallest piece of the first row that can stand alone (text + one line of photos): if even that does not fit, start the table on a new page so its title and header are never left empty at the bottom */
     const minRow=r=>Math.max(30,...r.map((cell,i)=>{const t=lines(cell,i).length*LH+lks(cell).length*LH;return Math.max(t,imgLines(cell,i)?cell.ih:0)+PAD*2}));
-    const first=rows.length?Math.min(minRow(rows[0]),BOT-TOP-titleH-HH):30;
+    /* mirror the row loop below: a first row that fits a page is moved whole (never split), so the title must move with it */
+    const r0=rows.length?rowH(rows[0]):30,first=Math.min(rows.length?(r0<=BOT-TOP-HH?r0:minRow(rows[0])):30,BOT-TOP-titleH-HH);
     if(y+titleH+HH+first>BOT&&y>TOP)newPage();
     head(tt);
     header();
