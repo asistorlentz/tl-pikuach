@@ -62,6 +62,7 @@ label.f>*{margin-top:4px}
 table.t{width:100%;border-collapse:collapse}table.t td,table.t th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:start;vertical-align:middle}
 table.t th{font-size:13px;color:var(--mute)}
 .note{font-size:13px;color:var(--mute)}
+.phn{font-size:12px;color:var(--mute);margin:6px 2px 2px;font-weight:600}.phn.z{font-weight:400;opacity:.8}
 .bar{position:sticky;top:60px;z-index:3;background:var(--bg);padding:8px 0;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 #paperWrap{overflow-x:auto;background:light-dark(#dfe6ec,#08111a);border-radius:14px;padding:16px}
 .drop{display:flex;gap:12px;align-items:center;border:2px dashed var(--line);border-radius:12px;padding:10px;min-height:90px;cursor:pointer;margin-top:6px;background:var(--bg)}
@@ -730,7 +731,7 @@ function erow(e,apt){
    </div>
    ${e.sec==='ext'?'':`<textarea data-f="work" rows="2" placeholder="${e.sec==='aptnote'?'מה נמצא ומה צריך לתקן':'מלאכה / הערה'}">${esc(e.work)}</textarea>`}
    ${e.sec==='aptnote'?aiBox(e,'aptnote'):''}
-   <div class="phs">${(e.photos||[]).map((p,k)=>`<div class="pht" data-k="${k}"><img src="${esc(safeSrc(ph(p)))}" alt="תמונה ${k+1}" data-act="ann">${isVid(p)?'<span class="vbadge" aria-label="סרטון">▶</span>':''}${p&&p.marks&&p.marks.length?'<span class="mk">מסומן</span>':''}
+   ${phCount(e.photos)}<div class="phs">${(e.photos||[]).map((p,k)=>`<div class="pht" data-k="${k}"><img src="${esc(safeSrc(ph(p)))}" alt="תמונה ${k+1}" data-act="ann">${isVid(p)?'<span class="vbadge" aria-label="סרטון">▶</span>':''}${p&&p.marks&&p.marks.length?'<span class="mk">מסומן</span>':''}
      <button class="pa" data-act="ann" aria-label="${isVid(p)?'הפעלת הסרטון':'סימון עיגול, חץ או טקסט על התמונה'}">${isVid(p)?'▶ הפעל':PA}</button>
      <button class="pd" data-act="rmph" aria-label="מחק תמונה">×</button></div>`).join('')}
     ${addTiles(`ent:${esc(e.id)}`)}
@@ -1287,7 +1288,10 @@ $('#pickB').onclick=async ev=>{
 /* photo strip with marking, delete and caption – shared by notes and defects */
 const capOf=p=>(p&&typeof p==='object'&&p.cap)||'';
 const withCap=(p,cap)=>typeof p==='string'?(cap?{src:p,cap}:p):{...p,cap};
-const phStrip=(ps,z)=>`<div class="phs">${(ps||[]).map((p,k)=>`<div class="phc" data-k="${k}"><div class="pht"><img src="${esc(safeSrc(ph(p)))}" alt="תמונה ${k+1}" data-act="ann">${isVid(p)?'<span class="vbadge" aria-label="סרטון">▶</span>':''}${p&&p.marks&&p.marks.length?'<span class="mk">מסומן</span>':''}
+const phCount=ps=>{const a=(ps||[]).filter(Boolean),v=a.filter(isVid).length,n=a.length-v;
+  const t=!a.length?'אין תמונות':[n?(n===1?'תמונה אחת':n+' תמונות'):'',v?(v===1?'סרטון אחד':v+' סרטונים'):''].filter(Boolean).join(' · ');
+  return `<div class="phn${a.length?'':' z'}" aria-live="polite">📷 ${t}</div>`};
+const phStrip=(ps,z)=>`${phCount(ps)}<div class="phs">${(ps||[]).map((p,k)=>`<div class="phc" data-k="${k}"><div class="pht"><img src="${esc(safeSrc(ph(p)))}" alt="תמונה ${k+1}" data-act="ann">${isVid(p)?'<span class="vbadge" aria-label="סרטון">▶</span>':''}${p&&p.marks&&p.marks.length?'<span class="mk">מסומן</span>':''}
    <button class="pa" data-act="ann" aria-label="${isVid(p)?'הפעלת הסרטון':'סימון עיגול, חץ או טקסט על התמונה'}">${isVid(p)?'▶ הפעל':PA}</button>
    <button class="pd" data-act="rmph" aria-label="מחק תמונה">×</button></div><input data-cap="${k}" placeholder="כיתוב" aria-label="כיתוב לתמונה ${k+1}" value="${esc(capOf(p))}"></div>`).join('')}
   ${addTiles(z)}</div>`;
