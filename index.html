@@ -338,7 +338,7 @@ dialog{border-radius:14px}
     <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
     <button id="expAll" role="menuitem">גיבוי כל הפרויקטים (ZIP)</button>
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
-    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 27</div></div></div>
+    <button id="logout" role="menuitem">יציאה</button><div class="note" style="text-align:center;padding:4px 0 2px;font-size:11px">גרסה 28</div></div></div>
 </header>
 <div class="wrap">
 <nav id="nav">
@@ -1868,7 +1868,7 @@ function loadThumb(src){src=safeSrc(src);if(!src)return Promise.resolve(null);
       const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);bmp.close&&bmp.close();
       const tb=await new Promise(q=>c.toBlob(q,'image/jpeg',.85));c.width=c.height=0;
       const i=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(tb)});
-      i._orig=src;i._ow=ow;i._oh=oh;return i}
+      i._orig=src;i._src=src;i._ow=ow;i._oh=oh;return i}
     catch(_){thumbCache.delete(src);return loadImg(src)}}));
   return thumbCache.get(src)}
 function drawImg(c,img,x,y,w,h,contain){
