@@ -1890,7 +1890,9 @@ function layout(I){
       for(const l of lks(cell)){const t=clip(l.t,w-PAD*2,SZ);text(t,x0+w-PAD,ty,SZ,400,{u:1,color:l.src?'#0b5fa5':'#111'});if(l.src){const W=tw(t,SZ);ops.lk.push({x:x0+w-PAD-W-2,y:ty-15,w:W+4,h:LH,src:l.src,name:l.name,type:l.type})}ty+=LH}
       if(cell.imgs){const pr=perRow(cell,i);cell.imgs.forEach((it,j)=>{const cx=x0+w-PAD-cell.iw-(j%pr)*(cell.iw+GAP),cy=y+PAD+Math.floor(j/pr)*(cell.ih+GAP);pic(it.im,cx,cy,cell.iw,cell.ih,cell.contain,it.cap)})}});y+=h};
     const tt=typeof o.title==='string'?{text:o.title,style:'plain',size:'m',align:o.center?'c':'r'}:o.title,titleH=headH(tt);
-    const first=rows.length?Math.min(rowH(rows[0]),260):30;
+    /* the smallest piece of the first row that can stand alone (text + one line of photos): if even that does not fit, start the table on a new page so its title and header are never left empty at the bottom */
+    const minRow=r=>Math.max(30,...r.map((cell,i)=>{const t=lines(cell,i).length*LH+lks(cell).length*LH;return Math.max(t,imgLines(cell,i)?cell.ih:0)+PAD*2}));
+    const first=rows.length?Math.min(minRow(rows[0]),BOT-TOP-titleH-HH):30;
     if(y+titleH+HH+first>BOT&&y>TOP)newPage();
     head(tt);
     header();
