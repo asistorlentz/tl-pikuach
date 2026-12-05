@@ -609,15 +609,15 @@ const defaultMonth=()=>{const sm=savedMonth();if(sm)return sm;const e=entries();
 const defDate=()=>today().startsWith(S.month)?today():S.month+'-01';
 function subscribe(pid){
   if(!S.db||S.subs[pid])return;S.subs[pid]=1;const b=base(pid),s=st(pid);s.rd=s.rd||{};
-  S.db.collection(b+'entries').onSnapshot(q=>{s.rd.entries=1;s.dbEnt=new Map(q.docs.map(d=>[d.id,d.data()]));if(S.pid===pid)S.dbEnt=s.dbEnt;if(!s.mset&&q.docs.length&&S.pid===pid){s.mset=1;if(!S.monthUser&&!savedMonth(pid)){S.month=defaultMonth();if($('#cal').open){S.calYear=+S.month.slice(0,4);drawCal()}render()}}if(!q.metadata.fromCache)$('#mode').textContent='נשמר בענן';render()},()=>{});
-  S.db.collection(b+'meta').onSnapshot(q=>{s.rd.meta=1;for(const d of q.docs)s.meta[d.id]=d.data();if(S.pid===pid&&!q.metadata.fromCache){migrateStatus();setTimeout(runFix1,1500)}render()},()=>{});
+  S.db.collection(b+'entries').onSnapshot(q=>{s.rd.entries=1;if(!q.metadata.fromCache)s.rd.entSrv=1;s.dbEnt=new Map(q.docs.map(d=>[d.id,d.data()]));if(S.pid===pid)S.dbEnt=s.dbEnt;if(!s.mset&&q.docs.length&&S.pid===pid){s.mset=1;if(!S.monthUser&&!savedMonth(pid)){S.month=defaultMonth();if($('#cal').open){S.calYear=+S.month.slice(0,4);drawCal()}render()}}if(!q.metadata.fromCache)$('#mode').textContent='נשמר בענן';render()},()=>{});
+  S.db.collection(b+'meta').onSnapshot(q=>{s.rd.meta=1;if(!q.metadata.fromCache)s.rd.metaSrv=1;for(const d of q.docs)s.meta[d.id]=d.data();if(S.pid===pid&&!q.metadata.fromCache){migrateStatus();setTimeout(runFix1,1500)}render()},()=>{});
   S.db.collection(b+'ho').onSnapshot(q=>{s.rd.ho=1;s.ho=new Map(q.docs.map(d=>[d.id,{...d.data(),id:d.id}]));render()},()=>{});
   S.db.collection(b+'hof').onSnapshot(q=>{s.rd.hof=1;s.hof=new Map(q.docs.map(d=>[d.id,d.data()]));render()},()=>{});
   S.db.collection(b+'reports').onSnapshot(q=>{s.rd.reports=1;s.reps=new Map(q.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if(view()==='archive'||view()==='all')render()},()=>{});
   S.db.collection(b+'links').onSnapshot(q=>{s.rd.links=1;for(const d of q.docs){const v=d.data();if(v&&v.src&&/^https:\/\//.test(v.url||''))s.links.set(v.src,v)}},()=>{});
 }
 function openProject(pid,pick){
-  flush();S.pid=pid;S.hid='';S.monthUser=0;const s=st(pid);S.meta=s.meta;S.dbEnt=s.dbEnt;S.edit=null;S.draft={sec:'ext',apt:'',photos:[]};S.openApt=0;
+  flush();S.pid=pid;S.hid='';S.monthUser=0;const s=st(pid);S.meta=s.meta;S.dbEnt=s.dbEnt;S.edit=null;S.draft={sec:'ext',apt:'',photos:[]};S.openApt=-1;
   try{localStorage.setItem('tl.pid',pid);localStorage.setItem('tl.hid','')}catch(_){}
   subscribe(pid);S.month=defaultMonth();
   if(location.hash!=='#project')location.hash='#project';else render();
@@ -724,7 +724,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=38;
+const APPV=39;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -766,6 +766,7 @@ function render(){
   if(a&&$('#main').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){S.pending=true;return}
   S.pending=false;keepDraft();
   const v=view(),hv=/^h(info|intro|notes|find|rep)$/.test(v);
+  if(v==='apts'&&S.lastView!=='apts')S.openApt=-1;S.lastView=v;
   if(hv&&!S.hid){location.hash='#project';return}
   if(!hv&&!['home','design','templates','archive','all'].includes(v)&&S.hid){S.hid='';try{localStorage.setItem('tl.hid','')}catch(_){}}
   drawHeader(v==='home'||v==='design'||v==='templates'||v==='all');document.querySelectorAll('nav a').forEach(x=>x.toggleAttribute('aria-current',x.hash==='#'+v));
@@ -1797,7 +1798,7 @@ async function archClick(ev){
     if(b.dataset.ar==='dl'){if(!S.dl){toast('הורדה לא זמינה בתצוגה הזו');return}try{const blob=await blobOf(r.src);await S.dl.save({filename:`${r.label||'דוח'} - ${proj().address||''}.pdf`.replace(/[\\/:*?"<>|]/g,'-'),data:blob});toast('נשמר ✓')}catch(e){toast(e&&e.code==='declined'?'ההורדה בוטלה':'ההורדה נכשלה')}return}
     if(b.dataset.ar==='del'){if(!await askDel(`למחוק את עותק ה-PDF של "${r.label}" שהופק ב-${when(r.ts)}?`))return;const{id,...rest}=r;st(S.pid).reps.set(id,{...r,deleted:true});await put(base(S.pid)+'reports/'+id,{...rest,deleted:true});toast('העותק נמחק');vArchive()}}
 const reArch=()=>(view()==='all'?vAll:vArchive)();
-function ctxPid(pid){if(S.pid===pid)return;flush();S.pid=pid;S.hid='';const s=st(pid);S.meta=s.meta;S.dbEnt=s.dbEnt;S.edit=null;S.openApt=0;subscribe(pid);try{localStorage.setItem('tl.pid',pid);localStorage.setItem('tl.hid','')}catch(_){}}
+function ctxPid(pid){if(S.pid===pid)return;flush();S.pid=pid;S.hid='';const s=st(pid);S.meta=s.meta;S.dbEnt=s.dbEnt;S.edit=null;S.openApt=-1;subscribe(pid);try{localStorage.setItem('tl.pid',pid);localStorage.setItem('tl.hid','')}catch(_){}}
 function inPid(pid,fn){const o={pid:S.pid,meta:S.meta,dbEnt:S.dbEnt,hid:S.hid};const s=st(pid);S.pid=pid;S.meta=s.meta;S.dbEnt=s.dbEnt;S.hid='';try{return fn()}finally{Object.assign(S,{pid:o.pid,meta:o.meta,dbEnt:o.dbEnt,hid:o.hid})}}
 function vAll(){
   const PL=projects().sort((a,b)=>(a.address||'').localeCompare(b.address||'','he'));PL.forEach(p=>subscribe(p.id));
@@ -1911,7 +1912,11 @@ function wrap(t,width,sz,w){
 const clip=(t,w,sz)=>{t=String(t);if(tw(t,sz)<=w)return t;while(t.length>1&&tw(t+'…',sz)>w)t=t.slice(0,-1);return t+'…'};
 const imgCache=new Map();
 function loadImg(src){src=safeSrc(src);if(!src)return Promise.resolve(null);
-  if(!imgCache.has(src))imgCache.set(src,new Promise(r=>{const i=new Image();i._src=src;if(/^https:/.test(src))i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);i.src=src}));return imgCache.get(src)}
+  if(!imgCache.has(src))imgCache.set(src,(async()=>{for(let t=0;t<3;t++){
+      const i=await new Promise(r=>{const i=new Image();i._src=src;if(/^https:/.test(src))i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>r(null);
+        const to=setTimeout(()=>r(null),25000);i.addEventListener('load',()=>clearTimeout(to));i.src=t&&/^https:/.test(src)?src+(src.includes('?')?'&':'?')+'r='+t:src});
+      if(i){i._src=src;return i}if(!navigator.onLine)break;await new Promise(r=>setTimeout(r,1200*(t+1)))}
+    imgCache.delete(src);return null})());return imgCache.get(src)}
 /* report photos: a small copy (≤1000px) for drawing the pages, so dozens of photos don't exhaust the phone's memory.
    _orig/_ow/_oh keep the original so the PDF still embeds the full-quality photo. */
 const PAGE_LOAD=Math.random().toString(36).slice(2);
@@ -2124,7 +2129,12 @@ async function reportInput(){
   const [render,map,hd,sched]=await Promise.all([loadImg(P.render),loadImg(P.map),loadImg(des().header),P.schedule&&P.schedule.type==='image'?loadImg(P.schedule.src):null]);
   const docs=[];for(const d of P.docs||[]){if(d.off||!(d.file||(d.note||'').trim()||(d.name||'').trim()))continue;docs.push({d,im:d.file&&d.file.type==='image'?await loadImg(d.file.src):null})}
   const apts2=await Promise.all(apts().map(async a=>({...a,plans:a.plans,ents:await withImgs(es.filter(e=>e.sec==='apt'&&e.apt===a.num)),notes:await withImgs(es.filter(e=>e.sec==='aptnote'&&e.apt===a.num))})));
-  return {P,m,render,map,hd,sched,docs,status:status(),statusApt:aptDocStarted(m)?statusApt():[],summary:summ()[m],msgs:(msgs()[m]||'').split('\n').map(x=>x.trim()).filter(Boolean),ext:await withImgs(es.filter(e=>e.sec==='ext')),com:await withImgs(es.filter(e=>e.sec==='common')),apts:apts2};
+  const ext=await withImgs(es.filter(e=>e.sec==='ext')),com=await withImgs(es.filter(e=>e.sec==='common'));
+  const miss=[];if(P.render&&!render)miss.push('הדמיית הפרויקט');if(P.map&&!map)miss.push('מפת הדירות');if(P.schedule&&P.schedule.type==='image'&&!sched)miss.push('לוח הזמנים');
+  for(const x of docs)if(x.d.file&&x.d.file.type==='image'&&!x.im)miss.push(x.d.name||'מסמך מצורף');
+  let want=0,got=0;for(const e of[...ext,...com,...apts2.flatMap(a=>[...a.ents,...a.notes])]){want+=(e.photos||[]).filter(p=>!isVid(p)).length;got+=e.imgs.length}
+  if(want>got)miss.push(`${want-got} תמונות`);S.repMiss=miss;
+  return {P,m,render,map,hd,sched,docs,status:status(),statusApt:aptDocStarted(m)?statusApt():[],summary:summ()[m],msgs:(msgs()[m]||'').split('\n').map(x=>x.trim()).filter(Boolean),ext,com,apts:apts2};
 }
 const footerText=(c,i,N,issue,yy)=>{const D=des();c.fillStyle=D.fcolor;c.font=fnt(11,600);c.direction='rtl';c.textAlign='right';if(D.fpage)c.fillText(`עמוד ${i} מתוך ${N}`,770,yy);
   c.textAlign='center';c.fillText(clip(D.foot||'',D.fpage||D.fdate?560:740,11),PW/2,yy);
@@ -2242,6 +2252,10 @@ function vReport(){
   <p class="note" style="margin-top:0"><a href="#archive">ארכיון דוחות שהופקו (${repList().filter(r=>R0?r.hid===R0.id:r.kind==='m').length} מהדוח הזה)</a></p>
   <p class="note" id="mediaN" style="color:var(--red)"></p><div id="paperWrap"><div class="pages" id="pages"></div></div>`;
   $('#pdf').onclick=makePdf;
+  /* build only from the full, up-to-date project data – not from a half-loaded copy */
+  if(!R0&&S.pid){const rd=st(S.pid).rd||{};S.repWait=S.repWait||Date.now();
+    if(navigator.onLine&&!(rd.metaSrv&&rd.entSrv)&&Date.now()-S.repWait<15000){$('#pdfN').textContent='טוען את כל נתוני הפרויקט מהענן…';setTimeout(()=>{if(view()==='report')render()},700);return}}
+  S.repWait=0;
   const key=repKey();
   let busy=null;try{busy=sessionStorage.getItem('tl.repBusy')}catch(_){}
   /* the flag survives only if the page died while building (same report, earlier page load) */
@@ -2251,6 +2265,9 @@ function vReport(){
     if(!S.rep||S.rep.key!==key||!$('#pages'))return;
     $('#pages').innerHTML=S.rep.urls.map((u,i)=>`<img src="${esc(u)}" alt="עמוד ${i+1}" data-pg="${i}">`).join('');
     $('#pdfN').textContent=`${R.pages.length} עמודים · ${info}`;$('#pdf').disabled=false;
+    const mi=!R0&&S.repMiss&&S.repMiss.length?S.repMiss:null,mn=$('#mediaN');
+    if(mi&&mn){mn.innerHTML=`⚠ לא נטענו לדוח: ${esc(mi.join(', '))}. <button class="btn" id="repAgain">טען שוב בקפדנות</button>`;
+      $('#repAgain').onclick=()=>{imgCache.clear();thumbCache.clear();S.rep=null;S.repMiss=null;S.repForce=1;try{sessionStorage.removeItem('tl.repBusy')}catch(_){}render()}}
   }).catch(()=>{const e=$('#pdfN');if(e)e.textContent='הכנת העמודים נכשלה'}).finally(()=>{try{sessionStorage.removeItem('tl.repBusy')}catch(_){}S.repForce=0});
   $('#main').onclick=ev=>{const im=ev.target.closest('img[data-pg]');if(!im||!S.rep)return;const P=S.rep.R.pages[+im.dataset.pg];
     const r=im.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*PW,y=(ev.clientY-r.top)/r.height*PH;
@@ -2300,7 +2317,7 @@ async function makePdf(){
   finally{b.disabled=false;n.textContent=old}
 }
 
-$('#main').addEventListener('toggle',ev=>{const t=ev.target;if(t.matches&&t.matches('details[data-i]')&&t.open)S.openApt=+t.dataset.i},true);
+$('#main').addEventListener('toggle',ev=>{const t=ev.target;if(t.matches&&t.matches('details[data-i]')){if(t.open)S.openApt=+t.dataset.i;else if(S.openApt===+t.dataset.i)S.openApt=-1}},true);
 
 /* ---------- boot ---------- */
 addEventListener('hashchange',()=>{if(view()!=='visit'&&S.edit){S.edit=null;S.draft={sec:'ext',apt:'',photos:[]}}if(view()==='home')flush();render();scrollTo(0,0)});
