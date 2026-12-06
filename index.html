@@ -62,6 +62,12 @@ label.f>*{margin-top:4px}
 table.t{width:100%;border-collapse:collapse}table.t td,table.t th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:start;vertical-align:middle}
 table.t th{font-size:13px;color:var(--mute)}
 .note{font-size:13px;color:var(--mute)}
+.nitem{display:flex;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:var(--card)}.nitem.off{opacity:.55}
+.nimg{width:104px;height:104px;flex:none;border:2px dashed var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-size:12px;text-align:center;overflow:hidden;color:var(--blue2)}
+.nimg img{width:100%;height:100%;object-fit:cover}.nimg svg{width:26px;height:26px}.nimg.over{border-color:var(--blue)}
+.nbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}.nbody .nt{display:flex;gap:6px;align-items:center}.nbody .nt select{flex:1;min-width:0}
+.nkd{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.nmon{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.nmon input{width:auto}
 .docrow{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;background:var(--card)}.docrow.off{opacity:.55}
 .docrow .dtop{display:flex;gap:6px;align-items:center}.docrow .dtop input{flex:1;min-width:0}
 .docrow .dfile{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0;padding:8px;border:2px dashed var(--blue);border-radius:8px;cursor:pointer;color:var(--blue2);font-weight:700}
@@ -813,7 +819,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=63;
+const APPV=64;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1357,7 +1363,8 @@ function vProject(){
    <label class="f">יזם<input data-k="developer" value="${esc(P.developer)}"></label>
    <label class="f">קבלן מבצע<input data-k="contractor" value="${esc(P.contractor||'')}"></label>
   </div>
-  ${dropZone('render','תמונת הדמיה (עמוד השער – מופיעה גם בכל דוחות המסירה)',render,'image/*')}</div>
+  ${dropZone('render','תמונת הדמיה (עמוד השער – מופיעה גם בכל דוחות המסירה)',render,'image/*')}
+  <label class="sw" style="margin-top:10px"><input type="checkbox" data-nonews${P.noNews?'':' checked'}>עמוד "מה חדש בט.ל" בסוף הדוח החודשי</label></div>
   <h2>לוחות זמנים</h2>
   <div class="card"><div class="grid">
    <label class="f">תחילת העבודות<input type="date" data-k="start" value="${esc(P.start)}"></label>
@@ -1378,6 +1385,7 @@ function vProject(){
     if(t.dataset.k)P[t.dataset.k]=t.value;
     if(t.dataset.n)P.inspectors[+t.closest('tr').dataset.i][t.dataset.n]=t.value;
     if(t.dataset.dn)P.docs[+t.closest('.docrow').dataset.d][t.dataset.dn]=t.value;
+    if(t.dataset.nonews!=null){P.noNews=!t.checked;S.meta[vkey('project')]=P;flush();saveMeta('project',P);toast(t.checked?'העמוד יופיע בדוחות של הפרויקט':'העמוד לא יופיע בדוחות של הפרויקט');return}
     if(t.dataset.k||t.dataset.n||t.dataset.dn){S.meta[vkey('project')]=P;later('project',()=>saveMeta('project',P))}};
   M.onclick=async ev=>{const rm=ev.target.closest('[data-rm]');
     if(ev.target.closest('#addIns')){flush();P.inspectors.push({name:'',email:'',role:'פיקוח דיירים'});await saveMeta('project',P);vProject();const q=$('#main').querySelectorAll('[data-n=name]');q[q.length-1].focus();return}
@@ -2120,8 +2128,64 @@ function headDraw(c,t,y,D){if(!t.text)return;const sz=headSz(t),W=tw(t.text,sz,8
 function hdRect(img,D){if(!img)return null;const r=img.naturalWidth/img.naturalHeight;
   if(D.hmode==='banner'){let w=746,h=w/r;if(h>100){h=100;w=h*r}return[PW/2-w/2,8,w,h]}
   const h=Math.max(24,Math.min(100,+D.hh||70)),w=Math.min(746,h*r);return[D.hmode==='left'?XL:D.hmode==='center'?PW/2-w/2:XR-w,8,w,h]}
+/* ---------- company news ("מה חדש בט.ל"): a short, symbolic block at the end of every monthly report.
+   One agent-friendly data model: settings/news = {months:{'YYYY-MM':{items:[{id,kind,url,title,text,img,off}]}}};
+   look: settings/design.news = {on,title,sub,accent,cover}; brand brief for a future design/content agent: settings/design.brand = {voice,audience,edge} ---------- */
+const NKIND={facebook:['פייסבוק','#1877F2','לצפייה בפוסט בפייסבוק'],instagram:['אינסטגרם','#C13584','לצפייה באינסטגרם'],youtube:['יוטיוב','#D62A20','לצפייה בסרטון'],tiktok:['טיקטוק','#111111','לצפייה בסרטון'],linkedin:['לינקדאין','#0A66C2','לצפייה בלינקדאין'],video:['סרטון','#37474F','לצפייה בסרטון'],article:['מאמר','#2E7D32','לקריאת המאמר'],press:['כתבה','#6A4C93','לקריאת הכתבה'],web:['אתר','#546E7A','למעבר לאתר'],image:['תמונה','#8D6E63','']};
+const NEWS0=()=>({on:true,title:'מה חדש בט.ל הנדסה',sub:'',accent:'#1c6fb5',cover:true});
+const newsD=()=>{const n={...NEWS0(),...(des().news||{})};if(!/^#[0-9a-f]{6}$/i.test(n.accent||''))n.accent='#1c6fb5';return n};
+const nUrl=u=>{u=String(u||'').trim();if(!u)return'';if(!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);return /^https?:$/.test(x.protocol)&&x.hostname.includes('.')?x.href:''}catch(_){return''}};
+const nKind=u=>{let h='';try{h=new URL(nUrl(u)).hostname}catch(_){}return /facebook\.com|fb\.watch|fb\.me/.test(h)?'facebook':/instagram\.com/.test(h)?'instagram':/youtube\.com|youtu\.be/.test(h)?'youtube':/tiktok\.com/.test(h)?'tiktok':/linkedin\.com/.test(h)?'linkedin':/vimeo\.com/.test(h)?'video':h?'web':'image'};
+const nReal=x=>!x.off&&!!((x.title||'').trim()||x.img||nUrl(x.url));
+const newsOf=m=>((((S.news||{}).months||{})[m]||{}).items||[]);
+const newsOn=(P,m)=>newsD().on&&!(P&&P.noNews)&&newsOf(m).some(nReal);
+const newsLoad=L=>Promise.all(L.filter(nReal).slice(0,4).map(async x=>({...x,kind:x.kind||nKind(x.url),im:x.img?await loadImg(x.img):null})));
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+/* geometry + drawing of the block; y is relative (0 = top of the block). Used by the report and by the live preview */
+function newsBlock(L,ND,m){
+  L=L.slice(0,4);const n=L.length,W=XR-XL,G=16,HD=64,one=n===1,cw=one?W:(W-G)/2,hasImg=L.some(x=>x.im),IW1=270,IH1=200,IH=n===2?210:150,A=ND.accent;
+  const txW=one?(hasImg?W-IW1-24-28:W-32):cw-28;
+  const C=L.map(it=>{const k=NKIND[it.kind]||NKIND.web,url=nUrl(it.url),tl=(it.title||'').trim()?wrap(it.title.trim(),txW,16.5,800).slice(0,2):[],
+    bl=(it.text||'').trim()?wrap(it.text.trim(),txW,13.5).slice(0,one?6:n===2?3:2):[],go=url&&k[2]?k[2]:'';
+    const body=14+22+(tl.length?10+tl.length*22:0)+(bl.length?6+bl.length*19:0)+(go?12+18:0)+14;return{it,k,url,tl,bl,go,body}});
+  const rows=[];for(let i=0;i<n;i+=2)rows.push(C.slice(i,i+2));
+  const rowH=r=>one?Math.max(hasImg?IH1+28:0,r[0].body):(hasImg?IH:0)+Math.max(...r.map(c=>c.body));
+  let h=HD+12;const pos=[];rows.forEach(r=>{const rh=rowH(r);r.forEach((c,j)=>pos.push({c,x:one?XL:XR-cw-j*(cw+G),y:h,w:cw,h:rh}));h+=rh+G});h-=G;
+  const subL=(ND.sub||'').trim()?wrap(ND.sub.trim(),W,13).slice(0,2):[];if(subL.length)h+=14+subL.length*19;h+=6;
+  const back={x:XL,y:14,w:tw('חזרה לעמוד הראשון',12.5,700)+6,h:22};
+  const text=(c,t,x,y,sz,w,col,al)=>{c.font=fnt(sz,w);c.fillStyle=col;c.direction='rtl';c.textAlign=al||'right';c.fillText(t,x,y)};
+  function draw(c,y0){
+    c.save();
+    c.fillStyle=A;rr(c,XR-5,y0+8,5,40,2.5);c.fill();
+    text(c,ND.title||'',XR-16,y0+34,23,800,'#14181d');text(c,mName(m),XR-16,y0+56,13.5,600,'#6b7480');
+    text(c,'חזרה לעמוד הראשון',XL,y0+30,12.5,700,A,'left');c.fillStyle=A;c.fillRect(XL,y0+33,back.w-6,1);
+    for(const p of pos){const{c:q}=p,x=p.x,y=y0+p.y,k=q.k;
+      c.save();rr(c,x,y,p.w,p.h,12);c.fillStyle='#ffffff';c.fill();c.lineWidth=1;c.strokeStyle='#dde2e8';c.stroke();c.clip();
+      let tx=x+p.w-14,ty=y+14;
+      if(hasImg){const ix=one?x+p.w-12-IW1:x,iy=one?y+14:y,iw=one?IW1:p.w,ih=one?IH1:IH;
+        c.save();if(one){rr(c,ix,iy,iw,ih,8);c.clip()}c.fillStyle=q.it.im?'#f2f4f7':k[1]+'1f';c.fillRect(ix,iy,iw,ih);
+        if(q.it.im)drawImg(c,q.it.im,ix,iy,iw,ih,1);else text(c,k[0],ix+iw/2,iy+ih/2+9,24,800,k[1]+'aa','center');c.restore();
+        if(!one){c.fillStyle='#dde2e8';c.fillRect(x,iy+ih,p.w,1);ty=iy+ih+14}else tx=ix-14}
+      c.font=fnt(11.5,800);const bw=c.measureText(k[0]).width+18;rr(c,tx-bw,ty,bw,22,11);c.fillStyle=k[1];c.fill();text(c,k[0],tx-bw/2,ty+15.5,11.5,800,'#fff','center');ty+=22;
+      if(q.tl.length){ty+=10;for(const l of q.tl){ty+=17;text(c,l,tx,ty,16.5,800,'#14181d');ty+=5}}
+      if(q.bl.length){ty+=6;for(const l of q.bl){ty+=15;text(c,l,tx,ty,13.5,400,'#4a525c');ty+=4}}
+      if(q.go){ty+=12+14;text(c,q.go,tx,ty,13,700,A);const gw=tw(q.go,13,700);c.fillStyle=A;c.fillRect(tx-gw,ty+3,gw,1)}
+      c.restore()}
+    let sy=y0+h-6-subL.length*19;for(const l of subL){sy+=15;text(c,l,PW/2,sy,13,600,'#5b636d','center');sy+=4}
+    c.restore()}
+  return{h,draw,back,links:pos.filter(p=>p.c.url).map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,url:p.c.url}))};
+}
 function vDesign(){
-  const D=clone(des());
+  const D=clone(des());D.news={...NEWS0(),...(D.news||{})};D.brand=D.brand||{};const ND=D.news,BR=D.brand;
+  const N=clone(S.news||{});N.months=N.months||{};const NM=S.newsM||S.month||today().slice(0,7);S.newsM=NM;N.months[NM]=N.months[NM]||{items:[]};const NI=N.months[NM].items;
+  const nItem=(x,i)=>{const k=x.kind||nKind(x.url),kk=NKIND[k]||NKIND.web;return `<div class="nitem${x.off?' off':''}" data-ni="${i}">
+   <div class="nimg" tabindex="0" role="button" data-z="news:${esc(x.id)}" aria-label="תמונה לפריט">${x.img&&safeSrc(x.img)?`<img src="${esc(safeSrc(x.img))}" alt="">`:`${GALI}<span>תמונה מעוצבת<br>(לא חובה)</span>`}<input type="file" hidden accept="image/*"></div>
+   <div class="nbody"><div class="nt"><span class="nkd" style="background:${kk[1]}"></span><select data-nf="kind" aria-label="סוג הפריט">${Object.entries(NKIND).map(([a,[b]])=>`<option value="${a}"${a===k?' selected':''}>${b}</option>`).join('')}</select>
+     ${i?`<button class="btn" data-na="up" title="הקדם" aria-label="הקדם">▲</button>`:''}${eyeBtn(x.off,'na')}<button class="btn x" data-na="del" aria-label="מחק פריט">מחק</button></div>
+    <input data-nf="url" dir="ltr" inputmode="url" aria-label="קישור" placeholder="קישור – פייסבוק, אינסטגרם, יוטיוב, כתבה, מאמר…" value="${esc(x.url||'')}">
+    <input data-nf="title" aria-label="כותרת" placeholder="כותרת קצרה – למשל: התחלנו פיקוח בהלסינקי 12" value="${esc(x.title||'')}">
+    <textarea data-nf="text" rows="2" aria-label="טקסט קצר" placeholder="משפט או שניים (לא חובה)">${esc(x.text||'')}</textarea>
+    ${x.img?'<div><button class="btn x" data-na="rmimg">הסר תמונה</button></div>':''}</div></div>`};
   const sel=(k,opts,v,lab)=>`<select data-${k} aria-label="${lab}">${opts.map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('')}</select>`;
   $('#main').innerHTML=`<p style="margin:0"><a href="#home">‹ חזרה לפרויקטים</a></p><h1>עיצוב הדוחות – התבנית של ט.ל הנדסה</h1>
   <div class="card" style="border-color:var(--green)"><b>תבנית שמורה לכל הדוחות</b><p class="note" style="margin:4px 0 0">הלוגו, התחתית והכותרות שנקבעים כאן חלים על כל הפרויקטים ועל כל סוגי הדוחות – חודשי ומסירות. כל שינוי נשמר מיד בתבנית. <b id="dSaved" style="color:var(--green)"></b></p></div>
@@ -2138,19 +2202,52 @@ function vDesign(){
   <h2>כותרות דוחות טרום מסירה / מסירה</h2><div class="card"><p class="note" style="margin-top:0">אותם צבעים כמו בדוח החודשי. כותרות שהטקסט שלהן נקבע בכל דוח בנפרד – כאן קובעים רק את העיצוב.</p>
    ${TITLES.filter(x=>x[5]==='h').map(([k,def,,,,,fx])=>{const t=T(k);return `<div class="trow" data-t="${k}">${fx?`<div style="align-self:center"><b>${esc(def)}</b><div class="note">הטקסט נקבע בכל דוח</div></div>`:`<input data-tt="text" aria-label="${esc(def)}" placeholder="${esc(def)}" value="${esc(t.text)}">`}
     ${sel('tt="style"',[['hl','רקע צבעוני'],['ul','קו תחתון'],['plain','רגיל']],t.style,'סגנון')}${sel('tt="size"',[['l','גדול'],['m','בינוני'],['s','קטן']],t.size,'גודל')}${sel('tt="align"',[['c','במרכז'],['r','לימין']],t.align,'יישור')}</div>`}).join('')}</div>
+  <h2 id="news">עמוד "מה חדש בט.ל" – בסוף כל דוח חודשי</h2>
+  <div class="card"><p class="note" style="margin-top:0">חצי עמוד סמלי בסוף הדוח: פריט אחד או שניים מהחודש (עד 4) – פוסט, סרטון, כתבה או מאמר, עם תמונה מעוצבת וקישור. בעמוד השער מופיע כפתור קטן שקופץ אליו, ובחודש בלי פריטים הוא פשוט לא מופיע. כיבוי בפרויקט מסוים – ב"פרטי פרויקט".</p>
+   <div class="row"><label class="sw"><input type="checkbox" data-nd="on"${ND.on?' checked':''}>להוסיף לדוחות החודשיים</label><label class="sw"><input type="checkbox" data-nd="cover"${ND.cover?' checked':''}>קישור מהיר מעמוד השער</label><label class="sw">צבע העמוד<input type="color" data-nd="accent" value="${esc(ND.accent)}" style="width:52px;height:36px;padding:2px"></label></div>
+   <div class="grid" style="margin-top:8px"><label class="f">כותרת<input data-nd="title" value="${esc(ND.title)}"></label><label class="f">שורת סיום (לא חובה)<input data-nd="sub" placeholder="למשל: עוד עדכונים בעמודי הפייסבוק והאינסטגרם שלנו" value="${esc(ND.sub)}"></label></div></div>
+  <div class="card" id="newsBox">
+   <div class="nmon"><button class="btn" data-nm="-1" aria-label="חודש קודם">›</button><input type="month" id="newsM" aria-label="חודש" value="${NM}"><button class="btn" data-nm="1" aria-label="חודש הבא">‹</button><b>${esc(mName(NM))}</b><span class="note">${NI.length?`${NI.length} ${NI.length===1?'פריט':'פריטים'} · `:''}מומלץ 1–2</span></div>
+   ${NI.map(nItem).join('')||'<p class="note">עוד אין פריטים לחודש הזה.</p>'}
+   ${NI.length<4?`<button class="btn p" id="newsAdd" style="margin-top:6px">+ הוסף פריט</button>`:'<p class="note">הגעת ל-4 פריטים – המקסימום לעמוד.</p>'}
+   <div id="nprevW" style="margin-top:12px;${NI.some(nReal)?'':'display:none'}"><div class="note" style="margin-bottom:6px">כך זה ייראה בדוח:</div><div style="background:light-dark(#dfe6ec,#08111a);padding:10px;border-radius:10px"><canvas id="nprev" style="display:block;width:100%;max-width:620px;margin:auto;background:#fff;box-shadow:0 2px 12px #0003"></canvas></div></div></div>
+  <h2>שפה ומיתוג – הנחיות לסוכן</h2>
+  <div class="card"><p class="note" style="margin-top:0">תשתית לסוכן עיצוב ותוכן שיצטרף בהמשך: ממה שכתוב כאן הוא ילמד את הטון, הקהל ומה מבדל אותנו – כשיציע ניסוח לפריטים בעמוד "מה חדש" ושיפורים לעיצוב הדוחות.</p>
+   <label class="f">טון וסגנון כתיבה<textarea data-br="voice" placeholder="למשל: מקצועי וחם, משפטים קצרים, בגוף ראשון רבים, בלי סופרלטיבים">${esc(BR.voice||'')}</textarea></label>
+   <label class="f" style="margin-top:8px">קהל היעד<input data-br="audience" placeholder="למשל: בעלי דירות ונציגויות בפרויקטי תמ&quot;א 38 והתחדשות עירונית" value="${esc(BR.audience||'')}"></label>
+   <label class="f" style="margin-top:8px">מה מבדל אותנו<textarea data-br="edge" placeholder="למשל: מפקח צמוד בכל ביקור, דוח חודשי מצולם ומפורט, ציטוט מהתקן לכל ליקוי">${esc(BR.edge||'')}</textarea></label></div>
   <h2>תצוגה מקדימה</h2><div class="card" style="background:light-dark(#dfe6ec,#08111a)"><canvas id="dprev" style="display:block;width:100%;max-width:560px;margin:auto;background:#fff;box-shadow:0 2px 12px #0003"></canvas></div>
   <button class="btn x" id="dReset">איפוס לעיצוב ברירת המחדל</button>`;
-  const M=$('#main'),save=()=>{S.design=D;S.rep=null;later('design',()=>put('settings/design',D).then(()=>{const e=$('#dSaved');if(e)e.textContent='✓ התבנית נשמרה'}));drawPrev()};
-  const upd=t=>{if(t.dataset.d){const k=t.dataset.d;D[k]=t.type==='checkbox'?t.checked:t.type==='number'?+t.value:t.value;if(k==='hmode'){const n=M.querySelector('[data-d=hh]');n.disabled=t.value==='banner'}return true}
+  const M=$('#main'),save=()=>{S.design=D;S.rep=null;later('design',()=>put('settings/design',D).then(()=>{const e=$('#dSaved');if(e)e.textContent='✓ התבנית נשמרה'}));drawPrev();drawNews()};
+  const saveN=re=>{S.news=N;S.rep=null;later('news',()=>put('settings/news',N));if(re){flush();vDesign()}else drawNews()};
+  const upd=t=>{if(t.dataset.nd){ND[t.dataset.nd]=t.type==='checkbox'?t.checked:t.value;return true}
+    if(t.dataset.br){BR[t.dataset.br]=t.value;return true}
+    if(t.dataset.nf){const x=NI[+t.closest('[data-ni]').dataset.ni],f=t.dataset.nf;x[f]=t.value;
+      if(f==='kind')x.kindSet=1;if(f==='url'&&!x.kindSet){x.kind=nKind(x.url);const sl=t.closest('.nbody').querySelector('[data-nf=kind]');if(sl)sl.value=x.kind}
+      if(f==='kind'||f==='url'){const d=t.closest('.nbody').querySelector('.nkd');if(d)d.style.background=(NKIND[x.kind]||NKIND.web)[1]}
+      saveN();return false}
+    if(t.dataset.d){const k=t.dataset.d;D[k]=t.type==='checkbox'?t.checked:t.type==='number'?+t.value:t.value;if(k==='hmode'){const n=M.querySelector('[data-d=hh]');n.disabled=t.value==='banner'}return true}
     if(t.dataset.tt){const k=t.closest('[data-t]').dataset.t;D.titles=D.titles||{};D.titles[k]={...T(k),...(D.titles[k]||{}),[t.dataset.tt]:t.value};return true}};
   M.oninput=ev=>{if(upd(ev.target))save()};
   M.onclick=async ev=>{const t=ev.target;
     if(t.closest('#dReset')){if(!await ask('לאפס את כל העיצוב (לוגו, תחתית וכותרות) לברירת המחדל?','אפס'))return;flush();S.design=DES0();S.rep=null;await put('settings/design',S.design);vDesign();toast('העיצוב אופס');return}
     if(t.closest('[data-rm]')){flush();D.header='img/header.jpg';save();vDesign();return}
+    const nm=t.closest('[data-nm]');if(nm){flush();S.newsM=monthStep(NM,+nm.dataset.nm);vDesign();return}
+    if(t.closest('#newsAdd')){NI.push({id:uid(),kind:'facebook',url:'',title:'',text:'',img:''});saveN(1);const q=$('#main').querySelectorAll('.nitem [data-nf=url]');if(q.length)q[q.length-1].focus();return}
+    const na=t.closest('[data-na]');if(na){const i=+na.closest('[data-ni]').dataset.ni,a=na.dataset.na;
+      if(a==='eye')NI[i].off=!NI[i].off;
+      else if(a==='up'&&i)NI.splice(i-1,0,NI.splice(i,1)[0]);
+      else if(a==='rmimg'){if(!await ask('להסיר את התמונה מהפריט?','הסר'))return;NI[i].img=''}
+      else if(a==='del'){if(!await ask(`למחוק את הפריט "${NI[i].title||NI[i].url||'ללא כותרת'}"?`,'מחק'))return;NI.splice(i,1)}
+      saveN(1);return}
     zoneClick(ev)};
-  zones(M,async(z,files)=>{toast('מעלה…');try{const r=await storeFile(files[0],1600);if(r.type!=='image')throw new Error('צריך תמונה');flush();D.header=r.src;save();vDesign();toast('הלוגו עודכן ✓')}catch(e){toast(e&&e.message||'ההעלאה נכשלה')}});
-  const zc=M.onchange;M.onchange=ev=>{if(ev.target.type==='file')return zc(ev);if(upd(ev.target))save()};
-  drawPrev();
+  zones(M,async(z,files)=>{if(z.startsWith('news:')){const x=NI.find(q=>q.id===z.slice(5));if(!x)return;toast('מעלה…');
+      try{const r=await storeFile(files[0],1600,.9);if(r.type!=='image')throw new Error('צריך תמונה');x.img=r.src;saveN(1);toast('התמונה נוספה ✓')}catch(e){toast(e&&e.message||'ההעלאה נכשלה')}return}
+    toast('מעלה…');try{const r=await storeFile(files[0],1600);if(r.type!=='image')throw new Error('צריך תמונה');flush();D.header=r.src;save();vDesign();toast('הלוגו עודכן ✓')}catch(e){toast(e&&e.message||'ההעלאה נכשלה')}});
+  const zc=M.onchange;M.onchange=ev=>{if(ev.target.type==='file')return zc(ev);if(ev.target.id==='newsM'){if(/^\d{4}-\d{2}$/.test(ev.target.value)){flush();S.newsM=ev.target.value;vDesign()}return}if(upd(ev.target))save()};
+  drawPrev();drawNews();
+  async function drawNews(){const cv=$('#nprev'),w=$('#nprevW');if(!cv)return;const L=NI.filter(nReal);w.style.display=L.length?'':'none';if(!L.length)return;
+    const its=await newsLoad(L);await fontsReady();const B=newsBlock(its,newsD(),NM),k=1.3,h=B.h+44;cv.width=PW*k;cv.height=h*k;const c=cv.getContext('2d');c.setTransform(k,0,0,k,0,0);c.fillStyle='#fff';c.fillRect(0,0,PW,h);B.draw(c,22)}
   async function drawPrev(){const cv=$('#dprev');if(!cv)return;const k=1.2;cv.width=PW*k;cv.height=PH*k;const c=cv.getContext('2d');c.setTransform(k,0,0,k,0,0);
     const d=des(),hd=await loadImg(d.header);await fontsReady();c.fillStyle='#fff';c.fillRect(0,0,PW,PH);
     const r=hdRect(hd,d);if(r)c.drawImage(hd,...r);let y=TOP;
@@ -2332,6 +2429,11 @@ function layout(I){
     return pages}
   /* 1. cover */
   head(T('cover'));
+  /* quick link from the cover to the company news at the end of the report */
+  if(I.news&&I.news.length&&newsD().cover){const ND=newsD(),lab='מה חדש בט.ל החודש',sz=13,w=tw(lab,sz,700)+30,h=28,t=T('cover'),tW=t.text?tw(t.text,headSz(t),800):0,left=t.align==='c'?PW/2-tW/2:XR-tW,fits=!t.text||left-16>XL+w;
+    const yy=fits?TOP+Math.max(0,(headH(t)-h)/2)+4:y;if(!fits)y+=h+8;
+    ops.push(c=>{rr(c,XL,yy,w,h,14);c.fillStyle=ND.accent+'17';c.fill();c.lineWidth=1;c.strokeStyle=ND.accent+'70';c.stroke();c.font=fnt(sz,700);c.fillStyle=ND.accent;c.direction='rtl';c.textAlign='center';c.fillText(lab,XL+w/2,yy+19)});
+    I.coverLk={x:XL,y:yy,w,h,to:0};ops.lk.push(I.coverLk)}
   rich([{t:'דוח עבור חודש '+mName(I.m),b:1}],15);
   rich([{t:'כתובת האתר: '},{t:P.address,b:1}],15);
   if(P.developer)rich([{t:'יזם: '+P.developer,b:1}],15);
@@ -2377,6 +2479,11 @@ function layout(I){
     workTable(T('aptwork'),a.ents,124,166,0,`דירה ${a.num}`,1);
     if(a.notes&&a.notes.length)table([{t:'נושא / מיקום',w:110},{t:'הערה – נדרש תיקון',w:150},{t:'תמונות',w:0}],a.notes.map(e=>[{t:(e.loc||'')+([e.room,e.spot].filter(Boolean).length?`\n${[e.room,e.spot].filter(Boolean).join(' – ')}`:'')+(carried(e,I.m)?`\n(פתוחה מ${mName(e.date.slice(0,7))})`:''),b:1},{t:(e.work||'')+(e.ai&&!e.ai.off&&(e.ai.text||'').trim()?`\n\nהמלצת סוכן: ${e.ai.text.trim()}`+(e.ai.q?`\n\nציטוט מהתקן: ${aiCite(e.ai.q)}`:''):'')},{imgs:e.imgs.map(im=>({im,uc:im._uc,cap:[`דירה ${a.num}`,'הערת מפקח',e.loc,im._uc||e.work].filter(Boolean).join(' · ')})),auto:1}]),{title:T('aptnotes'),hc:'#c8102e',hink:'#fff'});
   });
+  /* 6. company news: on the last page when it has room, otherwise on a page of its own (kept light on purpose) */
+  if(I.news&&I.news.length){const B=newsBlock(I.news,newsD(),I.m);
+    if(y>TOP+1&&y+40+B.h<=BOT){y+=18;const yy=y;ops.push(c=>{c.fillStyle='#e3e7ec';c.fillRect(XL,yy,XR-XL,1)});y+=22}else newPage();
+    const y0=y,pg=pages.length-1;ops.push(c=>B.draw(c,y0));B.links.forEach(l=>ops.lk.push({...l,y:l.y+y0}));ops.lk.push({...B.back,y:B.back.y+y0,to:0});y+=B.h;
+    if(I.coverLk)I.coverLk.to=pg}
   return pages;
 }
 const fontsReady=()=>Promise.race([Promise.all(['400','700','800'].map(w=>document.fonts.load(`${w} 16px Assistant`,'אב'))).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);
@@ -2405,7 +2512,8 @@ async function reportInput(){
   for(const x of docs)if(x.d.file&&x.d.file.type==='image'&&!x.im)miss.push(x.d.name||'מסמך מצורף');
   let want=0,got=0;for(const e of[...ext,...com,...apts2.flatMap(a=>[...a.ents,...a.notes])]){want+=(e.photos||[]).filter(p=>!isVid(p)).length;got+=e.imgs.length}
   if(want>got)miss.push(`${want-got} תמונות`);S.repMiss=miss;
-  return {P,m,render,map,hd,sched,docs,status:status(),statusApt:aptDocStarted(m)?statusApt():[],summary:summ()[m],msgs:(msgs()[m]||'').split('\n').map(x=>x.trim()).filter(Boolean),ext,com,apts:apts2};
+  const news=newsOn(P,m)?await newsLoad(newsOf(m)):[];
+  return {P,m,render,map,hd,sched,docs,news,status:status(),statusApt:aptDocStarted(m)?statusApt():[],summary:summ()[m],msgs:(msgs()[m]||'').split('\n').map(x=>x.trim()).filter(Boolean),ext,com,apts:apts2};
 }
 const footerText=(c,i,N,issue,yy)=>{const D=des();c.fillStyle=D.fcolor;c.font=fnt(11,600);c.direction='rtl';c.textAlign='right';if(D.fpage)c.fillText(`עמוד ${i} מתוך ${N}`,770,yy);
   c.textAlign='center';c.fillText(clip(D.foot||'',D.fpage||D.fdate?560:740,11),PW/2,yy);
@@ -2485,7 +2593,8 @@ async function pdfBlob(R,onProg,max,appendix,linkFor){
       cs+=`q ${box(q.x,q.y,q.w,q.h)} re W n ${cm(dx,dy,dw,dh)} /P${k} Do Q\n`;
       if(appendix){an.push({r:rect(q.x,q.y,q.w,q.h),to:pid[M+k],fit:1});continue}
       const u=linkFor&&linkFor(q.img._src);if(u)an.push({raw:uri(u).replace('%R',rect(q.x,q.y,q.w,q.h))})}
-    for(const l of P.lk||[]){const u=linkFor&&linkFor(l.src);if(u)an.push({raw:uri(u).replace('%R',rect(l.x,l.y,l.w,l.h))})}
+    for(const l of P.lk||[]){if(l.url){an.push({raw:uri(l.url).replace('%R',rect(l.x,l.y,l.w,l.h))});continue}if(l.to!=null){if(pid[l.to])an.push({r:rect(l.x,l.y,l.w,l.h),to:pid[l.to]});continue}
+      const u=linkFor&&linkFor(l.src);if(u)an.push({raw:uri(u).replace('%R',rect(l.x,l.y,l.w,l.h))})}
     page(pid[i],xo,cs,[...an,...pops])}
   /* one full page per photo, with caption and a link back */
   for(let k=0;k<A;k++){const p=R.photos[k],from=p.from;
@@ -2505,7 +2614,7 @@ async function pdfBlob(R,onProg,max,appendix,linkFor){
   add(x);add(`trailer\n<< /Size ${next} /Root ${cat} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts,{type:'application/pdf'});
 }
-const repKey=()=>JSON.stringify(S.design||0)+(S.hid?JSON.stringify(['h',HO(),hof()]):JSON.stringify([S.month,proj(),status(),statusApt(),apts(),summ()[S.month]||'',msgs()[S.month]||'',entries().filter(e=>inMon(e,S.month)&&!e.off)]));
+const repKey=()=>JSON.stringify(S.design||0)+(S.hid?'':JSON.stringify(newsOf(S.month)))+(S.hid?JSON.stringify(['h',HO(),hof()]):JSON.stringify([S.month,proj(),status(),statusApt(),apts(),summ()[S.month]||'',msgs()[S.month]||'',entries().filter(e=>inMon(e,S.month)&&!e.off)]));
 let repJob=null;
 function getPages(onProg){
   const key=repKey();
@@ -2544,7 +2653,7 @@ function vReport(){
   $('#main').onclick=ev=>{const im=ev.target.closest('img[data-pg]');if(!im||!S.rep)return;const P=S.rep.R.pages[+im.dataset.pg];
     const r=im.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*PW,y=(ev.clientY-r.top)/r.height*PH;
     const q=P.ph.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h);if(q)return lightbox(q.img._orig||q.img.src,q.cap);
-    const l=(P.lk||[]).find(l=>x>=l.x-6&&x<=l.x+l.w+6&&y>=l.y-4&&y<=l.y+l.h+4);if(l){const u=/^https:/.test(l.src)?l.src:ph(l.src);window.open(u,'_blank','noopener')}};
+    const l=(P.lk||[]).find(l=>x>=l.x-6&&x<=l.x+l.w+6&&y>=l.y-4&&y<=l.y+l.h+4);if(l){if(l.to!=null){const g=$(`#pages img[data-pg="${l.to}"]`);if(g)g.scrollIntoView({behavior:'smooth'});return}const u=l.url||(/^https:/.test(l.src)?l.src:ph(l.src));window.open(u,'_blank','noopener')}};
   $('#main').onmousemove=ev=>{const im=ev.target.closest('img[data-pg]');if(!im||!S.rep)return;const P=S.rep.R.pages[+im.dataset.pg];
     const r=im.getBoundingClientRect(),x=(ev.clientX-r.left)/r.width*PW,y=(ev.clientY-r.top)/r.height*PH;
     im.style.cursor=P.ph.some(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y&&y<=q.y+q.h)?'zoom-in':(P.lk||[]).some(l=>x>=l.x-6&&x<=l.x+l.w+6&&y>=l.y-4&&y<=l.y+l.h+4)?'pointer':''};
@@ -2557,7 +2666,7 @@ async function makePdf(){
     /* every photo and attached file in the report gets a public link (uploaded once, then reused) */
     const need=new Map();
     for(const p of R.photos)if(p.img._src&&!/^data:/.test(p.img._src))need.set(p.img._src,{name:'photo.jpg',type:''});
-    for(const P of R.pages)for(const l of P.lk||[])need.set(l.src,{name:l.name||'file.pdf',type:l.type||'application/pdf'});
+    for(const P of R.pages)for(const l of P.lk||[])if(l.src)need.set(l.src,{name:l.name||'file.pdf',type:l.type||'application/pdf'});
     /* October was imported from Reporto: copy each photo's full-quality original from Reporto's server (once) */
     if(isSeed()&&S.mcp&&!S.hid){
       if(!S.r2u)S.r2u=await fetch('reporto.json').then(r=>r.json()).catch(()=>({}));
@@ -2612,7 +2721,7 @@ async function startApp(){
 function connect(){
   S.db=cloudDb;S.assets=cloudAssets;S.dl=cloudDl;S.mcp=null;const db=S.db;
   db.collection('templates').onSnapshot(q=>{S.tpls=new Map(q.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if(['home','templates'].includes(view()))render()});
-  db.collection('settings').onSnapshot(q=>{const d=q.docs.find(x=>x.id==='design');S.design=d?d.data():null;const f=q.docs.find(x=>x.id==='defaults');S.defaults=f?f.data():null;if(view()!=='design')render()});
+  db.collection('settings').onSnapshot(q=>{const d=q.docs.find(x=>x.id==='design');S.design=d?d.data():null;const f=q.docs.find(x=>x.id==='defaults');S.defaults=f?f.data():null;const nw=q.docs.find(x=>x.id==='news');S.news=nw?nw.data():null;if(view()!=='design')render()});
   db.collection('plist').onSnapshot(q=>{S.plist=new Map(q.docs.map(d=>[d.id,d.data()]));render()});
   if(S.pid){const p=S.pid;S.subs[p]=0;subscribe(p)}
 }
