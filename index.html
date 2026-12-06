@@ -210,6 +210,7 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 .fsum{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;font-size:15px}.fsum i{font-style:normal;font-weight:700;margin-inline-end:6px}.fsum small{color:var(--mute,#777)}
 .fbody{display:none;gap:8px;margin-top:8px}.fold.open .fbody{display:grid}
 .fold.open .fchev svg{transform:rotate(90deg)}.nrow .fhead>b{font-size:15px}
+.aoff{font-size:12px;font-weight:700;color:#fff;background:#8a96a3;border-radius:6px;padding:2px 7px;margin-inline-start:6px}
 .hacts{display:flex;gap:4px;flex:none}.hacts .btn{width:34px;height:34px;min-height:34px;padding:0;display:inline-grid;place-items:center}.hacts svg{width:18px;height:18px}.hacts .btn.x{background:#fdeceb}
 .lmode{display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;flex:none}.lmode input{position:absolute;opacity:0;pointer-events:none}
 .lmode .tg{width:44px;height:26px;border-radius:13px;background:#c9d1da;position:relative;transition:background .15s;flex:none}.lmode .tg::after{content:'';position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:right .15s}
@@ -752,7 +753,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=44;
+const APPV=45;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -1132,11 +1133,13 @@ const PLANS=['אדריכלות','חשמל','אינסטלציה','ספרינקל�
 
 /* ---------- apartments ---------- */
 function vApts(){
+  try{syncAptsFromHo()}catch(_){}
   const L=JSON.parse(JSON.stringify(apts())),P=proj();
   const save=()=>saveMeta('apts',{list:L});
   $('#main').innerHTML=`<h1>דירות - פרטים</h1>${verBar('apts')}
   <div class="card">${dropZone('map','מפת דירות (מודפסת בראש פרק הדירות בדוח)',P.map?{src:P.map,type:'image',name:'מפת דירות'}:null,'image/*')}</div>
-  ${L.map((a,i)=>`<details class="card" data-i="${i}"${i===S.openApt?' open':''}><summary>${grip}דירה ${esc(a.num)} <span>· קומה ${esc(a.floor)} · ${esc(a.owners||'ללא פרטי דיירים')} · ${a.plans.filter(p=>p.status==='התקבל').length}/${a.plans.length} תוכניות</span></summary>
+  ${L.map((a,i)=>`<details class="card" data-i="${i}"${i===S.openApt?' open':''}><summary>${grip}דירה ${esc(a.num)}${a.off?' <span class="aoff">לא בדוח</span>':''} <span>· קומה ${esc(a.floor)} · ${esc(a.owners||'ללא פרטי דיירים')} · ${a.plans.filter(p=>p.status==='התקבל').length}/${a.plans.length} תוכניות</span></summary>
+   <label class="sw" style="margin-bottom:8px"><input type="checkbox" data-aon${a.off?'':' checked'}>מופיעה בדוח החודשי</label>
    <div class="grid">
     <label class="f">מס' דירה<input data-k="num" value="${esc(a.num)}"></label>
     <label class="f">קומה<input data-k="floor" value="${esc(a.floor)}"></label>
@@ -1158,6 +1161,7 @@ function vApts(){
   <button class="btn p" id="addApt">+ הוסף דירה</button>`;
   const M=$('#main');
   M.oninput=ev=>{const t=ev.target,c=t.closest('[data-i]');if(!c)return;const a=L[+c.dataset.i];
+    if(t.dataset.aon!=null){a.off=!t.checked;if(!a.off)delete a.off;const sm=c.querySelector('summary'),b=sm.querySelector('.aoff');if(a.off&&!b)sm.insertBefore(Object.assign(document.createElement('span'),{className:'aoff',textContent:'לא בדוח'}),sm.childNodes[2]||null);if(!a.off&&b)b.remove();toast(a.off?`דירה ${a.num} לא תופיע בדוח החודשי`:`דירה ${a.num} תופיע בדוח החודשי`)}
     if(t.dataset.k)a[t.dataset.k]=t.value;if(t.dataset.p)a.plans[+t.closest('[data-j]').dataset.j][t.dataset.p]=t.value;S.meta[vkey('apts')]={list:L};later('apts',save)};
   M.onclick=async ev=>{
     const t=ev.target;
@@ -1376,18 +1380,26 @@ function newHo(kind,apt){
     locs:kind==='apt'?['כלל הדירה','מבואת כניסה','סלון','מטבח','מסדרון','ממ״ד','חדר רחצה כללי','יחידת הורים','חדר רחצה הורים','מסתור כביסה','חדר 1','חדר 2','מרפסת']:['כלל הבניין','גג עליון','חדר מדרגות','לובאים','לובי ראשי','חניון']};
 }
 const hoRender=R=>safeSrc(proj().render)||safeSrc(R&&R.render)||'';
+/* an apartment that has a handover report but was never set up in the monthly "apartments" list is added there automatically (shown in the monthly report; it can be switched off) */
+function syncAptsFromHo(){if(!S.pid)return 0;const A=apts(),have=new Set(A.map(a=>String(a.num).trim()));
+  const add=hoList().filter(r=>r.kind==='apt'&&String(r.apt||'').trim()&&!have.has(String(r.apt).trim()));if(!add.length)return 0;
+  const L=clone(A);for(const r of add){const k=String(r.apt).trim();if(have.has(k))continue;have.add(k);
+    const a={num:k,floor:r.floor||'',area:r.area||'',owners:r.owners||'',plans:(proj().planNames||PLANS).map(n=>({name:n,status:'',note:'',files:[]}))};
+    const n=+k;let i=isNaN(n)?-1:L.findIndex(x=>+x.num>n);if(i<0)i=L.length;L.splice(i,0,a)}
+  saveMeta('apts',{list:L});return add.length}
 function openHo(hid,to){
-  flush();S.hid=hid;try{localStorage.setItem('tl.hid',hid)}catch(_){}
+  flush();S.hid=hid;try{localStorage.setItem('tl.hid',hid)}catch(_){}try{syncAptsFromHo()}catch(_){}
   const h='#'+(to||'hinfo');if(location.hash!==h)location.hash=h;else render();
 }
 function openMonthly(){flush();S.hid='';try{localStorage.setItem('tl.hid','')}catch(_){}if(location.hash!=='#project')location.hash='#project';else render();openCal()}
 function openPick(){drawPick();const d=$('#pick');if(!d.open)d.showModal()}
 function drawPick(){
-  const A=apts(),L=hoList(),P=proj();
+  try{syncAptsFromHo()}catch(_){}
+  const A=apts(),L=hoList(),P=proj(),hasHo=n=>L.some(r=>r.kind==='apt'&&String(r.apt)===String(n));
   $('#pickP').textContent=(P.address||'פרויקט')+' · בחר את סוג הדוח';
   $('#pickB').innerHTML=`<button class="rt" data-pk="m"><b>דוח פיקוח חודשי</b><span>סטטוס בנייה, סיכום, תיעוד אתר ודירות בעלים – לפי חודש</span></button>
   <div class="rt"><b>טרום מסירה / מסירה – דירה</b><span>פרטי הדירה, הערות כלליות וליקויים לפי מיקום</span>
-   <div class="row"><select id="pkApt" aria-label="בחירת דירה">${A.map(a=>`<option value="${esc(a.num)}">דירה ${esc(a.num)}${a.owners?' · '+esc(a.owners):''}</option>`).join('')}<option value="">דירה אחרת…</option></select>
+   <div class="row"><select id="pkApt" aria-label="בחירת דירה">${A.map(a=>`<option value="${esc(a.num)}">דירה ${esc(a.num)}${a.owners?' · '+esc(a.owners):''}${hasHo(a.num)?' · יש דוח':''}</option>`).join('')}<option value="">דירה אחרת…</option></select>
    <input id="pkNum" placeholder="מס' דירה" aria-label="מספר דירה"${A.length?' hidden':''}><button class="btn p" data-pk="apt">פתח</button></div>
    ${tplList('apt').length?`<div class="row"><label class="f" style="flex:1">תבנית לדוח חדש<select id="pkTa"><option value="">ללא תבנית</option>${tplOpts('apt')}</select></label></div>`:''}</div>
   ${tplList('bldg').length?`<div class="rt"><b>טרום מסירה / מסירה – בניין ושטחים משותפים</b><span>גג, חדר מדרגות, לובאים, חניון…</span>
@@ -2198,7 +2210,7 @@ async function reportInput(){
   await Promise.race([fontsOk,new Promise(r=>setTimeout(r,4000))]);
   const [render,map,hd,sched]=await Promise.all([loadImg(P.render),loadImg(P.map),loadImg(des().header),P.schedule&&P.schedule.type==='image'?loadImg(P.schedule.src):null]);
   const docs=[];for(const d of P.docs||[]){if(d.off||!(d.file||(d.note||'').trim()||(d.name||'').trim()))continue;docs.push({d,im:d.file&&d.file.type==='image'?await loadImg(d.file.src):null})}
-  const apts2=await Promise.all(apts().map(async a=>({...a,plans:a.plans,ents:await withImgs(es.filter(e=>e.sec==='apt'&&e.apt===a.num)),notes:await withImgs(es.filter(e=>e.sec==='aptnote'&&e.apt===a.num))})));
+  const apts2=await Promise.all(apts().filter(a=>!a.off).map(async a=>({...a,plans:a.plans,ents:await withImgs(es.filter(e=>e.sec==='apt'&&e.apt===a.num)),notes:await withImgs(es.filter(e=>e.sec==='aptnote'&&e.apt===a.num))})));
   const ext=await withImgs(es.filter(e=>e.sec==='ext')),com=await withImgs(es.filter(e=>e.sec==='common'));
   const miss=[];if(P.render&&!render)miss.push('הדמיית הפרויקט');if(P.map&&!map)miss.push('מפת הדירות');if(P.schedule&&P.schedule.type==='image'&&!sched)miss.push('לוח הזמנים');
   for(const x of docs)if(x.d.file&&x.d.file.type==='image'&&!x.im)miss.push(x.d.name||'מסמך מצורף');
