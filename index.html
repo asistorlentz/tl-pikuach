@@ -195,14 +195,26 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 .lhead{display:flex;gap:8px;align-items:center;margin:22px 0 8px;background:var(--bg)}
 .lhead input{font-weight:800;font-size:18px;max-width:340px}.lhead span{color:var(--mute);font-size:14px;white-space:nowrap}
 .frow{display:grid;gap:8px}
-.ftop{display:grid;grid-template-columns:36px auto minmax(0,1fr) 170px auto;gap:8px;align-items:center}
+.ftop{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:8px;align-items:center}
 .ftop>b{color:var(--blue2);font-size:17px;min-width:34px}
 .frow textarea,.nrow textarea{min-height:60px}
 .nrow{display:grid;gap:8px}.ntop{display:grid;grid-template-columns:36px minmax(0,1fr) 130px auto;gap:8px;align-items:start}
 .phc{display:flex;flex-direction:column;gap:4px;width:110px}.phc .pht{width:110px;height:140px}
 .phc input{min-height:34px;padding:4px 6px;font-size:13px;border-radius:7px}
 .phs .pht.add{width:110px;height:140px}
-.ftopic{display:flex;gap:8px;align-items:center;margin:6px 0}.ftopic span{font-weight:700;white-space:nowrap}.ftopic input{flex:1;min-width:0}
+.ftopic{display:flex;gap:10px;align-items:center;width:100%;min-height:42px;padding:6px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;color:inherit;text-align:right;cursor:pointer}
+.ftopic span{color:var(--mute,#666);font-size:14px}.ftopic b{flex:1;font-weight:600}.ftopic em,.fsum em{font-style:normal;color:var(--mute,#888);font-weight:400}
+.fhead{display:flex;align-items:center;gap:8px;min-height:40px}.fhead>b{color:var(--blue2);font-size:17px;min-width:30px}
+.fchev{flex:none;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;background:var(--soft,#f2f4f7);color:var(--blue2);cursor:pointer;padding:0}
+.fchev svg{transform:rotate(180deg);transition:transform .15s}.frow.open .fchev svg{transform:rotate(90deg)}
+.fsum{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;font-size:15px}.fsum i{font-style:normal;font-weight:700;margin-inline-end:6px}.fsum small{color:var(--mute,#777)}
+.fbody{display:none;gap:8px}.frow.open .fbody{display:grid}.frow.open .fsum{white-space:nowrap}
+.fbar{justify-content:flex-start;gap:8px;padding-top:2px}
+#topD{width:min(520px,100vw);max-width:100vw;max-height:86dvh;padding:14px}#topD[open]{display:flex;flex-direction:column;gap:10px}
+.tph{display:flex;justify-content:space-between;align-items:center}.tph b{font-size:19px}
+.tpl{overflow:auto;flex:1;min-height:200px}.tpl button{display:block;width:100%;text-align:right;padding:14px 8px;border:0;border-bottom:1px solid var(--line);background:none;font:inherit;font-size:17px;color:inherit;cursor:pointer}
+.tpl button.sel{font-weight:700;color:var(--blue2)}.tpl button.new{color:var(--blue2);font-weight:700}.tpl button.clr{color:#c8102e}
+@media(max-width:600px){#topD{margin:auto 0 0;width:100vw;height:86dvh;border-radius:16px 16px 0 0}}
 .cf{font-size:12px;font-weight:700;color:#fff;background:#c8102e;border-radius:6px;padding:3px 7px;white-space:nowrap;align-self:center}
 .mloc{grid-column:1/-1;font-size:14px}.mloc summary{cursor:pointer;color:var(--acc,#0a47a9);font-weight:600;padding:2px 0}
 .mlist{display:flex;flex-wrap:wrap;gap:6px 12px;padding:6px 0}.mlist label{display:flex;gap:5px;align-items:center;white-space:nowrap}
@@ -211,7 +223,7 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 .lrow{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);background:var(--card)}
 .lrow.i4{grid-template-columns:36px minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) auto}
 .addf{display:flex;gap:8px;flex-wrap:wrap}
-@media(max-width:600px){.ftop{grid-template-columns:36px auto minmax(0,1fr) auto}.ftop>[data-ff=loc]{grid-column:2/-1;grid-row:2}
+@media(max-width:600px){.ftop{grid-template-columns:minmax(0,1fr) 130px}
 .ntop{grid-template-columns:36px minmax(0,1fr) auto}.ntop>select{grid-column:2;grid-row:2}
 .lrow,.lrow.i4{grid-template-columns:36px minmax(0,1fr) auto}.lrow>input{grid-column:2}.lrow>.acts{grid-column:3;grid-row:1}
 .phc,.phc .pht,.phs .pht.add{width:calc(33.3vw - 22px)}}
@@ -323,7 +335,7 @@ dialog{border-radius:14px}
 #camZ{bottom:160px}
 #camOk{justify-self:start;min-width:96px}
 .eye{padding:0 8px;display:inline-flex;align-items:center}.eye svg{width:18px;height:18px}.eye.on{background:#fde8e6;border-color:#e3241b;color:#c8102e}
-.off>:not(.ftop):not(.ntop){opacity:.4}.off .ftop>:not(.acts),.off .ntop>:not(.acts){opacity:.45}.off{background:repeating-linear-gradient(-45deg,#fff 0 10px,#f6f6f6 10px 20px)}
+.off>:not(.ftop):not(.ntop):not(.fhead){opacity:.4}.off .fhead>:not(.eye){opacity:.5}.off .ftop>:not(.acts),.off .ntop>:not(.acts){opacity:.45}.off{background:repeating-linear-gradient(-45deg,#fff 0 10px,#f6f6f6 10px 20px)}
 .stjump{display:flex;gap:6px;margin:0 -4px 10px;padding:6px 4px;position:sticky;top:57px;z-index:4;background:var(--bg)}.stjump .btn{background:var(--tb);color:var(--tc);border-color:var(--tc);font-weight:700}
 .stab{border-top:4px solid var(--tc)}.stab .sthead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;background:var(--tb);margin:-12px -12px 10px;padding:10px 12px;border-radius:6px 6px 0 0}
 .stab h2{margin:0;font-size:17px;color:var(--tc)}.stab .sthead span{font-size:12.5px;color:var(--muted)}.stc{font-size:12px;color:var(--tc);white-space:nowrap;padding-top:3px}
@@ -383,6 +395,7 @@ dialog{border-radius:14px}
  <div class="crec" id="camR" hidden>0:00</div>
  <div class="cmode" id="camM" role="group" aria-label="מצב צילום"><button data-cm="photo" aria-pressed="true">תמונה</button><button data-cm="video" aria-pressed="false">וידאו</button></div>
  <div class="cbot"><div class="cthumbs" id="camT"></div><button class="shutter" id="camS" aria-label="צלם"></button><button class="btn p" id="camOk">סגור</button></div></div></dialog>
+<dialog id="topD" aria-label="בחירת נושא"><div class="tph"><b>נושא</b><button class="btn" id="topX">ביטול</button></div><input id="topQ" type="search" placeholder="חיפוש או נושא חדש…" autocomplete="off" aria-label="חיפוש נושא"><div id="topL" class="tpl" role="listbox"></div></dialog>
 <dialog id="txtD" aria-labelledby="txtL"><label class="f" id="txtL">טקסט לסימון על התמונה<input id="txtI" autocomplete="off"></label><div class="row" style="margin-top:10px"><button class="btn p" id="txtY">הוסף</button><button class="btn" id="txtN">ביטול</button></div></dialog>
 <dialog id="lb" aria-label="תמונה בגודל מלא"><button class="btn" id="lbX" aria-label="סגור">✕ סגור</button><img id="lbI" alt=""><video id="lbV" controls playsinline hidden></video><p id="lbC"></p></dialog>
 <dialog id="pick" aria-labelledby="pickT"><div class="calh"><b id="pickT">איזה דוח?</b><button class="btn" id="pickX" aria-label="סגור">✕</button></div><p class="note" id="pickP" style="margin:0 0 10px"></p><div id="pickB"></div></dialog>
@@ -734,7 +747,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=42;
+const APPV=43;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -1323,7 +1336,12 @@ const BLDG_INTRO=`1. מטרת הביקורת
 הודעה על תיקון שהתקבלה מהיזם, מהקבלן או מגורם אחר תתועד בציון מקורה. אם המפקח ערך ביקורת חוזרת, הדוח יציין מה נמצא בבדיקה החזותית. סגירת הערה בעקבות ביקורת חוזרת מתייחסת לממצא שנצפה בלבד.`;
 const LOC_APT=['כלל הדירה','מבואת כניסה','סלון','מטבח','חדר שינה הורים','חדר שינה','ממ"ד','חדר רחצה כללי','חדר רחצה הורים','שירותי אורחים','מרפסת','מסדרון','כלל הדירה'];
 /* finding topics (apartments + common areas), shown A→Z */
-const TOPICS=["דלת כניסה", "אלומיניום", "דלתות פנים", "אינסטלציה - כללי", "ריצוף", "חיפוי קרמיקה", "אינסטלציה - מידות ומרחבי שימוש", "עבודות איטום וליקויי רטיבות", "עבודות טיח וצבע", "מסגרות-ממ\"ד", "מסגרות", "חדר מדרגות", "נגישות/שילוט/סימון", "אינסטלציה סניטרית וניקוז", "חיפוי אבן טבעית", "אביזרי חשמל ותקשורת/בטיחות", "מטבח", "מידות שלד ובניה", "ניקיון", "דלתות אש", "איטום גג/יריעות ביטומניות", "ארונות שירות", "מעלית", "מאגר מים", "גבס", "חדר אשפה", "חדר משאבות", "חניון", "מערכות כיבוי אש ומתזים", "מערכת איורור - מפוחים", "אקוסטיקה", "מערכת סולרית", "מדרגות", "בטיחות", "תיבת דואר", "פרוטוקול מסירה", "גג רעפים", "עבודות אבן טבעית", "נגרות - מטבח", "עבודות פיתוח ושונות", "ריצוף פרקט", "נגרות", "מזגנים", "חיפוי", "חשמל"].sort((a,b)=>a.localeCompare(b,'he'));
+const TOPICS=["דלת כניסה", "אלומיניום", "דלתות פנים", "אינסטלציה – כללי", "ריצוף", "חיפוי קרמיקה", "אינסטלציה – מידות ומרחבים", "איטום ורטיבות", "טיח וצבע", "מסגרות ממ\"ד", "מסגרות", "חדר מדרגות", "נגישות ושילוט", "אינסטלציה וניקוז", "חיפוי אבן טבעית", "אביזרי חשמל ותקשורת", "מטבח", "מידות שלד ובנייה", "ניקיון", "דלתות אש", "איטום גג", "ארונות שירות", "מעלית", "מאגר מים", "גבס", "חדר אשפה", "חדר משאבות", "חניון", "כיבוי אש ומתזים", "אוורור ומפוחים", "אקוסטיקה", "מערכת סולרית", "מדרגות", "בטיחות", "תיבת דואר", "פרוטוקול מסירה", "גג רעפים", "אבן טבעית", "נגרות מטבח", "פיתוח ושונות", "ריצוף פרקט", "נגרות", "מזגנים", "חיפוי", "חשמל", "תיקונים"].sort((a,b)=>a.localeCompare(b,'he'));
+function pickTopic(cur){return new Promise(r=>{const d=$('#topD'),q=$('#topQ'),L=$('#topL');let done=false;const end=v=>{if(done)return;done=true;d.onclose=null;d.close();r(v)};
+  const draw=()=>{const k=q.value.trim(),list=TOPICS.filter(t=>!k||t.includes(k));
+    L.innerHTML=(k&&!TOPICS.includes(k)?`<button data-v="${esc(k)}" class="new">+ נושא חדש: ${esc(k)}</button>`:'')+list.map(t=>`<button data-v="${esc(t)}"${t===cur?' class="sel" aria-selected="true"':''}>${esc(t)}${t===cur?' ✓':''}</button>`).join('')+(cur&&!k?`<button data-v="" class="clr">ללא נושא</button>`:'')};
+  q.value='';draw();q.oninput=draw;L.onclick=e=>{const b=e.target.closest('[data-v]');if(b)end(b.dataset.v)};$('#topX').onclick=()=>end(null);d.onclose=()=>end(null);
+  d.showModal();L.scrollTop=0;const s=L.querySelector('.sel');if(s)s.scrollIntoView({block:'center'});$('#topX').focus()})}
 const LOC_BLDG=['כלל הבניין','גג עליון','חדר מדרגות','לובאים','לובי ראשי','חניון','סביב הבניין','חדר אשפה','כניסה לחניון','מעליות','חדר מכונות'];
 const NSTAT=['לטיפול','הערה','לא תקין'];
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -1499,14 +1517,18 @@ function vHFind(){
   const sug=R.kind==='apt'?LOC_APT:LOC_BLDG,ix=order.indexOf(cur),num=l=>{const i=used.indexOf(l);return i<0?'':(i+1)+'. '};
   const fs=F.filter(f=>f.loc===cur),gi=used.indexOf(cur);
   let an=0;const fno=fs.map(f=>f.off?0:++an);
-  const fcard=(f,fi)=>`<div class="card frow${f.off?' off':''}" data-id="${esc(f.id)}"><div class="ftop">${grip}<b>${f.off?'כבוי':(gi<0?'':gi+1+'.')+fno[fi]}</b>
-    <input data-ff="spot" placeholder="מיקום מדויק (לא חובה)" aria-label="מיקום מדויק" value="${esc(f.spot)}">
-    <select data-ff="loc" aria-label="העבר למיקום">${order.map(l=>`<option${l===f.loc?' selected':''}>${esc(l)}</option>`).join('')}</select>
+  S.fopen=S.fopen||new Set();
+  const fsum=f=>{const n=(f.photos||[]).length,t=(f.text||'').trim();return `${f.topic?`<i>${esc(f.topic)}</i>`:''}${t?esc(t.length>70?t.slice(0,70)+'…':t):f.topic?'':'<em>ליקוי חדש</em>'}${f.spot?` <small>(${esc(f.spot)})</small>`:''}${n?` <small>📷${n}</small>`:''}${(f.locs2||[]).length?` <small>+${f.locs2.length} מיקומים</small>`:''}`};
+  const fcard=(f,fi)=>{const op=S.fopen.has(f.id);return `<div class="card frow${f.off?' off':''}${op?' open':''}" data-id="${esc(f.id)}">
+   <div class="fhead"><button class="fchev" data-fold aria-expanded="${op}" aria-label="${op?'סגור':'פתח'} ליקוי"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>${grip}<b>${f.off?'כבוי':(gi<0?'':gi+1+'.')+fno[fi]}</b><span class="fsum" data-fold>${fsum(f)}</span>${eyeBtn(f.off,'fact')}</div>
+   <div class="fbody">
+    <div class="ftop"><input data-ff="spot" placeholder="מיקום מדויק (לא חובה)" aria-label="מיקום מדויק" value="${esc(f.spot)}">
+    <select data-ff="loc" aria-label="העבר למיקום">${order.map(l=>`<option${l===f.loc?' selected':''}>${esc(l)}</option>`).join('')}</select></div>
     <details class="mloc"><summary>${(f.locs2||[]).length?`גם ב: ${esc(f.locs2.join(', '))}`:'+ מיקומים נוספים'}</summary><div class="mlist">${order.filter(l=>l!==f.loc).map(l=>`<label><input type="checkbox" data-loc2="${esc(l)}"${(f.locs2||[]).includes(l)?' checked':''}>${esc(l)}</label>`).join('')}</div></details>
-    <div class="acts">${eyeBtn(f.off,'fact')}<button class="btn" data-fact="dup">שכפל</button><button class="btn x" data-fact="del">מחק</button></div></div>
-    <label class="ftopic"><span>נושא</span><input data-ff="topic" list="topicL" placeholder="בחר או הקלד נושא (למשל: עבודות טיח וצבע)" aria-label="נושא" value="${esc(f.topic)}"></label>
-    <textarea data-ff="text" placeholder="תיאור הליקוי" aria-label="תיאור הליקוי">${esc(f.text)}</textarea>${phStrip(f.photos,'f:'+f.id)}${aiBox(f,R.kind+(f.src==='maint'?'-maint':''))}</div>`;
-  $('#main').innerHTML=`<datalist id="topicL">${TOPICS.map(t=>`<option value="${esc(t)}">`).join('')}</datalist><h1>${src?'הערות חברת האחזקה':'ליקויים'} – ${esc(hoLabel(R))}</h1>
+    <button class="ftopic" data-topic><span>נושא</span><b>${f.topic?esc(f.topic):'<em>בחר נושא</em>'}</b><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
+    <textarea data-ff="text" placeholder="תיאור הליקוי" aria-label="תיאור הליקוי">${esc(f.text)}</textarea>${phStrip(f.photos,'f:'+f.id)}${aiBox(f,R.kind+(f.src==='maint'?'-maint':''))}
+    <div class="acts fbar"><button class="btn" data-fact="dup">שכפל</button><button class="btn x" data-fact="del">מחק</button></div></div></div>`};
+  $('#main').innerHTML=`<h1>${src?'הערות חברת האחזקה':'ליקויים'} – ${esc(hoLabel(R))}</h1>
   ${mx?`<div class="fsrc" role="tablist"><button role="tab" data-fsrc="" aria-selected="${!src}">ליקויי מפקח <span>${nI}</span></button><button role="tab" data-fsrc="maint" aria-selected="${!!src}">הערות חב' אחזקה <span>${nM}</span></button></div>`:''}
   ${src?`<div class="card mnt"><label class="f">שם חברת האחזקה (יופיע בדוח כמקור ההערות)<input id="maintName" value="${esc(R.maintName||'')}" placeholder="לדוגמה: חברת אחזקה בע״מ"></label><p class="note" style="margin:6px 0 0">הערות שהתקבלו מחברת האחזקה (בדיקה מערכתית). בדוח הן מופיעות בפרק נפרד, אחרי ליקויי המפקח, עם ציון המקור.</p></div>`:''}
   <p class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים. בוחרים מיקום ומתעדים בו. לחיצה על תמונה פותחת סימון.</p>
@@ -1529,7 +1551,7 @@ function vHFind(){
   const saveLocs=locs=>saveHo({...HO(),locs});
   const go=l=>{S.locSel[R.id]=l;vHFind();scrollTo(0,0)};
   const addF=async(loc,photos)=>{const fs=hof().filter(f=>f.loc===loc);const f={id:uid(),hid:S.hid,loc,...(src?{src}:{}),spot:'',text:'',photos:photos||[],ord:fs.length?Math.max(...fs.map(x=>x.ord||0))+1:0,ts:Date.now()};
-    if(!(HO().locs||[]).includes(loc))await saveLocs([...(HO().locs||[]),loc]);await saveF(f);vHFind();
+    if(!(HO().locs||[]).includes(loc))await saveLocs([...(HO().locs||[]),loc]);await saveF(f);S.fopen.add(f.id);vHFind();
     const ta=M.querySelector(`.frow[data-id="${f.id}"] textarea`);if(ta){ta.scrollIntoView({block:'center'});ta.focus()}};
   M.oninput=ev=>{const t=ev.target;
     if(aiInput(ev,get,touch))return;
@@ -1537,6 +1559,8 @@ function vHFind(){
     if(t.dataset.ff==='text'||t.dataset.ff==='spot'||t.dataset.ff==='topic'){const f=get(t);if(f)touch({...f,[t.dataset.ff]:t.value});return}
     if(t.dataset.cap!=null){const f=get(t);if(!f)return;const P=(f.photos||[]).slice();P[+t.dataset.cap]=withCap(P[+t.dataset.cap],t.value);touch({...f,photos:P})}};
   M.onclick=async ev=>{const t=ev.target;
+    const fo=t.closest('[data-fold]');if(fo){const c=fo.closest('.frow'),id=c.dataset.id,op=!S.fopen.has(id);op?S.fopen.add(id):S.fopen.delete(id);c.classList.toggle('open',op);const b=c.querySelector('.fchev');b.setAttribute('aria-expanded',op);b.setAttribute('aria-label',(op?'סגור':'פתח')+' ליקוי');if(!op){flush();const f=get(c);if(f)c.querySelector('.fsum').innerHTML=fsum(f)}return}
+    const tp=t.closest('[data-topic]');if(tp){const f=get(tp);if(!f)return;flush();const v=await pickTopic(f.topic||'');if(v==null)return;const nf={...hof().find(x=>x.id===f.id),id:f.id,topic:v||undefined};await saveF(nf);tp.querySelector('b').innerHTML=v?esc(v):'<em>בחר נושא</em>';const sm=tp.closest('.frow').querySelector('.fsum');if(sm)sm.innerHTML=fsum({...nf,text:tp.closest('.frow').querySelector('[data-ff=text]').value});return}
     if(await aiClick(ev,get,saveF,vHFind))return;
     const fsb=t.closest('[data-fsrc]');if(fsb){flush();S.fsrc[R.id]=fsb.dataset.fsrc;vHFind();scrollTo(0,0);return}
     const ls=t.closest('[data-lstep]');if(ls){flush();const l=order[ix+ +ls.dataset.lstep];if(l)go(l);return}
@@ -1550,7 +1574,7 @@ function vHFind(){
     const fa=t.closest('[data-fact]');if(fa){const f=get(fa);if(!f)return;flush();
       if(fa.dataset.fact==='eye'){await saveF({...f,off:!f.off});toast(f.off?'הליקוי יופיע שוב בדוח':'הליקוי כבוי – נשמר ברישום ולא יופיע בדוח');vHFind();return}
       if(fa.dataset.fact==='del'){if(!await ask(`למחוק את הליקוי${(f.photos||[]).length?' כולל '+f.photos.length+' תמונות':''}?`))return;await saveF({...f,deleted:true})}
-      else{const list=FS().filter(x=>x.loc===f.loc),i=list.findIndex(x=>x.id===f.id),n={...clone(f),id:uid(),ts:Date.now()};list.splice(i+1,0,n);await saveF(n);await reord(list)}
+      else{const list=FS().filter(x=>x.loc===f.loc),i=list.findIndex(x=>x.id===f.id),n={...clone(f),id:uid(),ts:Date.now()};S.fopen.add(n.id);list.splice(i+1,0,n);await saveF(n);await reord(list)}
       vHFind();return}
     const a=t.closest('[data-act]');if(a){const f=get(a);if(!f)return;flush();const P=await photoAct(a,f.photos||[]);if(P){await saveF({...hof().find(x=>x.id===f.id),photos:P});vHFind()}return}
     zoneClick(ev)};
