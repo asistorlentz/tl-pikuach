@@ -335,7 +335,9 @@ nav a svg{width:18px;height:18px}
 dialog{border-radius:14px}
 @media(max-width:899px){nav{top:auto;width:auto;padding:3px 2px calc(3px + env(safe-area-inset-bottom));gap:0;box-shadow:0 -1px 6px #0000000d}nav a{min-height:0;padding:5px 1px;font-size:10px;gap:2px;line-height:1.15;text-align:center;border-radius:8px}nav a svg{width:19px;height:19px}.bar,.atabs-wrap{top:54px}}
 @media(max-width:600px){
- header{gap:5px;padding-inline:8px}header img{height:30px}.ttl b{font-size:13.5px}.mbtn{padding:5px 7px}#typeTxt{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ubtn{padding:0 8px}#userIni{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#monthTxt{font-size:12.5px}
+ header{gap:5px;padding-inline:8px}header img{height:30px;flex:none}header a.home{min-width:34px;flex:1 1 34px;overflow:hidden}
+ /* phones: the buttons shrink to icons so the logo (back to the projects) always stays visible */
+ .savebtn{padding:6px 8px}.savebtn span{display:none}#typeTxt{display:none}#userIni{display:none}.ubtn{padding:0 7px}.mbtn{gap:4px}.ttl b{font-size:13.5px}.mbtn{padding:5px 7px}#typeTxt{max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ubtn{padding:0 8px}#userIni{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#monthTxt{font-size:12.5px}
  h1{font-size:19px}select,input,textarea{font-size:16px}
  .etop{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
  .srow{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) auto}
@@ -797,9 +799,9 @@ function drawHeader(home){
   if(!home)$('#typeTxt').textContent=ho?hoLabel(HO()):'דוח חודשי';
   $('#hAddr').textContent=home?'ט.ל הנדסה · דוחות פיקוח':(proj().address||'פרויקט חדש');
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
-  if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
+  if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=61;
+const APPV=62;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -2597,7 +2599,7 @@ function saveState(){const b=$('#saveBtn'),t=$('#saveTxt');if(!b)return;b.hidden
   if(F){b.classList.add('bad');t.textContent=`⚠ ${F} לא עולים`}
   else if(typing||cloud.busy){b.classList.add('wait','busy');t.textContent='שומר…'}
   else if(n){b.classList.add('wait');t.textContent=navigator.onLine?`שמור (${n} ממתינים)`:`נשמר בטלפון (${n})`}
-  else t.textContent=cloud.online?'נשמר ✓':'שמור'}
+  else t.textContent=cloud.online?'נשמר ✓':'שמור';b.title=t.textContent+' – לחיצה שומרת ומסנכרנת עכשיו';b.setAttribute('aria-label',b.title)}
 $('#saveBtn').onclick=async()=>{flush();const a=document.activeElement;if(a&&a.blur)a.blur();
   if((cloud.failed||[]).length){$('#mode').click();return}
   if(!navigator.onLine){toast('אין קליטה – הכול שמור בטלפון ויעלה לענן כשתחזור הקליטה');return}
