@@ -484,7 +484,8 @@ async function token(){const s=AUTH.s;if(!s)throw Object.assign(new Error('noaut
   if(Date.now()<s.exp-60000)return s.at;
   if(!refreshing)refreshing=authReq('refresh_token',{refresh_token:s.rt}).finally(()=>{refreshing=null});
   try{return(await refreshing).at}catch(e){if(e.status===400||e.status===401){AUTH.s=null;cloud.onAuth()}throw e}}
-async function api(path,opt={}){const t=await token();const r=await fetch(SB_URL+path,{...opt,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,...(opt.headers||{})}});
+async function api(path,opt={}){const t=await token();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),/\/storage\//.test(path)?120000:30000);
+  let r;try{r=await fetch(SB_URL+path,{signal:ac.signal,...opt,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,...(opt.headers||{})}})}finally{clearTimeout(tm)}
   if(r.status===401){AUTH.s={...AUTH.s,exp:0};}if(!r.ok)throw Object.assign(new Error('http '+r.status),{status:r.status,body:await r.text().catch(()=>'')});return r}
 const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:navigator.onLine,pending:0,busy:false,onAuth:()=>{},onState:()=>{},
   key:(c,i)=>c+'\u0001'+i,
@@ -557,7 +558,9 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
   kick(){clearTimeout(this._k);this._k=setTimeout(()=>this.sync(),400)},
   async sync(){if(this.busy){this.again=true;return}if(!AUTH.s){return}this.again=false;if(!navigator.onLine){this.online=false;this.onState();return}
     this.busy=true;this.onState();
-    try{try{await this.uploadBlobs()}catch(e){console.warn('blobs',e)}await this.pushOutbox();for(const c of this.subs.keys())if(!this.fetched.has(c))await this.pull(c);await this.poll();this.online=true}
+    /* watchdog: a step that hangs (bad network, stuck storage) must never freeze saving – give up after 45 s and try again later */
+    const step=(name,p)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(Object.assign(new Error('timeout '+name),{code:'timeout'})),45000))]).finally(()=>{this.stage=''});
+    try{this.stage='blobs';try{await step('blobs',this.uploadBlobs())}catch(e){console.warn('blobs',e)}this.stage='push';await step('push',this.pushOutbox());for(const c of this.subs.keys())if(!this.fetched.has(c)){this.stage='pull '+c;await step('pull',this.pull(c))}this.stage='poll';await step('poll',this.poll());this.online=true}
     catch(e){this.online=false;console.warn('sync',e)}finally{this.busy=false;this.onState();if(this.again){this.again=false;this.kick()}}},
   async addBlob(blob,folder){if(!blob||!blob.size)throw new Error('התמונה לא נטענה – נסה שוב');const id=uid().slice(1)+Math.random().toString(36).slice(2,6),type=blob.type||'image/jpeg',ext=type==='application/pdf'?'pdf':type==='image/png'?'png':/^video\/mp4/.test(type)?'mp4':/^video\//.test(type)?'webm':'jpg';
     await idb.put('blobs',id,{blob,type,ext,folder:folder||S.pid||'app',ts:Date.now()});await this.count();this.kick();return `pend/${id}.${ext}`}
@@ -776,7 +779,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=57;
+const APPV=58;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -2566,7 +2569,7 @@ $('#saveBtn').onclick=async()=>{flush();const a=document.activeElement;if(a&&a.b
   saveState();toast(cloud.pending?`נשמר בטלפון · ${cloud.pending} פריטים עוד עולים לענן`:'נשמר בענן ✓')};
 function netState(){saveState();const m=$('#mode');if(!m)return;const n=cloud.pending;if(!AUTH.s){m.textContent='לא מחובר';m.style.background='';return}
   m.textContent=cloud.busy?'מסנכרן…':!navigator.onLine?(n?`ללא קליטה · ${n} ממתינים`:'ללא קליטה · נשמר בטלפון'):n?`${n} ממתינים לעלייה`:cloud.online?'✓ מסונכרן':'אין חיבור לשרת';
-  m.style.background=!navigator.onLine||!cloud.online?'#fde7c8':n?'var(--soft)':'#dff1cf';m.title='מצב הסנכרון';
+  m.style.background=!navigator.onLine||!cloud.online?'#fde7c8':n?'var(--soft)':'#dff1cf';m.title='מצב הסנכרון'+(cloud.stage?' – '+cloud.stage:'');document.documentElement.dataset.sync=(cloud.busy?'busy ':'')+(cloud.stage||'');
   const F=cloud.failed||[];m.classList.toggle('bad',!!F.length);if(F.length&&!cloud.busy){m.textContent=`⚠ ${F.length} ${F.length===1?'קובץ לא עולה':'קבצים לא עולים'} – לחץ`;m.style.background='#fbd5d0'}}
 $('#mode').onclick=async()=>{const F=cloud.failed||[];if(!F.length)return;
   const L=F.map(f=>`• ${f.ext==='pdf'?'קובץ PDF':f.ext==='mp4'||f.ext==='webm'?'סרטון':'תמונה'} ${(f.size/1048576).toFixed(1)}MB – ${f.why}`).join('\n');
