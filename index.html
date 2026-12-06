@@ -119,6 +119,10 @@ details.fx[open]>summary::before{transform:rotate(-45deg)}
 .aitem{padding:6px 0 10px;border-bottom:2px solid var(--line)}.aitem:last-child{border-bottom:0}.aitem>.arow{border:0}.pdfs{margin-inline-start:18px;border-inline-start:3px solid var(--soft);padding-inline-start:10px}.arow.pdf{padding:4px 0}.arow.pdf b{font-weight:600;font-size:14px}
 @media(max-width:600px){#archBtn span{display:none}#typeTxt{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
 .pwrap{position:relative;display:flex}.pwrap>.pcard{flex:1}
+.pcard.hasc{border-top:5px solid hsl(var(--ch) 60% 62%);background:linear-gradient(hsl(var(--ch) 70% 96%),var(--card) 60%)}
+.cchip{display:inline-block;font-style:normal;font-size:12px;font-weight:700;padding:1px 9px;border-radius:999px;margin-bottom:4px;background:hsl(var(--ch,210) 65% 90%);color:hsl(var(--ch,210) 45% 30%)}
+.pcard .pb span.plead{color:var(--blue2);font-weight:600}
+.leadf{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 12px}.leadf>span{font-weight:700;color:var(--mute,#666)}
 .pmenu{position:absolute;bottom:10px;left:10px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer}.pmenu:hover{border-color:var(--blue)}
 .etop.nd{grid-template-columns:minmax(0,1fr) auto auto}
 .gloc{display:flex;align-items:center;gap:2px;min-width:0}.gloc input{flex:1;min-width:0}.erow.drag{position:relative;z-index:5;box-shadow:0 8px 24px #0003}
@@ -603,7 +607,15 @@ const TEMPLATE=()=>DEF_STATUS.map((d,i)=>({id:'s'+(i+1),desc:d,status:'טרם ה
 const DEF_APT=["סימון הדירה לקראת בניית שורה ראשונה מחיצות", "בניית מחיצות / קירות גבס", "משקופים עיוורים דלתות", "תשתיות מים וניקוז", "תשתיות חשמל ותקשורת", "תשתיות גז", "ביטון תשתיות", "טיח פנים כולל תקרות", "תשתיות מיזוג אוויר, צנרות ותעלות", "תשתיות אוורור מאולץ", "איטום חדרים רטובים ומרפסות", "ספרינקלרים", "עבודות ריצוף", "הדבקת חיפוי קירות", "עבודות חשמל - מפסקים, שקעים, נקודות מאור וארון חשמל", "התקנת דודי שמש", "שפכטל וצבע", "התקנת משקופים ודלתות פנים", "התקנת תריסים /גרילים למיזוג אוויר", "אלומיניום - חלונות, ויטרינות ותריסים", "התקנת כלים סניטריים ואביזרי קצה אינסטלציה", "התקנת מעקות במרפסות", "התקנת מתקן תיבת נוח בממ״ד", "התקנת דלתות כניסה ודלתות ממ״ד", "התקנות מטבחים", "התקנת ארונות אמבטיה, כיורים, סיפונים, ברזים ומראות", "הכנת הדירות לסיורי טרום מסירה"];
 const APT_TEMPLATE=()=>DEF_APT.map((d,i)=>({id:'a'+(i+1),desc:d,status:'טרם החל',date:''}));
 const blankProject=()=>({address:'',developer:'',contractor:'',start:'',duration:'',endPlanned:'',scheduleNote:'',render:'',map:'',inspectors:clone((S.defaults&&S.defaults.inspectors)||[{name:'',email:'',role:'פיקוח דיירים'}])});
-const listInfo=P=>({address:P.address||'',developer:P.developer||'',contractor:P.contractor||'',start:P.start||'',render:P.render||'',ts:Date.now()});
+const listInfo=P=>({address:P.address||'',city:P.city||'',lead:P.lead||'',developer:P.developer||'',contractor:P.contractor||'',start:P.start||'',render:P.render||'',ts:Date.now()});
+/* city of a project: the city field, or the last known city name in the address ("זכרון יעקב 16 תל אביב" → תל אביב) */
+const CITIES=['תל אביב','רמת גן','גבעתיים','בני ברק','הרצליה','רעננה','כפר סבא','הוד השרון','רמת השרון','חיפה','קריית ביאליק','קריית מוצקין','קריית אתא','נשר','ירושלים','בית שמש','פתח תקווה','ראש העין','ראשון לציון','חולון','בת ים','נתניה','אור יהודה','יהוד','קריית אונו','גבעת שמואל','רחובות','נס ציונה','לוד','רמלה','מודיעין','אשדוד','אשקלון','באר שבע','כרמיאל','עכו','נהריה','טבריה','עפולה','חדרה','זכרון יעקב','פרדס חנה','כפר יונה','אבן יהודה','קדימה','יבנה','גדרה'];
+const normCity=c=>String(c||'').replace(/[-–]/g,' ').replace(/\s+/g,' ').replace(/^תל אביב יפו$|^ת"א$|^תא$/,'תל אביב').trim();
+const cityOf=p=>{if(p.city)return normCity(p.city);const a=normCity(p.address);let best='',bi=-1;for(const c of CITIES){const i=a.lastIndexOf(c);if(i>bi&&i+c.length>=a.length-2){bi=i;best=c}}return best};
+const streetOf=p=>{const c=cityOf(p),a=String(p.address||'').trim();if(!c)return a;const re=new RegExp('[,\\s]*'+c.split(' ').join('[\\s\\-–]+')+'\\s*$');const r=a.replace(re,'').trim();return r||a};
+/* a soft colour per city: fixed ones for the usual cities, the rest spread evenly */
+const CITYC={'תל אביב':210,'הרצליה':135,'רעננה':48,'חיפה':275,'רמת גן':20,'גבעתיים':175,'כפר סבא':95,'הוד השרון':330,'רמת השרון':160,'ירושלים':35,'פתח תקווה':245,'נתניה':190};
+const cityHue=c=>{if(!c)return null;if(CITYC[c]!=null)return CITYC[c];let h=0;for(const ch of c)h=(h*31+ch.charCodeAt(0))%360;return h};
 /* month snapshots: project details, status tables and apartment details are kept per month.
    A month sees the latest version saved at or before it; an edit made while a month is selected applies from that month on – earlier months never change. */
 const VMETA=['project','status','apts'];
@@ -801,14 +813,18 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=62;
+const APPV=63;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
-  const L=projects();
+  const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
+  let F='';try{F=localStorage.getItem('tl.lead')||''}catch(_){}if(F&&F!=='__none'&&!leads.includes(F))F='';
+  const L=all.filter(p=>!F||(F==='__none'?!p.lead:(p.lead||'').trim()===F)).sort((a,b)=>(!cityOf(a))-(!cityOf(b))||cityOf(a).localeCompare(cityOf(b),'he')||(a.address||'').localeCompare(b.address||'','he'));
   $('#main').innerHTML=`<div class="homeh"><h1>הפרויקטים שלי</h1><a class="btn" href="#all" style="text-decoration:none;margin-inline-start:auto">ארכיון כל הפרויקטים</a><button class="btn p" id="newP">+ פרויקט חדש</button></div>
   <div class="card" id="newF" hidden style="margin-bottom:14px"><h2 style="margin-top:0">פתיחת פרויקט חדש</h2>
    <div class="grid">
-    <label class="f">כתובת האתר *<input id="nA" placeholder="לדוגמה: הרצל 12 רמת גן"></label>
+    <label class="f">רחוב ומספר *<input id="nA" placeholder="לדוגמה: הרצל 12"></label>
+    <label class="f">עיר<input id="nCity" list="cityL2" placeholder="לדוגמה: רמת גן"></label><datalist id="cityL2">${CITIES.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+    <label class="f">מפקח אחראי<input id="nL" list="leadL2" value="${esc((AUTH.s&&AUTH.s.name)||'')}"></label><datalist id="leadL2">${[...new Set([AUTH.s&&AUTH.s.name,...L.map(x=>x.lead)].filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
     <label class="f">יזם<input id="nD"></label>
     <label class="f">קבלן מבצע<input id="nC"></label>
     <label class="f">תחילת העבודות<input type="date" id="nS"></label>
@@ -817,20 +833,22 @@ function vHome(){
    </div>
    <p class="note">טבלת הסטטוס תיפתח עם שלבי הבנייה הרגילים במצב "טרם החל". דירות ותמונות מוסיפים אחר כך.</p>
    <div class="row"><button class="btn p" id="nGo">צור פרויקט</button><button class="btn" id="nX">ביטול</button></div></div>
-  <div class="pgrid">${L.map(p=>`<div class="pwrap"><button class="pcard" data-pid="${esc(p.id)}">
+  ${leads.length?`<div class="leadf" role="radiogroup" aria-label="סינון לפי מפקח"><span>מפקח:</span><button class="chip${F?'':' on'}" data-lead="">הכל <span>${all.length}</span></button>${leads.map(n=>`<button class="chip${F===n?' on':''}" data-lead="${esc(n)}">${esc(n)} <span>${all.filter(p=>(p.lead||'').trim()===n).length}</span></button>`).join('')}${all.some(p=>!p.lead)?`<button class="chip${F==='__none'?' on':''}" data-lead="__none">ללא שיוך <span>${all.filter(p=>!p.lead).length}</span></button>`:''}</div>`:''}
+  <div class="pgrid">${L.map(p=>{const c=cityOf(p),h=cityHue(c);return `<div class="pwrap"${h!=null?` style="--ch:${h}"`:''}><button class="pcard${h!=null?' hasc':''}" data-pid="${esc(p.id)}">
     <div class="pi">${safeSrc(p.render)?`<img src="${esc(safeSrc(p.render))}" alt="">`:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M5 21V4h14v17M9 8h2M13 8h2M9 12h2M13 12h2M10 21v-4h4v4"/></svg>'}</div>
-    <div class="pb"><b>${esc(p.address||'פרויקט ללא כתובת')}</b><span>${p.developer?'יזם: '+esc(p.developer):''}${p.developer&&p.contractor?' · ':''}${p.contractor?'קבלן: '+esc(p.contractor):''}</span>${p.start?`<span>תחילת עבודות: ${esc(dLong(p.start))}</span>`:''}</div></button><button class="pmenu" data-pm="${esc(p.id)}" aria-label="אפשרויות לפרויקט ${esc(p.address||'')}">⋮</button></div>`).join('')}
+    <div class="pb">${c?`<i class="cchip">${esc(c)}</i>`:''}<b>${esc(streetOf(p)||'פרויקט ללא כתובת')}</b>${p.lead?`<span class="plead">👷 ${esc(p.lead)}</span>`:''}<span>${p.developer?'יזם: '+esc(p.developer):''}${p.developer&&p.contractor?' · ':''}${p.contractor?'קבלן: '+esc(p.contractor):''}</span>${p.start?`<span>תחילת עבודות: ${esc(dLong(p.start))}</span>`:''}</div></button><button class="pmenu" data-pm="${esc(p.id)}" aria-label="אפשרויות לפרויקט ${esc(p.address||'')}">⋮</button></div>`}).join('')}
 </div>${L.length?'':'<div class="empty">עדיין אין פרויקטים. לחץ "+ פרויקט חדש" כדי להתחיל.</div>'}
 <p class="note" style="text-align:center;margin-top:28px">גרסת האפליקציה: ${APPV}</p>`;
   const M=$('#main');
   M.onclick=async ev=>{
     const pm=ev.target.closest('[data-pm]');if(pm){openPM(pm.dataset.pm);return}
+    const lf=ev.target.closest('[data-lead]');if(lf){try{localStorage.setItem('tl.lead',lf.dataset.lead)}catch(_){}vHome();return}
     const c=ev.target.closest('[data-pid]');if(c){openProject(c.dataset.pid,true);return}
     if(ev.target.closest('#newP')){$('#newF').hidden=false;$('#nA').focus();$('#newF').scrollIntoView({behavior:'smooth',block:'center'});return}
     if(ev.target.closest('#nX')){$('#newF').hidden=true;return}
     if(ev.target.closest('#nGo')){
       const v=id=>$('#'+id).value.trim();if(!v('nA')){toast('צריך כתובת לפרויקט');$('#nA').focus();return}
-      const pid='p'+uid().slice(1);const P={...blankProject(),address:v('nA'),developer:v('nD'),contractor:v('nC'),start:$('#nS').value,duration:v('nM')};
+      const pid='p'+uid().slice(1);const P={...blankProject(),address:v('nA'),city:normCity(v('nCity')),lead:v('nL'),developer:v('nD'),contractor:v('nC'),start:$('#nS').value,duration:v('nM')};
       const tp=S.tpls&&S.tpls.get(($('#nT')||{}).value||'');if(tp&&tp.data.planNames)P.planNames=clone(tp.data.planNames);
       const s=st(pid);s.meta.project=P;s.meta.status={rows:tp&&tp.data.status?clone(tp.data.status):TEMPLATE(),apt:tp&&tp.data.statusApt?clone(tp.data.statusApt):APT_TEMPLATE()};S.plist.set(pid,listInfo(P));
       openProject(pid,true);saveMeta('project',P,'base');saveMeta('status',s.meta.status,'base');toast('הפרויקט נפתח ✓');
@@ -1331,7 +1349,11 @@ function vProject(){
   const render=P.render?{src:P.render,type:'image',name:'הדמיה'}:null;
   $('#main').innerHTML=`<h1>פרטי פרויקט</h1>${verBar('project')}
   <div class="card"><div class="grid">
-   <label class="f">כתובת האתר<input data-k="address" value="${esc(P.address)}"></label>
+   <label class="f">רחוב ומספר<input data-k="address" value="${esc(P.address)}"></label>
+   <label class="f">עיר<input data-k="city" list="cityL" placeholder="${esc(cityOf(P)||'למשל: תל אביב')}" value="${esc(P.city||'')}"></label>
+   <label class="f">מפקח אחראי<input data-k="lead" list="leadL" placeholder="שם המפקח שאחראי על הפרויקט" value="${esc(P.lead||'')}"></label>
+   <datalist id="cityL">${CITIES.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
+   <datalist id="leadL">${[...new Set([AUTH.s&&AUTH.s.name,...projects().map(x=>x.lead),...(P.inspectors||[]).map(x=>x.name)].filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>
    <label class="f">יזם<input data-k="developer" value="${esc(P.developer)}"></label>
    <label class="f">קבלן מבצע<input data-k="contractor" value="${esc(P.contractor||'')}"></label>
   </div>
