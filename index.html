@@ -151,6 +151,8 @@ details.fx[open]>summary::before{transform:rotate(-45deg)}
 .toast{position:fixed;bottom:84px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#0d2a3f;color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
 .mode{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--blue2);white-space:nowrap}
+.savebtn{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;font-weight:700;padding:6px 11px;border-radius:999px;border:1.5px solid #4c9a2a;background:#dff1cf;color:#2f6b12;cursor:pointer;white-space:nowrap;flex:none}
+.savebtn.wait{border-color:#d08a1a;background:#fde7c8;color:#8a4b00}.savebtn.busy{opacity:.8}.savebtn.bad{border-color:#c8102e;background:#fbd5d0;color:#8a0c1f}
 dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);max-width:340px}
 dialog::backdrop{background:#0007}
 .srow,.prow{display:grid;grid-template-columns:36px minmax(0,1fr) 130px 150px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);background:var(--card)}
@@ -370,6 +372,7 @@ dialog{border-radius:14px}
 <header>
   <a class="home" href="#home"><img src="img/logo.png" alt="ט.ל הנדסה"><div class="ttl"><b id="hAddr">ט.ל הנדסה · דוחות פיקוח</b><span id="hSub">בחר פרויקט או פתח חדש</span></div></a>
   <span class="mode" id="mode">טוען…</span>
+  <button class="savebtn" id="saveBtn" hidden aria-live="polite" title="שמירה וסנכרון עכשיו"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span id="saveTxt">שמור</span></button>
   <button class="mbtn" id="archBtn" hidden aria-label="ארכיון דוחות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></svg><span>ארכיון</span></button>
   <button class="mbtn" id="typeBtn" hidden aria-label="בחירת סוג הדוח"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span id="typeTxt"></span></button>
   <button class="mbtn" id="monthBtn" hidden aria-label="בחירת חודש הדוח"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="monthTxt"></span></button>
@@ -496,11 +499,14 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
   async pull(c){ /* full fetch of one collection */
     const r=await api(`/rest/v1/docs?select=coll,id,data,updated_at&coll=eq.${encodeURIComponent(c)}`);const rows=await r.json();
     const ob=new Set((await idb.all('outbox')).map(([k])=>k));
-    for(const x of rows){const k=this.key(x.coll,x.id);if(ob.has(k))continue;this.mem.set(k,x);await idb.put('docs',k,x);if(x.updated_at>this.lastSync)this.lastSync=x.updated_at}
+    const ob2=new Set((await idb.all('outbox')).map(([k])=>k));
+    for(const x of rows){const k=this.key(x.coll,x.id);if(ob.has(k)||ob2.has(k))continue;this.mem.set(k,x);await idb.put('docs',k,x);if(x.updated_at>this.lastSync)this.lastSync=x.updated_at}
     this.fetched.add(c);this.emit(c)},
   async poll(){ /* changes from the other inspectors since the last sync */
     if(!this.lastSync)return;const r=await api(`/rest/v1/docs?select=coll,id,data,updated_at&updated_at=gt.${encodeURIComponent(this.lastSync)}&order=updated_at.asc&limit=1000`);const rows=await r.json();
     if(!rows.length)return;const ob=new Set((await idb.all('outbox')).map(([k])=>k)),touched=new Set();
+    /* a change typed while this answer was on its way is not in the outbox yet – keep it */
+    flush();for(const[k]of await idb.all('outbox'))ob.add(k);
     for(const x of rows){if(x.updated_at>this.lastSync)this.lastSync=x.updated_at;const k=this.key(x.coll,x.id);if(ob.has(k))continue;this.mem.set(k,x);await idb.put('docs',k,x);touched.add(x.coll)}
     await idb.put('kv','lastSync',this.lastSync);for(const c of touched)this.emit(c)},
   async uploadBlobs(){const failed=[];
@@ -549,10 +555,10 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
       if(x){const m=this.mem.get(k);if(m)m.updated_at=x.updated_at}await this.count()}},
   async write(c,i,data,silent){data=this.swapPend(data);await this.local(c,i,data);await idb.put('outbox',this.key(c,i),{coll:c,id:i,data,ts:Date.now()+Math.random()});if(!silent)this.emit(c);else this.emit(c);await this.count();this.kick()},
   kick(){clearTimeout(this._k);this._k=setTimeout(()=>this.sync(),400)},
-  async sync(){if(this.busy||!AUTH.s){return}if(!navigator.onLine){this.online=false;this.onState();return}
+  async sync(){if(this.busy){this.again=true;return}if(!AUTH.s){return}this.again=false;if(!navigator.onLine){this.online=false;this.onState();return}
     this.busy=true;this.onState();
     try{try{await this.uploadBlobs()}catch(e){console.warn('blobs',e)}await this.pushOutbox();for(const c of this.subs.keys())if(!this.fetched.has(c))await this.pull(c);await this.poll();this.online=true}
-    catch(e){this.online=false;console.warn('sync',e)}finally{this.busy=false;this.onState()}},
+    catch(e){this.online=false;console.warn('sync',e)}finally{this.busy=false;this.onState();if(this.again){this.again=false;this.kick()}}},
   async addBlob(blob,folder){if(!blob||!blob.size)throw new Error('התמונה לא נטענה – נסה שוב');const id=uid().slice(1)+Math.random().toString(36).slice(2,6),type=blob.type||'image/jpeg',ext=type==='application/pdf'?'pdf':type==='image/png'?'png':/^video\/mp4/.test(type)?'mp4':/^video\//.test(type)?'webm':'jpg';
     await idb.put('blobs',id,{blob,type,ext,folder:folder||S.pid||'app',ts:Date.now()});await this.count();this.kick();return `pend/${id}.${ext}`}
 };
@@ -646,7 +652,7 @@ function saveMeta(k,obj,m){
   return put(base(S.pid)+'meta/'+id,obj);
 }
 const timers={};
-const later=(k,fn)=>{if(timers[k])clearTimeout(timers[k].t);timers[k]={t:setTimeout(()=>{delete timers[k];fn()},700),fn}};
+const later=(k,fn)=>{if(timers[k])clearTimeout(timers[k].t);timers[k]={t:setTimeout(()=>{delete timers[k];fn();saveState()},350),fn};saveState()};
 const flush=()=>{for(const k of Object.keys(timers)){clearTimeout(timers[k].t);const f=timers[k].fn;delete timers[k];f()}};
 function saveEntry(e){const{id,...rest}=e;S.dbEnt.set(id,rest);return put(base(S.pid)+'entries/'+id,rest)}
 const savedMonth=pid=>{try{const m=localStorage.getItem('tl.month.'+(pid||S.pid));return /^\d{4}-\d{2}$/.test(m||'')?m:''}catch(_){return''}};
@@ -770,7 +776,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=56;
+const APPV=57;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -810,7 +816,7 @@ function render(){
   if(!S.ready)return;
   const a=document.activeElement;
   if(a&&$('#main').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){S.pending=true;return}
-  S.pending=false;keepDraft();
+  S.pending=false;keepDraft();saveState();
   const v=view(),hv=/^h(info|intro|notes|find|rep)$/.test(v);
   if(v==='apts'&&S.lastView!=='apts')S.openApt=-1;S.lastView=v;
   if(hv&&!S.hid){location.hash='#project';return}
@@ -929,8 +935,7 @@ function docView(mode){
   };
   zones(M,async(z,files)=>{
     const id=z.slice(4);let e=entries().find(x=>x.id===id);if(!e)return;flush();
-    const P=await addMedia(files,e.photos);if(!P)return;
-    e=entries().find(x=>x.id===id)||e;await saveEntry({...e,photos:P});again();toast('נוספו תמונות ✓');
+    const r=await addMedia(files,null,async it=>{const cur=entries().find(x=>x.id===id);if(!cur)return;await saveEntry({...cur,photos:mergePh(cur.photos,it)});soft(again)});if(!r)return;
   });
   const zc=M.onchange;
   M.onchange=ev=>{const t=ev.target;if(t.type==='file')return zc(ev);if(t.id==='aptSel'){flush();S.docApt=t.value;t.blur();again();scrollTo(0,0);return}const f=t.dataset.f;if(!f)return;const e=get(t);if(!e)return;flush();
@@ -956,11 +961,22 @@ async function mediaItem(f){
     const pb=await posterOf(f),poster=blobUrl(await S.assets.upload(pb)),video=blobUrl(await S.assets.upload(f));return{src:poster,video,kind:'video'}}
   /* report photos: 2000px, JPEG 82% – sharp when zoomed, about half the size of before (plans and drawings keep higher quality) */
   return (await storeFile(f,2000,.82)).src}
-async function addMedia(files,P){
+/* photos are added one by one: each is saved into the record as soon as it is ready (onItem), so a slow batch shows progress,
+   nothing is lost if the screen changes, and two batches on the same record never overwrite each other */
+/* refresh the screen now, or – while the user is typing in a field – right after leaving it */
+const soft=fn=>{const a=document.activeElement;if(a&&$('#main').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){S.afterBlur=fn;return}fn()};
+const phKey=p=>typeof p==='string'?p:p&&(p.src||p.video)||JSON.stringify(p);
+const mergePh=(cur,add)=>{const have=new Set((cur||[]).map(phKey));return [...(cur||[]),...add.filter(p=>!have.has(phKey(p)))]};
+S.upN=0;
+async function addMedia(files,P,onItem){
   const ok=files.filter(f=>/^(image|video)\//.test(f.type));if(!ok.length){toast('אפשר להוסיף כאן רק תמונות או סרטונים');return null}
-  toast(ok.length>1?`מעלה ${ok.length} קבצים…`:'מעלה…');P=(P||[]).slice();
-  for(const f of ok){try{P.push(await mediaItem(f))}catch(e){toast(e&&e.message&&/[א-ת]/.test(e.message)?e.message:'קובץ אחד לא נטען');await new Promise(r=>setTimeout(r,2500))}}
-  return P}
+  if(S.upN)toast('העלאה קודמת עדיין רצה – גם התמונות האלה יתווספו, לא צריך לחזור');S.upN++;
+  const add=[];let bad=0;
+  try{for(let i=0;i<ok.length;i++){toast(ok.length>1?`מוסיף תמונה ${i+1} מתוך ${ok.length}…`:'מוסיף…');
+    try{const it=await mediaItem(ok[i]);add.push(it);if(onItem)await onItem([it])}catch(e){bad++;toast(e&&e.message&&/[א-ת]/.test(e.message)?e.message:'קובץ אחד לא נטען');await new Promise(r=>setTimeout(r,1800))}}}
+  finally{S.upN--}
+  if(ok.length>1)toast(bad?`נוספו ${add.length} מתוך ${ok.length} – ${bad} לא נטענו`:`נוספו ${add.length} תמונות ✓`);
+  return onItem?add:mergePh(P,add)}
 function playVideo(p){const d=$('#lb'),v=$('#lbV'),i=$('#lbI'),s=vidSrc(p.video);if(!s){toast('הסרטון לא זמין');return}
   i.hidden=true;v.hidden=false;v.src=s;$('#lbC').textContent=p.cap||'';d.showModal();v.play().catch(()=>{});d.addEventListener('close',()=>{v.pause();v.removeAttribute('src');v.load();v.hidden=true;i.hidden=false},{once:true})}
 /* ---------- AI agent: short repair recommendation for a finding (Supabase Edge Function "agent") ---------- */
@@ -1330,8 +1346,8 @@ function vSummary(){
   <h2 style="margin-top:18px">תיבת הודעות</h2><p class="note">הודעות כלליות לדיירים, למשל "בחודש הבא תיערך הגרלת חניות". כל שורה – הודעה נפרדת. נכנס לדוח רק אם נכתב כאן משהו.</p>
   <div class="card msgbox"><textarea id="msg" style="min-height:110px" placeholder="אין הודעות החודש (התיבה לא תופיע בדוח)">${esc(msgs()[S.month]||'')}</textarea></div>
   ${others.length?`<h2>חודשים קודמים</h2>${others.map(k=>`<div class="card"><b>${esc(mName(k))}</b><p style="margin:6px 0 0">${esc(sm[k])}</p></div>`).join('')}`:''}`;
-  $('#main').oninput=ev=>{if(ev.target.id==='msg'){const m={...msgs(),[S.month]:ev.target.value};S.meta.msgs={map:m};later('msgs',()=>saveMeta('msgs',{map:m}));return}
-    if(ev.target.id!=='sum')return;const m={...summ(),[S.month]:ev.target.value};S.meta.summ={map:m};later('summ',()=>saveMeta('summ',{map:m}))};
+  $('#main').oninput=ev=>{if(ev.target.id==='msg'){const m={...msgs(),[S.month]:ev.target.value};saveMeta('msgs',{map:m});saveState();return}
+    if(ev.target.id!=='sum')return;const m={...summ(),[S.month]:ev.target.value};saveMeta('summ',{map:m});saveState()};
 }
 
 /* ---------- handover reports (pre-handover / handover): one apartment, or the building + shared areas ---------- */
@@ -1573,7 +1589,8 @@ function vHText(which){
     const a=t.closest('[data-act]');if(a){flush();const n=R.notes[+a.closest('.nrow').dataset.i];const P=await photoAct(a,n.photos||[]);if(P){n.photos=P;await save();again()}return}
     zoneClick(ev)};
   sortable(M,'.nrow',(item,from,to)=>{flush();move(R.notes,from,to);save();again()});
-  zones(M,async(z,files)=>{const i=+z.split(':')[1];flush();const P=await upPhotos(files,R.notes[i].photos);if(!P)return;R.notes[i].photos=P;await save();again();toast('נוספו תמונות ✓')});
+  zones(M,async(z,files)=>{const i=+z.split(':')[1];flush();const nid=R.notes[i]&&R.notes[i].nid;
+    await addMedia(files,null,async it=>{const H=clone(HO());H.notes=H.notes||[];const j=nid?H.notes.findIndex(n=>n.nid===nid):i;if(j<0||!H.notes[j])return;H.notes[j].photos=mergePh(H.notes[j].photos,it);await saveHo(H);R.notes=H.notes;soft(again)})});
   const zc=M.onchange;M.onchange=ev=>{if(ev.target.type==='file')return zc(ev);if(ev.target.dataset.nf==='status'){flush();save()}};
 }
 const vHIntro=()=>vHText('intro'),vHNotes=()=>vHText('notes');
@@ -1656,8 +1673,8 @@ function vHFind(){
     vHFind()});
   zones(M,async(z,files)=>{flush();
     if(z.startsWith('newf:')){const P=await upPhotos(files,[]);if(P&&P.length){await addF(z.slice(5),P);toast('הליקוי נוסף – כתוב תיאור')}return}
-    const id=z.slice(2),f=hof().find(x=>x.id===id);if(!f)return;const P=await upPhotos(files,f.photos);if(!P)return;
-    await saveF({...hof().find(x=>x.id===id),photos:P});vHFind();toast('נוספו תמונות ✓')});
+    const id=z.slice(2);if(!hof().find(x=>x.id===id))return;
+    await addMedia(files,null,async it=>{const cur=hof().find(x=>x.id===id);if(!cur)return;await saveF({...cur,photos:mergePh(cur.photos,it)});soft(vHFind)})});
   const zc=M.onchange;
   M.onchange=async ev=>{const t=ev.target;if(t.type==='file')return zc(ev);
     if(t.id==='locSel'){flush();t.blur();go(t.value);return}
@@ -2513,7 +2530,10 @@ $('#main').addEventListener('toggle',ev=>{const t=ev.target;if(t.matches&&t.matc
 
 /* ---------- boot ---------- */
 addEventListener('hashchange',()=>{if(view()!=='visit'&&S.edit){S.edit=null;S.draft={sec:'ext',apt:'',photos:[]}}if(view()==='home')flush();render();scrollTo(0,0)});
-document.addEventListener('focusout',()=>setTimeout(()=>{if(S.pending)render()},50));
+/* leaving a field, switching app or closing the page saves at once – nothing waits on a timer */
+document.addEventListener('focusout',()=>{flush();setTimeout(()=>{const a=document.activeElement;if(a&&$('#main').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))return;if(S.afterBlur){const f=S.afterBlur;S.afterBlur=null;f()}if(S.pending)render()},50)});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flush();cloud.kick()}});
+addEventListener('pagehide',()=>flush());
 async function startApp(){
   S.ready=true;userUI();if(navigator.onLine)loadMe();let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
   const h=location.hash.slice(1);
@@ -2532,7 +2552,19 @@ function connect(){
   db.collection('plist').onSnapshot(q=>{S.plist=new Map(q.docs.map(d=>[d.id,d.data()]));render()});
   if(S.pid){const p=S.pid;S.subs[p]=0;subscribe(p)}
 }
-function netState(){const m=$('#mode');if(!m)return;const n=cloud.pending;if(!AUTH.s){m.textContent='לא מחובר';m.style.background='';return}
+function saveState(){const b=$('#saveBtn'),t=$('#saveTxt');if(!b)return;b.hidden=!AUTH.s||!S.pid;
+  const typing=Object.keys(timers).length,n=cloud.pending,F=(cloud.failed||[]).length;b.classList.remove('wait','busy','bad');
+  if(F){b.classList.add('bad');t.textContent=`⚠ ${F} לא עולים`}
+  else if(typing||cloud.busy){b.classList.add('wait','busy');t.textContent='שומר…'}
+  else if(n){b.classList.add('wait');t.textContent=navigator.onLine?`שמור (${n} ממתינים)`:`נשמר בטלפון (${n})`}
+  else t.textContent=cloud.online?'נשמר ✓':'שמור'}
+$('#saveBtn').onclick=async()=>{flush();const a=document.activeElement;if(a&&a.blur)a.blur();
+  if((cloud.failed||[]).length){$('#mode').click();return}
+  if(!navigator.onLine){toast('אין קליטה – הכול שמור בטלפון ויעלה לענן כשתחזור הקליטה');return}
+  const t=$('#saveTxt');t.textContent='שומר…';await new Promise(r=>setTimeout(r,450));
+  for(let i=0;i<3&&(cloud.busy||cloud.pending);i++){await cloud.sync();if(cloud.busy)await new Promise(r=>setTimeout(r,1200))}
+  saveState();toast(cloud.pending?`נשמר בטלפון · ${cloud.pending} פריטים עוד עולים לענן`:'נשמר בענן ✓')};
+function netState(){saveState();const m=$('#mode');if(!m)return;const n=cloud.pending;if(!AUTH.s){m.textContent='לא מחובר';m.style.background='';return}
   m.textContent=cloud.busy?'מסנכרן…':!navigator.onLine?(n?`ללא קליטה · ${n} ממתינים`:'ללא קליטה · נשמר בטלפון'):n?`${n} ממתינים לעלייה`:cloud.online?'✓ מסונכרן':'אין חיבור לשרת';
   m.style.background=!navigator.onLine||!cloud.online?'#fde7c8':n?'var(--soft)':'#dff1cf';m.title='מצב הסנכרון';
   const F=cloud.failed||[];m.classList.toggle('bad',!!F.length);if(F.length&&!cloud.busy){m.textContent=`⚠ ${F.length} ${F.length===1?'קובץ לא עולה':'קבצים לא עולים'} – לחץ`;m.style.background='#fbd5d0'}}
