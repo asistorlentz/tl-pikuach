@@ -200,7 +200,8 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 .lhead{display:flex;gap:8px;align-items:center;margin:22px 0 8px;background:var(--bg)}
 .lhead input{font-weight:800;font-size:18px;max-width:340px}.lhead span{color:var(--mute);font-size:14px;white-space:nowrap}
 .frow{display:grid;gap:8px}
-.ftop{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:8px;align-items:center}.anrow .ftop{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.anrow .ftopic{min-width:0}.anrow .ftopic b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ftop{display:grid;grid-template-columns:minmax(0,1fr) 170px;gap:8px;align-items:center}.fdate{display:flex;align-items:center;gap:10px}.fdate span{color:var(--mute,#666);font-size:14px}.fdate input{max-width:190px}.nodate .fdate{display:none}.fsum small{margin-inline-end:4px}
+.anrow .ftop{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.anrow .ftopic{min-width:0}.anrow .ftopic b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ftop>b{color:var(--blue2);font-size:17px;min-width:34px}
 .frow textarea,.nrow textarea{min-height:60px}
 .nrow{display:grid;gap:8px}.ntop{display:grid;grid-template-columns:36px minmax(0,1fr) 130px auto;gap:8px;align-items:start}
@@ -764,7 +765,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=48;
+const APPV=49;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -825,7 +826,7 @@ const isAptSec=x=>x==='apt'||x==='aptnote';
 const carried=(e,m)=>e.sec==='aptnote'&&!!e.date&&e.date.slice(0,7)<m&&!(e.closed&&e.closed<=m);
 const inMon=(e,m)=>(e.date||'').startsWith(m)||carried(e,m);
 function erow(e,apt){
-  if(e.sec==='aptnote'||e.sec==='apt')return acard(e);
+  return acard(e);
   return `<div class="card erow${e.off?' off':''}" data-id="${esc(e.id)}">
    <div class="etop${apt?' nd':''}">
     ${apt?'':`<input type="date" data-f="date" aria-label="תאריך" value="${esc(e.date)}">`}
@@ -838,15 +839,18 @@ function erow(e,apt){
    ${ephs(e)}</div>`;
 }
 const PICKCHEV='<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg>';
-const asum=e=>{const t=(e.work||'').trim(),n=(e.photos||[]).length,pl=[e.room,e.spot].filter(Boolean).join(' – ');return `${e.loc?`<i>${esc(e.loc)}</i>`:''}${t?esc(t.length>70?t.slice(0,70)+'…':t):e.loc?'':`<em>${e.sec==='apt'?'שורה חדשה':'הערה חדשה'}</em>`}${pl?` <small>(${esc(pl)})</small>`:''}${n?` <small>📷${n}</small>`:''}`};
+/* apartment rows keep the topic in loc and the place in room; site rows (facade / common areas) keep the place in loc and the topic in topic */
+const aF=e=>isAptSec(e.sec)?{T:'loc',P:'room'}:{T:'topic',P:'loc'};
+const asum=e=>{const f=aF(e),tp=e[f.T]||'',t=(e.work||'').trim(),n=(e.photos||[]).length,pl=[e[f.P],e.spot].filter(Boolean).join(' – ');return `${isAptSec(e.sec)?'':`<small>${esc(dShort(e.date))}</small> `}${tp?`<i>${esc(tp)}</i>`:''}${t?esc(t.length>70?t.slice(0,70)+'…':t):tp||pl?'':`<em>${e.sec==='aptnote'?'הערה חדשה':'שורה חדשה'}</em>`}${pl?` <small>(${esc(pl)})</small>`:''}${n?` <small>📷${n}</small>`:''}`};
 /* inspector note in the monthly report – built like a handover finding: main location, exact spot, topic, finding, photos, agent */
-function acard(e){S.aopen=S.aopen||new Set();const op=S.aopen.has(e.id),car=carried(e,S.month),note=e.sec==='aptnote';
+function acard(e){S.aopen=S.aopen||new Set();const op=S.aopen.has(e.id),car=carried(e,S.month),note=e.sec==='aptnote',site=!isAptSec(e.sec),f=aF(e);
   return `<div class="card erow anrow fold${e.off?' off':''}${op?' open':''}" data-id="${esc(e.id)}">
-   <div class="fhead">${CHEVB(op)}${grip}<span class="fsum" data-fold>${asum(e)}</span>${car?`<span class="cf" title="פתוחה מ${esc(mName(e.date.slice(0,7)))} – ממשיכה לכל הדוחות עד שתיסגר">מ-${e.date.slice(5,7)}/${e.date.slice(2,4)}</span>`:''}${hActs(e.off,'act',car?'<button class="btn x" data-act="del" title="סגור את ההערה מחודש זה והלאה">סגור</button>':'')}</div>
+   <div class="fhead">${CHEVB(op)}${site?'':grip}<span class="fsum" data-fold>${asum(e)}</span>${car?`<span class="cf" title="פתוחה מ${esc(mName(e.date.slice(0,7)))} – ממשיכה לכל הדוחות עד שתיסגר">מ-${e.date.slice(5,7)}/${e.date.slice(2,4)}</span>`:''}${hActs(e.off,'act',car?'<button class="btn x" data-act="del" title="סגור את ההערה מחודש זה והלאה">סגור</button>':'')}</div>
    <div class="fbody">
-    <div class="ftop"><button class="ftopic" data-pick="room"><span>מיקום</span><b>${e.room?esc(e.room):'<em>בחר</em>'}</b>${PICKCHEV}</button><input data-f="spot" placeholder="מיקום מדויק (לא חובה)" aria-label="מיקום מדויק" value="${esc(e.spot)}"></div>
-    <button class="ftopic" data-pick="loc"><span>נושא</span><b>${e.loc?esc(e.loc):'<em>בחר נושא</em>'}</b>${PICKCHEV}</button>
-    <textarea data-f="work" rows="2" placeholder="${note?'מה נמצא ומה צריך לתקן':'מלאכה / תיאור העבודה'}" aria-label="${note?'הערת המפקח':'תיאור'}">${esc(e.work)}</textarea>
+    ${site?`<label class="fdate"><span>תאריך</span><input type="date" data-f="date" aria-label="תאריך" value="${esc(e.date)}"></label>`:''}
+    <div class="ftop"><button class="ftopic" data-pick="${f.P}" data-pk="place"><span>מיקום</span><b>${e[f.P]?esc(e[f.P]):'<em>בחר</em>'}</b>${PICKCHEV}</button><input data-f="spot" placeholder="מיקום מדויק (לא חובה)" aria-label="מיקום מדויק" value="${esc(e.spot)}"></div>
+    <button class="ftopic" data-pick="${f.T}" data-pk="topic"><span>נושא</span><b>${e[f.T]?esc(e[f.T]):'<em>בחר נושא</em>'}</b>${PICKCHEV}</button>
+    ${e.sec==='ext'?'':`<textarea data-f="work" rows="2" placeholder="${note?'מה נמצא ומה צריך לתקן':'מלאכה / תיאור העבודה'}" aria-label="${note?'הערת המפקח':'תיאור'}">${esc(e.work)}</textarea>`}
     ${note?aiBox(e,'aptnote'):''}${ephs(e)}</div></div>`;
 }
 function ephs(e){return `
@@ -897,7 +901,8 @@ function docView(mode){
     const t=ev.target;
     const fo=t.closest('[data-fold]');if(fo){flush();const c=fo.closest('.erow');S.aopen=S.aopen||new Set();foldToggle(fo,S.aopen,c.dataset.id,()=>asum(get(c)||{}));return}
     const pk=t.closest('[data-pick]');if(pk){const e=get(pk);if(!e)return;flush();const fld=pk.dataset.pick;
-      const v=fld==='room'?await pickFrom([...new Set([...LOC_APT,...entries().filter(x=>x.sec==='aptnote'&&x.room).map(x=>x.room)])],e.room||'','מיקום'):await pickTopic(e.loc||'');
+      const PL=e.sec==='ext'?['כללי','חזית ראשית','חזית צפונית','חזית דרומית','חזית מזרחית','חזית מערבית','גג','מעטפת']:e.sec==='common'?['כללי',...LOC_BLDG,'לובי כניסה','מרפסת','חדר רטוב','ממ"ד']:LOC_APT;
+      const v=pk.dataset.pk==='place'?await pickFrom([...new Set([...PL,...entries().filter(x=>x.sec===e.sec&&x[fld]).map(x=>String(x[fld]).trim())])],e[fld]||'','מיקום'):await pickTopic(e[fld]||'');
       if(v==null)return;await saveEntry({...get(pk),[fld]:v});pk.querySelector('b').innerHTML=v?esc(v):'<em>בחר</em>';const c=pk.closest('.erow');c.querySelector('.fsum').innerHTML=asum(get(pk));return}
     if(await aiClick(ev,get,saveEntry,again))return;
     const sp=t.closest('[data-step]');if(sp){flush();const A2=apts(),i=A2.findIndex(a=>String(a.num)===String(S.docApt))+ +sp.dataset.step;if(A2[i]){S.docApt=String(A2[i].num);again();scrollTo(0,0)}return}
@@ -2153,7 +2158,7 @@ function layout(I){
   }
   const workTable=(title,list,iw,ih,center,where,nd,nodt,nowk)=>table(
     nowk?[...(nodt?[]:[{t:'תאריך',w:66}]),{t:'מיקום',w:96},{t:'תמונות',w:0}]:nodt?[{t:'מיקום',w:100},{t:'מלאכה',w:150},{t:'תמונות',w:0}]:nd?[{t:'נושא',w:96},{t:'תיאור',w:150},{t:'תמונות',w:0}]:[{t:'תאריך',w:66},{t:'מיקום',w:84},{t:'מלאכה',w:100},{t:'תמונות',w:0}],
-    list.map(e=>[...(nd||nodt?[]:[{t:dShort(e.date)}]),{t:(e.loc||'')+(nd&&[e.room,e.spot].filter(Boolean).length?`\n${[e.room,e.spot].filter(Boolean).join(' – ')}`:'')},...(nowk?[]:[{t:e.work}]),{imgs:e.imgs.map(im=>({im,uc:im._uc,cap:[where||title.text||title,nodt?'':dShort(e.date),e.loc,im._uc||(nowk?'':e.work)].filter(Boolean).join(' · ')})),auto:1}]),{title,center,empty:'לא תועדו עבודות החודש.'});
+    list.map(e=>[...(nd||nodt?[]:[{t:dShort(e.date)}]),{t:nd?(e.loc||'')+([e.room,e.spot].filter(Boolean).length?`\n${[e.room,e.spot].filter(Boolean).join(' – ')}`:''):[e.loc,e.spot].filter(Boolean).join(' – ')+(e.topic?`\n${e.topic}`:'')},...(nowk?[]:[{t:e.work}]),{imgs:e.imgs.map(im=>({im,uc:im._uc,cap:[where||title.text||title,nodt?'':dShort(e.date),e.loc,im._uc||(nowk?'':e.work)].filter(Boolean).join(' · ')})),auto:1}]),{title,center,empty:'לא תועדו עבודות החודש.'});
 
   /* ===== handover protocol (apartment / building) ===== */
   if(I.ho){const R=I.ho,apt=R.kind==='apt',TT=(k,text)=>({...T(k),...(text!=null?{text}:{})});
