@@ -769,7 +769,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=50;
+const APPV=51;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -1389,7 +1389,7 @@ const BLDG_INTRO=`1. מטרת הביקורת
 הודעה על תיקון שהתקבלה מהיזם, מהקבלן או מגורם אחר תתועד בציון מקורה. אם המפקח ערך ביקורת חוזרת, הדוח יציין מה נמצא בבדיקה החזותית. סגירת הערה בעקבות ביקורת חוזרת מתייחסת לממצא שנצפה בלבד.`;
 const LOC_APT=['כלל הדירה','מבואת כניסה','סלון','מטבח','חדר שינה הורים','חדר שינה','ממ"ד','חדר רחצה כללי','חדר רחצה הורים','שירותי אורחים','מרפסת','מסדרון','כלל הדירה'];
 /* finding topics (apartments + common areas), shown A→Z */
-const TOPICS=["דלת כניסה", "אלומיניום", "דלתות פנים", "אינסטלציה – כללי", "ריצוף", "חיפוי קרמיקה", "אינסטלציה – מידות ומרחבים", "איטום ורטיבות", "טיח וצבע", "מסגרות ממ\"ד", "מסגרות", "חדר מדרגות", "נגישות ושילוט", "אינסטלציה וניקוז", "חיפוי אבן טבעית", "אביזרי חשמל ותקשורת", "מטבח", "מידות שלד ובנייה", "ניקיון", "דלתות אש", "איטום גג", "ארונות שירות", "מעלית", "מאגר מים", "גבס", "חדר אשפה", "חדר משאבות", "חניון", "כיבוי אש ומתזים", "אוורור ומפוחים", "אקוסטיקה", "מערכת סולרית", "מדרגות", "בטיחות", "תיבת דואר", "פרוטוקול מסירה", "גג רעפים", "אבן טבעית", "נגרות מטבח", "פיתוח ושונות", "ריצוף פרקט", "נגרות", "מזגנים", "חיפוי", "חשמל", "תיקונים"].sort((a,b)=>a.localeCompare(b,'he'));
+const TOPICS=["דלת כניסה", "אלומיניום וזיגוג", "דלתות פנים", "ריצוף", "אינסטלציה – אביזרים", "איטום ורטיבות", "טיח וצבע", "מסגרות ממ\"ד", "חדר מדרגות", "נגישות ושילוט", "אינסטלציה וניקוז", "חיפוי אבן טבעית", "חשמל ותקשורת", "מטבח", "ניקיון", "דלתות אש", "איטום יריעות", "ארונות שירות", "מעלית", "מאגר מים", "גבס", "חדר אשפה", "חדר משאבות", "חניון", "כיבוי אש ומתזים", "איוורור מאולץ", "מערכת סולרית", "מדרגות", "בטיחות", "תיבת דואר", "אבן טבעית", "נגרות מטבח", "פיתוח ושונות", "פרקט", "מיזוג אוויר", "חיפויים", "תיקונים", "נגרות – ארונות אמבטיה", "ספרינקלרים", "דק במרפסת"].sort((a,b)=>a.localeCompare(b,'he'));
 const pickTopic=cur=>pickFrom(TOPICS,cur,'נושא');
 function pickFrom(ALL,cur,title){return new Promise(r=>{const d=$('#topD'),q=$('#topQ'),L=$('#topL');let done=false;const end=v=>{if(done)return;done=true;d.onclose=null;d.close();r(v)};
   d.querySelector('.tph b').textContent=title;d.setAttribute('aria-label','בחירת '+title);q.placeholder='חיפוש או '+title+' חדש…';
@@ -1397,6 +1397,7 @@ function pickFrom(ALL,cur,title){return new Promise(r=>{const d=$('#topD'),q=$('
     L.innerHTML=(k&&!ALL.includes(k)?`<button data-v="${esc(k)}" class="new">+ חדש: ${esc(k)}</button>`:'')+list.map(t=>`<button data-v="${esc(t)}"${t===cur?' class="sel" aria-selected="true"':''}>${esc(t)}${t===cur?' ✓':''}</button>`).join('')+(cur&&!k?`<button data-v="" class="clr">ללא ${title}</button>`:'')};
   q.value='';draw();q.oninput=draw;L.onclick=e=>{const b=e.target.closest('[data-v]');if(b)end(b.dataset.v)};$('#topX').onclick=()=>end(null);d.onclose=()=>end(null);
   d.showModal();L.scrollTop=0;const s=L.querySelector('.sel');if(s)s.scrollIntoView({block:'center'});$('#topX').focus()})}
+const TOPIC_ALIAS={"אוורור ומפוחים": "איוורור מאולץ", "אינסטלציה – מידות ומרחבים": "אינסטלציה – אביזרים", "איטום גג": "איטום יריעות", "אלומיניום": "אלומיניום וזיגוג", "חיפוי": "חיפויים", "אביזרי חשמל ותקשורת": "חשמל ותקשורת", "מזגנים": "מיזוג אוויר", "ריצוף פרקט": "פרקט", "עבודות טיח וצבע": "טיח וצבע", "עבודות איטום וליקויי רטיבות": "איטום ורטיבות", "עבודות אבן טבעית": "אבן טבעית", "עבודות פיתוח ושונות": "פיתוח ושונות", "אינסטלציה - מידות ומרחבי שימוש": "אינסטלציה – אביזרים", "אינסטלציה - כללי": "אינסטלציה – אביזרים", "אינסטלציה – כללי": "אינסטלציה – אביזרים", "אינסטלציה סניטרית וניקוז": "אינסטלציה וניקוז", "איטום גג/יריעות ביטומניות": "איטום יריעות", "אביזרי חשמל ותקשורת/בטיחות": "חשמל ותקשורת", "חשמל": "חשמל ותקשורת", "מערכות כיבוי אש ומתזים": "כיבוי אש ומתזים", "מערכת איורור - מפוחים": "איוורור מאולץ", "נגישות/שילוט/סימון": "נגישות ושילוט", "מסגרות-ממ\"ד": "מסגרות ממ\"ד", "נגרות - מטבח": "נגרות מטבח", "חיפוי קרמיקה": "חיפויים", "קרמיקה": "חיפויים"},normTopic=t=>{t=String(t||'').trim();return TOPIC_ALIAS[t]||t};
 const LOC_BLDG=['כלל הבניין','גג עליון','חדר מדרגות','לובאים','לובי ראשי','חניון','סביב הבניין','חדר אשפה','כניסה לחניון','מעליות','חדר מכונות'];
 const NSTAT=['לטיפול','הערה','לא תקין'];
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -1906,17 +1907,17 @@ function archData(M){const H=hoList(),R=repList(),inM=ts=>!!ts&&new Date(ts).toI
   const act=r=>!M||inM(r.ts)||tours(r).some(t=>(t.date||'').startsWith(M))||R.some(x=>x.hid===r.id&&inM(x.ts))||hofAll(r.id).some(f=>inM(f.ts));
   return {ms:monthList().filter(m=>!M||m===M),ha:H.filter(r=>r.kind==='apt'&&act(r)).sort((a,b)=>tourDate(b).localeCompare(tourDate(a))||(b.ts||0)-(a.ts||0)),hb:H.filter(r=>r.kind==='bldg'&&act(r)).sort((a,b)=>(b.ts||0)-(a.ts||0))}}
 /* ---------- defect tracking by topic, across monthly inspector notes and handover reports ---------- */
-const TGUESS=[[/איטום|רטיב|נזיל|עובש|חדיר[הת] מים|כתמי מים/,'איטום ורטיבות'],[/דלת כניסה/,'דלת כניסה'],[/דלת אש|דלתות אש/,'דלתות אש'],[/מעלית/,'מעלית'],[/מזגן|מיזוג/,'מזגנים'],
- [/צבע|טיח|שפכטל|סדק(?!.*אריח)/,'טיח וצבע'],[/פרקט/,'ריצוף פרקט'],[/ריצוף|אריח|רובה|שיפולי|פנל/,'ריצוף'],[/קרמיק|חיפוי/,'חיפוי קרמיקה'],[/אלומיניום|חלון|תריס|ויטרינ|זכוכית|רשת/,'אלומיניום'],
- [/שקע|מפסק|תאור|לוח חשמל|חשמל|נקודת מאור/,'חשמל'],[/ניקוז|סיפון|מחסום רצפה/,'אינסטלציה וניקוז'],[/אינסטלצ|ברז|אסלה|כיור|מקלחת|אמבט|צנרת/,'אינסטלציה – כללי'],
- [/משקוף|דלת/,'דלתות פנים'],[/גבס/,'גבס'],[/מעקה|מסגר/,'מסגרות'],[/ארון|מטבח/,'נגרות מטבח'],[/שיש|אבן/,'אבן טבעית'],[/ניקיון|לכלוך|פסולת/,'ניקיון'],[/שילוט|נגיש/,'נגישות ושילוט']];
+const TGUESS=[[/ספרינקלר/,'ספרינקלרים'],[/(^|\s)דק(\s|$)|דק עץ|דק במרפסת/,'דק במרפסת'],[/איטום|רטיב|נזיל|עובש|חדיר[הת] מים|כתמי מים/,'איטום ורטיבות'],[/דלת כניסה/,'דלת כניסה'],[/דלת אש|דלתות אש/,'דלתות אש'],[/מעלית/,'מעלית'],[/מזגן|מיזוג/,'מיזוג אוויר'],
+ [/צבע|טיח|שפכטל|סדק(?!.*אריח)/,'טיח וצבע'],[/פרקט/,'פרקט'],[/ריצוף|אריח|רובה|שיפולי|פנל/,'ריצוף'],[/קרמיק|חיפוי/,'חיפויים'],[/אלומיניום|חלון|תריס|ויטרינ|זכוכית|רשת/,'אלומיניום וזיגוג'],
+ [/שקע|מפסק|תאור|לוח חשמל|חשמל|נקודת מאור/,'חשמל ותקשורת'],[/ניקוז|סיפון|מחסום רצפה/,'אינסטלציה וניקוז'],[/אינסטלצ|ברז|אסלה|כיור|מקלחת|אמבט|צנרת/,'אינסטלציה – אביזרים'],
+ [/משקוף|דלת/,'דלתות פנים'],[/גבס/,'גבס'],[/מעקה/,'בטיחות'],[/ארון|מטבח/,'נגרות מטבח'],[/שיש|אבן/,'אבן טבעית'],[/ניקיון|לכלוך|פסולת/,'ניקיון'],[/שילוט|נגיש/,'נגישות ושילוט']];
 const guessTopic=t=>{t=t||'';for(const[re,v]of TGUESS)if(re.test(t))return v;return ''};
 function trendItems(){const out=[];
   const SL={apt:'תיעוד דירה',aptnote:'הערת מפקח',ext:'תיעוד חזית המבנה',common:'תיעוד שטחים משותפים'};
-  for(const e of entries())if(!e.deleted&&!e.off&&SL[e.sec]){const ap=isAptSec(e.sec),tp=String((ap?e.loc:e.topic)||'').trim(),g=tp?'':guessTopic(e.work);
+  for(const e of entries())if(!e.deleted&&!e.off&&SL[e.sec]){const ap=isAptSec(e.sec),tp=normTopic(ap?e.loc:e.topic),g=tp?'':guessTopic(e.work);
     out.push({k:'m',sec:e.sec,sub:ap?'apt':e.sec,id:e.id,topic:tp||g,guess:!tp&&!!g,apt:ap?String(e.apt||''):'',where:[ap?e.room:e.loc,e.spot].filter(Boolean).join(' – '),text:e.work||'',
       src:SL[e.sec]+' · '+mName(e.date.slice(0,7)),date:e.date||'',note:e.sec==='aptnote',open:!e.closed,ph:(e.photos||[]).length})}
-  for(const r of hoList())for(const f of hofAll(r.id))if(!f.off){const tp=(f.topic||'').trim(),g=tp?'':guessTopic(f.text);
+  for(const r of hoList())for(const f of hofAll(r.id))if(!f.off){const tp=normTopic(f.topic),g=tp?'':guessTopic(f.text);
     out.push({k:r.kind==='apt'?'ha':'hb',id:f.id,hid:r.id,loc:f.loc,topic:tp||g,guess:!tp&&!!g,apt:r.kind==='apt'?String(r.apt||''):'',where:[f.loc,f.spot,...(f.locs2||[])].filter(Boolean).join(' – '),text:f.text||'',
       src:(f.src==='maint'?'חב׳ אחזקה · ':'')+(r.kind==='apt'?'טרום מסירה / מסירה':'מסירת שטחים משותפים'),date:new Date(f.ts||r.ts||0).toISOString().slice(0,10),ph:(f.photos||[]).length})}
   return out}
