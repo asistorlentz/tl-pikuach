@@ -770,7 +770,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=53;
+const APPV=54;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -2112,7 +2112,7 @@ function loadThumb(src){src=safeSrc(src);if(!src)return Promise.resolve(null);
   if(!thumbCache.has(src))thumbCache.set(src,oneAtATime(async()=>{
     try{const r=await fetch(src,{mode:'cors'});if(!r.ok)throw 0;const b=await r.blob();
       const head=new Uint8Array(await b.slice(0,262144).arrayBuffer()),inf=head[0]===0xFF&&head[1]===0xD8?jpegInfo(head):null;
-      const big=inf?Math.max(inf.w,inf.h):0,M=1000;
+      const big=inf?Math.max(inf.w,inf.h):0,M=720;
       const bmp=inf&&big>M?await createImageBitmap(b,inf.w>=inf.h?{resizeWidth:M,resizeQuality:'medium'}:{resizeHeight:M,resizeQuality:'medium'}):await createImageBitmap(b);
       const ow=inf?inf.w:bmp.width,oh=inf?inf.h:bmp.height;
       if(!inf||big<=M){bmp.close&&bmp.close();const i=await loadImg(src);if(i){i._orig=src;i._ow=i.naturalWidth;i._oh=i.naturalHeight}return i}
@@ -2356,7 +2356,8 @@ async function jpegOf(img,max){
   /* report photo with a small preview: embed the original file's bytes directly (no decoding, no extra memory) */
   if(img&&img._orig&&(!max||Math.max(img._ow,img._oh)<=max)){try{const r=await fetch(img._orig);if(r.ok){const b=new Uint8Array(await r.arrayBuffer()),inf=b[0]===0xFF&&b[1]===0xD8?jpegInfo(b):null;
     if(inf)return{b,w:inf.w,h:inf.h,cs:inf.n===1?'/DeviceGray':inf.n===4?'/DeviceCMYK':'/DeviceRGB'}}}catch(_){}}
-  if(img&&img._orig&&max&&Math.max(img._ow,img._oh)>max){const o=await new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=safeSrc(img._orig)});if(o)img=o}
+  /* the preview is already big enough: scale it down, never re-download and decode the full-size original (on a phone that ran out of memory) */
+  if(img&&img._orig&&max&&Math.max(img._ow,img._oh)>max&&Math.max(img.naturalWidth||0,img.naturalHeight||0)<max){const o=await new Promise(res=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>res(i);i.onerror=()=>res(null);i.src=safeSrc(img._orig)});if(o)img=o}
   const src=img.src;let b=null;
   if(max&&Math.max(img.naturalWidth,img.naturalHeight)>max){const r=max/Math.max(img.naturalWidth,img.naturalHeight),t=document.createElement('canvas');t.width=Math.round(img.naturalWidth*r);t.height=Math.round(img.naturalHeight*r);t.getContext('2d').drawImage(img,0,0,t.width,t.height);
     return{b:new Uint8Array(await (await new Promise(q=>t.toBlob(q,'image/jpeg',.8))).arrayBuffer()),w:t.width,h:t.height,cs:'/DeviceRGB'}}
