@@ -770,7 +770,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=55;
+const APPV=56;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -2295,7 +2295,7 @@ function layout(I){
     /* the apartment's work documentation always starts on its own page, right after the plans table */
     if(y>TOP+1)newPage();
     workTable(T('aptwork'),a.ents,124,166,0,`דירה ${a.num}`,1);
-    if(a.notes&&a.notes.length)table([{t:'נושא / מיקום',w:110},{t:'הערה – נדרש תיקון',w:150},{t:'תמונות',w:0}],a.notes.map(e=>[{t:(e.loc||'')+([e.room,e.spot].filter(Boolean).length?`\n${[e.room,e.spot].filter(Boolean).join(' – ')}`:'')+(carried(e,m)?`\n(פתוחה מ${mName(e.date.slice(0,7))})`:''),b:1},{t:(e.work||'')+(e.ai&&!e.ai.off&&(e.ai.text||'').trim()?`\n\nהמלצת סוכן: ${e.ai.text.trim()}`+(e.ai.q?`\n\nציטוט מהתקן: ${aiCite(e.ai.q)}`:''):'')},{imgs:e.imgs.map(im=>({im,uc:im._uc,cap:[`דירה ${a.num}`,'הערת מפקח',e.loc,im._uc||e.work].filter(Boolean).join(' · ')})),auto:1}]),{title:T('aptnotes'),hc:'#c8102e',hink:'#fff'});
+    if(a.notes&&a.notes.length)table([{t:'נושא / מיקום',w:110},{t:'הערה – נדרש תיקון',w:150},{t:'תמונות',w:0}],a.notes.map(e=>[{t:(e.loc||'')+([e.room,e.spot].filter(Boolean).length?`\n${[e.room,e.spot].filter(Boolean).join(' – ')}`:'')+(carried(e,I.m)?`\n(פתוחה מ${mName(e.date.slice(0,7))})`:''),b:1},{t:(e.work||'')+(e.ai&&!e.ai.off&&(e.ai.text||'').trim()?`\n\nהמלצת סוכן: ${e.ai.text.trim()}`+(e.ai.q?`\n\nציטוט מהתקן: ${aiCite(e.ai.q)}`:''):'')},{imgs:e.imgs.map(im=>({im,uc:im._uc,cap:[`דירה ${a.num}`,'הערת מפקח',e.loc,im._uc||e.work].filter(Boolean).join(' · ')})),auto:1}]),{title:T('aptnotes'),hc:'#c8102e',hink:'#fff'});
   });
   return pages;
 }
