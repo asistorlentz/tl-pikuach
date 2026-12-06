@@ -228,6 +228,14 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 .trtop h2,.trf2 h2{font-size:15px;margin:0 0 8px}.trtop .trchips{margin:0}.trf2{display:grid;gap:10px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;cursor:pointer;color:inherit;white-space:nowrap}
 .seg button span{color:var(--mute,#777);font-weight:700}.seg button.on{background:var(--blue2);border-color:var(--blue2);color:#fff;font-weight:700}.seg button.on span{color:#fff}.trst{font-size:12px;font-weight:700;color:#c8102e}.trst.cl{color:#5b8a1e}.trw{font-size:14px;color:var(--mute,#555);margin-bottom:2px}
+.srow2{border-top:1px solid var(--line);padding:6px 0}.srow2:first-child{border-top:0}.srow2.sel{background:#eaf3fd;border-radius:8px}
+.srow2 .fbody{padding:4px 40px 6px 0}.strow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.stck{display:grid;place-items:center;width:30px;height:34px;flex:none;cursor:pointer}.stck input{width:20px;height:20px;margin:0}
+.stchip{flex:none;font:inherit;font-size:13px;font-weight:700;border-radius:999px;padding:5px 10px;border:1.5px solid;min-height:0;width:auto}
+.stchip.ok{background:#dff1cf;color:#2f6b12;border-color:#8fc46f}.stchip.wip{background:#fde7c8;color:#8a4b00;border-color:#e3a94f}.stchip.no{background:#eef1f4;color:#4a5662;border-color:#c3ccd5}
+.stbulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 4px;padding:8px 10px;border-radius:10px;background:#eaf3fd;border:1px solid #b7d3f2}.stbulk.off{background:none;border-style:dashed;border-color:var(--line)}.stbulk.off b{font-weight:400;color:var(--mute,#777)}
+.stbulk .fdate input{max-width:150px}
+@media(max-width:600px){.sthead{flex-wrap:wrap}.sthead .stc{white-space:normal;flex-basis:100%}}
 .hacts{display:flex;gap:4px;flex:none}.hacts .btn{width:34px;height:34px;min-height:34px;padding:0;display:inline-grid;place-items:center}.hacts svg{width:18px;height:18px}.hacts .btn.x{background:#fdeceb}
 .lmode{display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;flex:none;position:relative}.lmode input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 .lmode .tg{width:44px;height:26px;border-radius:13px;background:#c9d1da;position:relative;transition:background .15s;flex:none}.lmode .tg::after{content:'';position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:right .15s}
@@ -791,7 +799,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=60;
+const APPV=61;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -1270,25 +1278,41 @@ const STB=[{k:'rows',t:'התקדמות בניית הבניין',sub:'הריסה,
   {k:'apt',t:'התקדמות העבודות בדירות',sub:'מחיצות, תשתיות, טיח, איטום, ריצוף, התקנות וגמרים',c:'#4c9a2a',bg:'#ecf6e6'}];
 function vStatus(){
   const D={rows:JSON.parse(JSON.stringify(status())),apt:JSON.parse(JSON.stringify(statusApt()))};const save=()=>saveMeta('status',{rows:D.rows,apt:D.apt});
-  const rowH=(k,r,i)=>`<div class="srow" data-i="${i}">${grip}<input data-k="desc" aria-label="תיאור" value="${esc(r.desc)}"><select data-k="status" aria-label="סטטוס">${STAT.map(s=>`<option${s===r.status?' selected':''}>${s}</option>`).join('')}</select><input type="date" data-k="date" aria-label="תאריך" value="${esc(r.date)}">
-   <div class="acts"><button class="btn" data-act="dup" aria-label="שכפל שורה">שכפל</button><button class="btn x" data-act="del" aria-label="מחק שורה">מחק</button></div></div>`;
+  {let fix=0;for(const k of['rows','apt'])for(const r of D[k])if(!r.id){r.id=uid();fix=1}if(fix)save()}
+  /* compact row: select box, open arrow, stage name, status (changeable right here); the arrow opens name, date, duplicate and delete */
+  S.stOpen=S.stOpen||new Set();S.stSel=S.stSel||new Set();
+  const stc=st=>st==='בוצע'?'ok':st==='בתהליך'?'wip':'no';
+  const rowH=(k,r,i)=>{const id=r.id||(r.id=uid()),op=S.stOpen.has(id);return `<div class="srow2 fold${op?' open':''}${S.stSel.has(id)?' sel':''}" data-i="${i}" data-id="${esc(id)}">
+   <div class="fhead"><label class="stck" aria-label="סמן שורה"><input type="checkbox" data-sel${S.stSel.has(id)?' checked':''}></label>${CHEVB(op)}${grip}<span class="fsum" data-fold>${r.desc?esc(r.desc):'<em>שלב חדש</em>'}${r.date?` <small>${esc(dShort(r.date))}</small>`:''}</span>
+    <select data-k="status" class="stchip ${stc(r.status)}" aria-label="סטטוס">${STAT.map(s=>`<option${s===r.status?' selected':''}>${s}</option>`).join('')}</select></div>
+   <div class="fbody"><input data-k="desc" aria-label="תיאור השלב" placeholder="תיאור השלב" value="${esc(r.desc)}">
+    <div class="strow"><label class="fdate"><span>תאריך</span><input type="date" data-k="date" aria-label="תאריך" value="${esc(r.date)}"></label>
+    <span class="hacts"><button class="btn ic" data-act="dup" aria-label="שכפל שורה" title="שכפל"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button><button class="btn ic x" data-act="del" aria-label="מחק שורה" title="מחק"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></span></div></div></div>`};
+  const bulk=k=>{const n=D[k].filter(r=>S.stSel.has(r.id)).length;return `<div class="stbulk${n?'':' off'}" data-bulk="${k}"><b>${n?`${n} נבחרו`:'סמן שורות כדי לשנות כמה יחד'}</b>${n?`${STAT.map(s=>`<button class="btn stchip ${stc(s)}" data-bset="${s}">${s}</button>`).join('')}<label class="fdate"><span>תאריך</span><input type="date" data-bdate></label><button class="btn" data-bclr>נקה סימון</button>`:`<button class="btn" data-ball>סמן הכול</button>`}</div>`};
   const cnt=L=>{const d=L.filter(r=>r.status==='בוצע').length,w=L.filter(r=>r.status==='בתהליך').length;return `${d} בוצעו · ${w} בתהליך · ${L.length-d-w} טרם החלו`};
   $('#main').innerHTML=`<h1>טבלת סטטוס בנייה</h1>${verBar('status')}<p class="note">שתי טבלאות: הבניין והדירות. מעדכנים רק מה שהשתנה – הטבלאות עוברות אוטומטית לדוחות של החודשים הבאים. גוררים בידית ⋮⋮ לשינוי סדר.</p>
   <div class="stjump">${STB.map(T=>`<button class="btn" data-jump="${T.k}" style="--tc:${T.c};--tb:${T.bg}">${T.k==='rows'?'🏗 הבניין':'🏠 הדירות'}</button>`).join('')}</div>
   ${STB.map(T=>`<div class="card stab" data-tb="${T.k}" style="--tc:${T.c};--tb:${T.bg}"><div class="sthead"><div><h2>${T.t}</h2><span>${T.sub}</span>${T.k==='apt'&&!aptDocStarted(S.month)?'<small class="stnote">תופיע בדוח רק אחרי שיצולמו דירות בלשונית "דירות – תיעוד"</small>':''}</div><b class="stc">${cnt(D[T.k])}</b></div>
-   <div class="slist">${D[T.k].map((r,i)=>rowH(T.k,r,i)).join('')}</div><button class="btn p" data-add="${T.k}" style="margin-top:10px">+ הוסף שלב</button></div>`).join('')}`;
+   ${bulk(T.k)}<div class="slist">${D[T.k].map((r,i)=>rowH(T.k,r,i)).join('')}</div><button class="btn p" data-add="${T.k}" style="margin-top:10px">+ הוסף שלב</button></div>`).join('')}`;
   const M=$('#main');
-  M.oninput=ev=>{const t=ev.target,tr=t.closest('.srow');if(!tr)return;const k=t.closest('[data-tb]').dataset.tb;D[k][+tr.dataset.i][t.dataset.k]=t.value;S.meta[vkey('status')]={rows:D.rows,apt:D.apt};later('status',save)};
-  M.onchange=ev=>{if(ev.target.dataset.k==='status'){const c=ev.target.closest('.stab');c.querySelector('.stc').textContent=cnt(D[c.dataset.tb])}};
+  M.oninput=ev=>{const t=ev.target,tr=t.closest('.srow2');if(!tr||!t.dataset.k)return;const k=t.closest('[data-tb]').dataset.tb;D[k][+tr.dataset.i][t.dataset.k]=t.value;S.meta[vkey('status')]={rows:D.rows,apt:D.apt};later('status',save)};
+  M.onchange=ev=>{const t=ev.target;
+    if(t.dataset.k==='status'){const c=t.closest('.stab');c.querySelector('.stc').textContent=cnt(D[c.dataset.tb]);t.className='stchip '+stc(t.value);flush()}
+    if(t.dataset.sel!=null){const id=t.closest('.srow2').dataset.id;t.checked?S.stSel.add(id):S.stSel.delete(id);flush();vStatus()}
+    if(t.dataset.bdate!=null&&t.value){const k=t.closest('[data-bulk]').dataset.bulk;for(const r of D[k])if(S.stSel.has(r.id))r.date=t.value;save();vStatus();toast('התאריך עודכן לשורות שסומנו ✓')}};
   M.onclick=async ev=>{
+    const fo=ev.target.closest('[data-fold]');if(fo){flush();const c=fo.closest('.srow2');foldToggle(fo,S.stOpen,c.dataset.id,()=>{const r=D[c.closest('[data-tb]').dataset.tb][+c.dataset.i];return (r.desc?esc(r.desc):'<em>שלב חדש</em>')+(r.date?` <small>${esc(dShort(r.date))}</small>`:'')});return}
+    const bs=ev.target.closest('[data-bset]');if(bs){flush();const k=bs.closest('[data-bulk]').dataset.bulk;let n=0;for(const r of D[k])if(S.stSel.has(r.id)){r.status=bs.dataset.bset;n++}save();S.stSel.clear();vStatus();toast(`${n} שורות עודכנו ל"${bs.dataset.bset}" ✓`);return}
+    if(ev.target.closest('[data-bclr]')){S.stSel.clear();vStatus();return}
+    const ba=ev.target.closest('[data-ball]');if(ba){for(const r of D[ba.closest('[data-bulk]').dataset.bulk])S.stSel.add(r.id);vStatus();return}
     const j=ev.target.closest('[data-jump]');if(j){const c=M.querySelector(`[data-tb="${j.dataset.jump}"]`);scrollTo({top:c.getBoundingClientRect().top+scrollY-118,behavior:'smooth'});return}
-    const ad=ev.target.closest('[data-add]');if(ad){flush();const k=ad.dataset.add;D[k].push({id:uid(),desc:'',status:'בתהליך',date:''});save();vStatus();const q=M.querySelectorAll(`[data-tb="${k}"] .srow input[data-k=desc]`);q[q.length-1].focus();return}
-    const b=ev.target.closest('[data-act]');if(!b)return;const k=b.closest('[data-tb]').dataset.tb,L=D[k],i=+b.closest('.srow').dataset.i;flush();
-    if(b.dataset.act==='dup')L.splice(i+1,0,{...L[i],id:uid()});
+    const ad=ev.target.closest('[data-add]');if(ad){flush();const k=ad.dataset.add,id=uid();D[k].push({id,desc:'',status:'בתהליך',date:''});S.stOpen.add(id);save();vStatus();const q=M.querySelectorAll(`[data-tb="${k}"] .srow2 input[data-k=desc]`);q[q.length-1].focus();return}
+    const b=ev.target.closest('[data-act]');if(!b)return;const k=b.closest('[data-tb]').dataset.tb,L=D[k],i=+b.closest('.srow2').dataset.i;flush();
+    if(b.dataset.act==='dup'){const id=uid();L.splice(i+1,0,{...L[i],id});S.stOpen.add(id)}
     else{if(!await ask(`למחוק את השלב "${L[i].desc||'ללא תיאור'}"?`))return;L.splice(i,1)}
     save();vStatus();
   };
-  sortable(M,'.srow',(item,from,to)=>{flush();move(D[item.closest('[data-tb]').dataset.tb],from,to);save();vStatus()});
+  sortable(M,'.srow2',(item,from,to)=>{flush();move(D[item.closest('[data-tb]').dataset.tb],from,to);save();vStatus()});
 }
 
 /* ---------- project details ---------- */
