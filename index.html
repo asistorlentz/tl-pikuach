@@ -714,14 +714,14 @@ async function shrink(file,max,q){
     if(blob&&blob.size>1000){c.width=c.height=0;return {blob,url:''}}c.width=c.height=0}
   throw new Error('התמונה לא נטענה – נסה שוב או בחר אותה מתיקייה אחרת')}
 const blobUrl=r=>r.url;
-async function storeFile(f,max){
+async function storeFile(f,max,q){
   /* files from Drive/Dropbox/WhatsApp often arrive without a type: recognise PDF and images by name or by content */
   if(!f.type||f.type==='application/octet-stream'){let t='';
     try{const h=new Uint8Array(await f.slice(0,5).arrayBuffer());if(String.fromCharCode(...h)==='%PDF-')t='application/pdf'}catch(_){}
     if(!t&&/\.pdf$/i.test(f.name||''))t='application/pdf';if(!t)t=await sniffType(f)||'';
     if(t)f=new File([f],f.name||(t==='application/pdf'?'file.pdf':'image'),{type:t})}
   if(/^image\//.test(f.type)){
-    if(S.assets){const{blob}=await shrink(f,max||1600,.9);const src=blobUrl(await S.assets.upload(blob));linkLater(src,f.name,'image/jpeg');return{src,name:f.name||'תמונה',type:'image'}}
+    if(S.assets){const{blob}=await shrink(f,max||1600,q||.9);const src=blobUrl(await S.assets.upload(blob));linkLater(src,f.name,'image/jpeg');return{src,name:f.name||'תמונה',type:'image'}}
     const{blob:sb}=await shrink(f,900,.7);const url=await new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(sb)});return{src:url,name:f.name||'תמונה',type:'image'};
   }
   if(f.type==='application/pdf'){
@@ -770,7 +770,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=54;
+const APPV=55;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -954,7 +954,8 @@ async function posterOf(blob){
 async function mediaItem(f){
   if(/^video\//.test(f.type)){if(f.size>150*1048576)throw new Error('הסרטון גדול מדי (מעל 150MB)');
     const pb=await posterOf(f),poster=blobUrl(await S.assets.upload(pb)),video=blobUrl(await S.assets.upload(f));return{src:poster,video,kind:'video'}}
-  return (await storeFile(f,3200)).src}
+  /* report photos: 2000px, JPEG 82% – sharp when zoomed, about half the size of before (plans and drawings keep higher quality) */
+  return (await storeFile(f,2000,.82)).src}
 async function addMedia(files,P){
   const ok=files.filter(f=>/^(image|video)\//.test(f.type));if(!ok.length){toast('אפשר להוסיף כאן רק תמונות או סרטונים');return null}
   toast(ok.length>1?`מעלה ${ok.length} קבצים…`:'מעלה…');P=(P||[]).slice();
