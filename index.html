@@ -472,9 +472,9 @@ const ask=(t,yes)=>new Promise(r=>{const d=$('#dlg');$('#dlgT').textContent=t;$(
 const SB_URL='https://waebtmsbjtwihlyposex.supabase.co',SB_KEY='sb_publishable_fSVondfyu8RH6I2GSF2ldQ__CYEBITJ',BUCKET='tl-reports';
 const idb=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('tl-pikuach',1);
   r.onupgradeneeded=()=>{const d=r.result;for(const s of['docs','outbox','blobs','kv'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s)};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
-  const tx=async(s,m,f)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction(s,m),o=t.objectStore(s);const r=f(o);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)})};
+  const tx=async(s,m,f)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction(s,m),o=t.objectStore(s);const r=f(o);t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error('idb abort'))})};
   return{get:(s,k)=>tx(s,'readonly',o=>o.get(k)),put:(s,k,v)=>tx(s,'readwrite',o=>o.put(v,k)),del:(s,k)=>tx(s,'readwrite',o=>o.delete(k)),
-    all:async s=>{const d=await open();return new Promise((res,rej)=>{const out=[],t=d.transaction(s,'readonly'),c=t.objectStore(s).openCursor();c.onsuccess=()=>{const x=c.result;if(x){out.push([x.key,x.value]);x.continue()}else res(out)};c.onerror=()=>rej(c.error)})}}})();
+    all:async s=>{const d=await open();return new Promise((res,rej)=>{const out=[],t=d.transaction(s,'readonly');t.onabort=()=>rej(t.error||new Error('idb abort'));const _=0,c=t.objectStore(s).openCursor();c.onsuccess=()=>{const x=c.result;if(x){out.push([x.key,x.value]);x.continue()}else res(out)};c.onerror=()=>rej(c.error)})}}})();
 const AUTH={get s(){try{return JSON.parse(localStorage.getItem('tl.auth')||'null')}catch(_){return null}},set s(v){localStorage.setItem('tl.auth',JSON.stringify(v))}};
 async function authReq(grant,body){const r=await fetch(`${SB_URL}/auth/v1/token?grant_type=${grant}`,{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
   const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error_description||j.msg||'auth'),{status:r.status});
@@ -489,29 +489,31 @@ async function api(path,opt={}){const t=await token();const ac=new AbortControll
   if(r.status===401){AUTH.s={...AUTH.s,exp:0};}if(!r.ok)throw Object.assign(new Error('http '+r.status),{status:r.status,body:await r.text().catch(()=>'')});return r}
 const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:navigator.onLine,pending:0,busy:false,onAuth:()=>{},onState:()=>{},
   key:(c,i)=>c+'\u0001'+i,
-  async boot(){for(const[k,v]of await idb.all('docs'))this.mem.set(k,v);this.lastSync=(await idb.get('kv','lastSync'))||'';this.pmap=new Map(Object.entries((await idb.get('kv','pmap'))||{}));await this.count()},
+  async boot(){try{for(const[k,v]of await idb.all('docs'))this.mem.set(k,v);this.lastSync=(await idb.get('kv','lastSync'))||'';this.pmap=new Map(Object.entries((await idb.get('kv','pmap'))||{}))}catch(e){this.idbFail(e);this.pmap=this.pmap||new Map()}await this.count()},
   /* a record saved after its file already went up (several files attached at once) still carries the local address: swap it here */
   swapPend(data){if(!this.pmap||!this.pmap.size)return data;let s=JSON.stringify(data);if(!s.includes('pend/'))return data;
     for(const[from,url]of this.pmap)if(s.includes(from))s=s.split(from).join(url);return JSON.parse(s)},
   docsOf(c){const out=[];for(const v of this.mem.values())if(v.coll===c)out.push(v);return out},
   emit(c){const L=this.subs.get(c);if(!L)return;const docs=this.docsOf(c).map(v=>({id:v.id,data:()=>v.data}));const q={docs,metadata:{fromCache:!this.fetched.has(c)}};for(const f of[...L])try{f(q)}catch(e){console.error(e)}},
-  async local(c,i,data,ts){const k=this.key(c,i),v={coll:c,id:i,data,updated_at:ts||new Date().toISOString()};this.mem.set(k,v);await idb.put('docs',k,v);return v},
-  async count(){this.pending=(await idb.all('outbox')).length+(await idb.all('blobs')).length;this.onState()},
+  async local(c,i,data,ts){const k=this.key(c,i),v={coll:c,id:i,data,updated_at:ts||new Date().toISOString()};this.mem.set(k,v);try{await idb.put('docs',k,v)}catch(e){this.idbFail(e)}return v},
+  direct:new Map(),
+  idbFail(e){console.warn('idb',e);if(!this.idbBad){this.idbBad=true;toast('אחסון המכשיר מלא או חסום – השמירה נעשית ישירות לענן. מומלץ לפנות מקום במכשיר')}},
+  async obAll(){try{return await idb.all('outbox')}catch(e){this.idbFail(e);return[]}},
+  async count(){let n=this.direct.size;try{n+=(await idb.all('outbox')).length+(await idb.all('blobs')).length}catch(e){this.idbFail(e)}this.pending=n;this.onState()},
   async pull(c){ /* full fetch of one collection */
     const r=await api(`/rest/v1/docs?select=coll,id,data,updated_at&coll=eq.${encodeURIComponent(c)}`);const rows=await r.json();
-    const ob=new Set((await idb.all('outbox')).map(([k])=>k));
-    const ob2=new Set((await idb.all('outbox')).map(([k])=>k));
-    for(const x of rows){const k=this.key(x.coll,x.id);if(ob.has(k)||ob2.has(k))continue;this.mem.set(k,x);await idb.put('docs',k,x);if(x.updated_at>this.lastSync)this.lastSync=x.updated_at}
+    const ob=new Set([...(await this.obAll()).map(([k])=>k),...this.direct.keys()]);
+    for(const x of rows){const k=this.key(x.coll,x.id);if(ob.has(k)||this.direct.has(k))continue;this.mem.set(k,x);try{await idb.put('docs',k,x)}catch(e){this.idbFail(e)}if(x.updated_at>this.lastSync)this.lastSync=x.updated_at}
     this.fetched.add(c);this.emit(c)},
   async poll(){ /* changes from the other inspectors since the last sync */
     if(!this.lastSync)return;const r=await api(`/rest/v1/docs?select=coll,id,data,updated_at&updated_at=gt.${encodeURIComponent(this.lastSync)}&order=updated_at.asc&limit=1000`);const rows=await r.json();
-    if(!rows.length)return;const ob=new Set((await idb.all('outbox')).map(([k])=>k)),touched=new Set();
+    if(!rows.length)return;const touched=new Set();
     /* a change typed while this answer was on its way is not in the outbox yet – keep it */
-    flush();for(const[k]of await idb.all('outbox'))ob.add(k);
-    for(const x of rows){if(x.updated_at>this.lastSync)this.lastSync=x.updated_at;const k=this.key(x.coll,x.id);if(ob.has(k))continue;this.mem.set(k,x);await idb.put('docs',k,x);touched.add(x.coll)}
-    await idb.put('kv','lastSync',this.lastSync);for(const c of touched)this.emit(c)},
-  async uploadBlobs(){const failed=[];
-    for(const[id,b]of await idb.all('blobs')){
+    flush();const ob=new Set([...(await this.obAll()).map(([k])=>k),...this.direct.keys()]);
+    for(const x of rows){if(x.updated_at>this.lastSync)this.lastSync=x.updated_at;const k=this.key(x.coll,x.id);if(ob.has(k)||this.direct.has(k))continue;this.mem.set(k,x);try{await idb.put('docs',k,x)}catch(e){this.idbFail(e)}touched.add(x.coll)}
+    try{await idb.put('kv','lastSync',this.lastSync)}catch(e){this.idbFail(e)}for(const c of touched)this.emit(c)},
+  async uploadBlobs(){const failed=[];let L=[];try{L=await idb.all('blobs')}catch(e){this.idbFail(e)}
+    for(const[id,b]of L){
       if(!b||!b.blob||!b.blob.size){await idb.del('blobs',id);await this.count();continue} /* empty file – removed by repair() */
       try{await this.upOne(id,b)}catch(e){if(!navigator.onLine)throw e;
         const why=e&&e.status===413||/too large|exceeded/i.test((e&&e.body)||'')?'הקובץ גדול מדי לשרת':e&&e.status?`השרת דחה את הקובץ (${e.status})`:'שגיאת רשת';
@@ -548,13 +550,18 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
     for(const[id,b]of await idb.all('blobs'))if(!b||!b.blob||!b.blob.size)await idb.del('blobs',id);
     if(n)toast(`${n} תמונות פגומות הוסרו (הקובץ לא נשמר בטלפון) – יש להעלות אותן שוב`);await this.count();return n},
   async pushOutbox(){
-    for(const[k,o]of await idb.all('outbox')){
+    for(const[k,o]of[...this.direct]){if(JSON.stringify(o.data).includes('pend/'))continue;
+      await api('/rest/v1/docs?on_conflict=coll,id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({coll:o.coll,id:o.id,data:o.data})});
+      if(this.direct.get(k)===o)this.direct.delete(k);await this.count()}
+    for(const[k,o]of await this.obAll()){
       if(JSON.stringify(o.data).includes('pend/')){const nd=this.swapPend(o.data);if(nd!==o.data){o.data=nd;await idb.put('outbox',k,o);await this.local(o.coll,o.id,nd);this.emit(o.coll)}}
       if(JSON.stringify(o.data).includes('pend/'))continue; /* waits for its photos */
       let r;try{r=await api('/rest/v1/docs?on_conflict=coll,id',{method:'POST',headers:{'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=representation'},body:JSON.stringify({coll:o.coll,id:o.id,data:o.data})})}catch(e){if(!navigator.onLine||!e.status||e.status===401)throw e;console.warn('push',k,e);continue}
       const[x]=await r.json();const cur=await idb.get('outbox',k);if(cur&&cur.ts===o.ts)await idb.del('outbox',k);
       if(x){const m=this.mem.get(k);if(m)m.updated_at=x.updated_at}await this.count()}},
-  async write(c,i,data,silent){data=this.swapPend(data);await this.local(c,i,data);await idb.put('outbox',this.key(c,i),{coll:c,id:i,data,ts:Date.now()+Math.random()});if(!silent)this.emit(c);else this.emit(c);await this.count();this.kick()},
+  async write(c,i,data,silent){data=this.swapPend(data);await this.local(c,i,data);const k=this.key(c,i),o={coll:c,id:i,data,ts:Date.now()+Math.random()};
+    if(this.idbBad)this.direct.set(k,o);else{try{await idb.put('outbox',k,o);this.direct.delete(k)}catch(e){this.idbFail(e);this.direct.set(k,o)}}
+    this.emit(c);await this.count();this.kick()},
   kick(){clearTimeout(this._k);this._k=setTimeout(()=>this.sync(),400)},
   async sync(){if(this.busy){this.again=true;return}if(!AUTH.s){return}this.again=false;if(!navigator.onLine){this.online=false;this.onState();return}
     this.busy=true;this.onState();
@@ -563,7 +570,12 @@ const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:n
     try{this.stage='blobs';try{await step('blobs',this.uploadBlobs())}catch(e){console.warn('blobs',e)}this.stage='push';await step('push',this.pushOutbox());for(const c of this.subs.keys())if(!this.fetched.has(c)){this.stage='pull '+c;await step('pull',this.pull(c))}this.stage='poll';await step('poll',this.poll());this.online=true}
     catch(e){this.online=false;console.warn('sync',e)}finally{this.busy=false;this.onState();if(this.again){this.again=false;this.kick()}}},
   async addBlob(blob,folder){if(!blob||!blob.size)throw new Error('התמונה לא נטענה – נסה שוב');const id=uid().slice(1)+Math.random().toString(36).slice(2,6),type=blob.type||'image/jpeg',ext=type==='application/pdf'?'pdf':type==='image/png'?'png':/^video\/mp4/.test(type)?'mp4':/^video\//.test(type)?'webm':'jpg';
-    await idb.put('blobs',id,{blob,type,ext,folder:folder||S.pid||'app',ts:Date.now()});await this.count();this.kick();return `pend/${id}.${ext}`}
+    const b={blob,type,ext,folder:folder||S.pid||'app',ts:Date.now()};
+    if(!this.idbBad){try{await idb.put('blobs',id,b);await this.count();this.kick();return `pend/${id}.${ext}`}catch(e){this.idbFail(e)}}
+    if(!navigator.onLine)throw new Error('אין מקום פנוי במכשיר וגם אין קליטה – פנה מקום או חכה לקליטה');
+    const path=`${b.folder}/${new Date(b.ts).toISOString().slice(0,7)}/${id}.${ext}`;
+    await api(`/storage/v1/object/${BUCKET}/${path}`,{method:'POST',headers:{'Content-Type':type,'x-upsert':'true','cache-control':'31536000'},body:blob});
+    return `${SB_URL}/storage/v1/object/public/${BUCKET}/${path}`}
 };
 /* drop-in replacements for the artifact runtime (same shapes the app already uses) */
 const cloudDb={collection:c=>({onSnapshot(f,err){if(!cloud.subs.has(c))cloud.subs.set(c,new Set());cloud.subs.get(c).add(f);
@@ -779,7 +791,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=59;
+const APPV=60;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
