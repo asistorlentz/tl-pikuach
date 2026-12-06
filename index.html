@@ -227,7 +227,7 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 .seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;cursor:pointer;color:inherit;white-space:nowrap}
 .seg button span{color:var(--mute,#777);font-weight:700}.seg button.on{background:var(--blue2);border-color:var(--blue2);color:#fff;font-weight:700}.seg button.on span{color:#fff}.trst{font-size:12px;font-weight:700;color:#c8102e}.trst.cl{color:#5b8a1e}.trw{font-size:14px;color:var(--mute,#555);margin-bottom:2px}
 .hacts{display:flex;gap:4px;flex:none}.hacts .btn{width:34px;height:34px;min-height:34px;padding:0;display:inline-grid;place-items:center}.hacts svg{width:18px;height:18px}.hacts .btn.x{background:#fdeceb}
-.lmode{display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;flex:none}.lmode input{position:absolute;opacity:0;pointer-events:none}
+.lmode{display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;flex:none;position:relative}.lmode input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
 .lmode .tg{width:44px;height:26px;border-radius:13px;background:#c9d1da;position:relative;transition:background .15s;flex:none}.lmode .tg::after{content:'';position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:right .15s}
 .lmode input:checked+.tg{background:var(--blue2)}.lmode input:checked+.tg::after{right:21px}.lmode input:focus-visible+.tg{outline:2px solid var(--blue2);outline-offset:2px}
 .apick{display:flex;align-items:center;gap:12px}.apick select{flex:1;min-width:0}
@@ -769,7 +769,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=51;
+const APPV=52;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
