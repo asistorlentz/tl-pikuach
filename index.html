@@ -99,7 +99,12 @@ header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text
 .fsrc{display:flex;gap:4px;background:light-dark(#dbe7f2,#1b2b3a);padding:4px;border-radius:12px;margin:0 0 12px}.fsrc button{flex:1;border:0;background:none;font:inherit;font-weight:700;padding:9px 8px;border-radius:9px;cursor:pointer;color:var(--mute)}.fsrc button[aria-selected=true]{background:var(--card);color:var(--blue2);box-shadow:0 1px 3px #0002}.fsrc button[data-fsrc=maint][aria-selected=true]{color:#b35c00}.fsrc span{font-size:12px;background:light-dark(#eef3f8,#263645);border-radius:10px;padding:1px 7px;margin-inline-start:4px}.mnt{background:light-dark(#fff6ea,#2a2216);border-color:light-dark(#f2cf9e,#5a4526)}
 .allm .alltab{margin-top:10px}.allr{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);flex-wrap:wrap}.allp b,.allp small,.allc small{display:block}.allp small,.allc small{color:var(--mute);font-size:12px}.allc{text-align:end}
 .stt{display:inline-block;font-size:12px;font-weight:700;border-radius:10px;padding:2px 9px;background:#eef1f4;color:#5b7184}.stt.ok{background:#e3f4e1;color:#2e7d32}.stt.w{background:#fff1dc;color:#b35c00}.stt.n{background:#f2f2f2;color:#888}
-.allproj summary{display:flex;gap:10px;align-items:center;cursor:pointer;font-size:16px}.allproj summary .stt{margin-inline-start:auto}.allproj h2{font-size:15px;margin:12px 0 6px}
+.allproj summary{display:flex;gap:10px;align-items:center;cursor:pointer;font-size:16px}.allproj summary .note{margin-inline-start:auto}
+details.fx>summary{list-style:none}details.fx>summary::-webkit-details-marker{display:none}
+details.fx>summary::before{content:'';flex:none;width:9px;height:9px;margin:0 4px 0 6px;border-left:2.6px solid var(--blue2);border-bottom:2.6px solid var(--blue2);transform:rotate(45deg);transition:transform .15s}
+details.fx[open]>summary::before{transform:rotate(-45deg)}
+.asub{border-top:1px solid var(--line);padding:4px 0}.asub>summary{display:flex;gap:8px;align-items:center;cursor:pointer;padding:10px 0;font-size:15px}.asub>summary .note{margin-inline-start:auto}
+.allm.apick{flex-wrap:nowrap;gap:8px}.allm #allMonth{flex:1;min-width:0;max-width:200px}.allm [data-am]{flex:none;padding-inline:12px}.allproj h2{font-size:15px;margin:12px 0 6px}
 .msgbox{background:light-dark(#eef6fd,#15283a);border-color:light-dark(#b9d6ee,#2c4a66)}
 .aibtn{margin-top:8px;border-color:#b9a3e3;color:#5b3d99;background:light-dark(#f7f3fe,#231b33);font-weight:700}
 .aibox{margin-top:8px;border:1px solid light-dark(#cdbcef,#4a3a6b);background:light-dark(#f7f3fe,#231b33);border-radius:10px;padding:8px}
@@ -759,7 +764,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=46;
+const APPV=47;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -1872,18 +1877,25 @@ async function delMonth(m){
   toast('הדוח נמחק');reArch();
 }
 const when=ts=>{const d=new Date(ts);return d.toLocaleDateString('he-IL')+' '+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})};
-function archHTML(){
+function archHTML(M,only){
   const R=repList(),P=proj(),H=hoList();
   const pdfs=L=>L.length?`<div class="pdfs">${L.map(r=>`<div class="arow pdf" data-rid="${esc(r.id)}"><div><b>PDF שהופק ${esc(when(r.ts))}</b><small>${r.by?'הופק ע״י '+esc(r.by)+' · ':''}${r.pages?r.pages+' עמודים':''}${r.size?' · '+(r.size/1048576).toFixed(1)+'MB':''}</small>${r.dbx?`<small class="dbx ok" title="${esc(r.dbx.path)}">☁ גובה לדרופבוקס – גרסה ${esc(r.dbx.v)}</small>`:r.dbxErr?`<small class="dbx bad">☁ הגיבוי לדרופבוקס נכשל: ${esc(r.dbxErr)}</small>`:DBX.on?'<small class="dbx">☁ ממתין לגיבוי בדרופבוקס…</small>':''}</div>
     <div class="acts">${safeSrc(r.src)?`<a class="btn" href="${esc(r.src)}" target="_blank" rel="noopener">פתיחה</a>`:''}<button class="btn" data-ar="dl">הורדה</button>${/^https:\/\//.test(r.url||'')?`<button class="btn" data-ar="cp">העתק קישור</button>`:''}<button class="btn x" data-ar="del">מחק</button></div></div>`).join('')}</div>`:'<p class="note" style="margin:4px 0 0">עדיין לא הופק PDF</p>';
   const item=(key,title,meta,L)=>`<div class="aitem" data-key="${esc(key)}"><div class="arow"><div><b>${esc(title)}</b><small>${esc(meta)}</small></div>
     <div class="acts"><button class="btn p" data-it="open">פתח</button><button class="btn" data-it="dup">שכפל</button><button class="btn" data-it="tpl">שמור כתבנית</button><button class="btn x" data-it="del">מחק</button></div></div>${pdfs(L)}</div>`;
-  const ms=monthList(),ha=H.filter(r=>r.kind==='apt').sort((a,b)=>tourDate(b).localeCompare(tourDate(a))||(b.ts||0)-(a.ts||0)),hb=H.filter(r=>r.kind==='bldg').sort((a,b)=>(b.ts||0)-(a.ts||0));
-  const hoMeta=r=>`${r.title||''} · ${hofAll(r.id).length} ליקויים${tours(r).filter(t=>t.date).map(t=>' · '+(t.name||'סיור')+' '+dLong(t.date)).join('')}`;
-  const sec=(t,html,n)=>`<h2>${t} <span class="note">(${n})</span></h2>${n?`<div class="card">${html}</div>`:'<div class="card note">אין עדיין דוחות מהסוג הזה</div>'}`;
-  return `${sec('דוחות חודשיים',ms.map(m=>{const n=entries().filter(e=>inMon(e,m)&&!e.off);return item('m:'+m,'דוח חודשי – '+mName(m),`${n.length} שורות תיעוד · ${n.reduce((a,e)=>a+(e.photos||[]).length,0)} תמונות`,R.filter(r=>r.kind==='m'&&r.month===m))}).join(''),ms.length)}
-  ${sec('טרום מסירה / מסירה – דירות',ha.map(r=>item('h:'+r.id,hoLabel(r),hoMeta(r),R.filter(x=>x.hid===r.id))).join(''),ha.length)}
-  ${sec('טרום מסירה / מסירה – בניין ושטחים משותפים',hb.map(r=>item('h:'+r.id,hoLabel(r)+(hb.length>1?' · '+new Date(r.ts).toLocaleDateString('he-IL'):''),hoMeta(r),R.filter(x=>x.hid===r.id))).join(''),hb.length)}`}
+  const D=archData(M),hoMeta=r=>`${r.title||''} · ${hofAll(r.id).length} ליקויים${tours(r).filter(t=>t.date).map(t=>' · '+(t.name||'סיור')+' '+dLong(t.date)).join('')}`;
+  const body={m:()=>D.ms.map(m=>{const n=entries().filter(e=>inMon(e,m)&&!e.off);return item('m:'+m,'דוח חודשי – '+mName(m),`${n.length} שורות תיעוד · ${n.reduce((a,e)=>a+(e.photos||[]).length,0)} תמונות`,R.filter(r=>r.kind==='m'&&r.month===m))}).join(''),
+    a:()=>D.ha.map(r=>item('h:'+r.id,hoLabel(r),hoMeta(r),R.filter(x=>x.hid===r.id))).join(''),
+    b:()=>D.hb.map(r=>item('h:'+r.id,hoLabel(r)+(D.hb.length>1?' · '+new Date(r.ts).toLocaleDateString('he-IL'):''),hoMeta(r),R.filter(x=>x.hid===r.id))).join('')};
+  if(only)return body[only]();
+  const sec=(t,k,n)=>`<h2>${t} <span class="note">(${n})</span></h2>${n?`<div class="card">${body[k]()}</div>`:'<div class="card note">אין עדיין דוחות מהסוג הזה</div>'}`;
+  return `${sec('דוחות חודשיים','m',D.ms.length)}
+  ${sec('טרום מסירה / מסירה – דירות','a',D.ha.length)}
+  ${sec('טרום מסירה / מסירה – בניין ושטחים משותפים','b',D.hb.length)}`}
+/* reports of the current project; with a month (YYYY-MM) only those of that month: the monthly report, and handover reports with a tour, a finding or a PDF in it */
+function archData(M){const H=hoList(),R=repList(),inM=ts=>!!ts&&new Date(ts).toISOString().slice(0,7)===M;
+  const act=r=>!M||inM(r.ts)||tours(r).some(t=>(t.date||'').startsWith(M))||R.some(x=>x.hid===r.id&&inM(x.ts))||hofAll(r.id).some(f=>inM(f.ts));
+  return {ms:monthList().filter(m=>!M||m===M),ha:H.filter(r=>r.kind==='apt'&&act(r)).sort((a,b)=>tourDate(b).localeCompare(tourDate(a))||(b.ts||0)-(a.ts||0)),hb:H.filter(r=>r.kind==='bldg'&&act(r)).sort((a,b)=>(b.ts||0)-(a.ts||0))}}
 /* ---------- defect tracking by topic, across monthly inspector notes and handover reports ---------- */
 const TGUESS=[[/איטום|רטיב|נזיל|עובש|חדיר[הת] מים|כתמי מים/,'איטום ורטיבות'],[/דלת כניסה/,'דלת כניסה'],[/דלת אש|דלתות אש/,'דלתות אש'],[/מעלית/,'מעלית'],[/מזגן|מיזוג/,'מזגנים'],
  [/צבע|טיח|שפכטל|סדק(?!.*אריח)/,'טיח וצבע'],[/פרקט/,'ריצוף פרקט'],[/ריצוף|אריח|רובה|שיפולי|פנל/,'ריצוף'],[/קרמיק|חיפוי/,'חיפוי קרמיקה'],[/אלומיניום|חלון|תריס|ויטרינ|זכוכית|רשת/,'אלומיניום'],
@@ -1951,32 +1963,23 @@ function ctxPid(pid){if(S.pid===pid)return;flush();S.pid=pid;S.hid='';const s=st
 function inPid(pid,fn){const o={pid:S.pid,meta:S.meta,dbEnt:S.dbEnt,hid:S.hid};const s=st(pid);S.pid=pid;S.meta=s.meta;S.dbEnt=s.dbEnt;S.hid='';try{return fn()}finally{Object.assign(S,{pid:o.pid,meta:o.meta,dbEnt:o.dbEnt,hid:o.hid})}}
 function vAll(){
   const PL=projects().sort((a,b)=>(a.address||'').localeCompare(b.address||'','he'));PL.forEach(p=>subscribe(p.id));
-  const M=S.allM||today().slice(0,7);S.allM=M;S.allOpen=S.allOpen||{};
-  const inM=ts=>ts&&new Date(ts).toISOString().slice(0,7)===M;
-  const rows=PL.map(p=>{const s=st(p.id),ready=s.rd&&s.rd.entries&&s.rd.reports;
-    const es=[...s.dbEnt.values()].filter(e=>!e.deleted&&!e.off&&inMon(e,M));
-    const reps=[...s.reps.values()].filter(r=>!r.deleted);
-    const mp=reps.filter(r=>r.kind==='m'&&r.month===M).sort((a,b)=>(b.ts||0)-(a.ts||0));
-    const hp=reps.filter(r=>r.kind!=='m'&&inM(r.ts)).sort((a,b)=>(b.ts||0)-(a.ts||0));
-    const hos=[...s.ho.values()].filter(r=>!r.deleted).length;
-    const st0=!ready?['טוען…','g']:mp.length?['הופק PDF','ok']:es.length?['יש תיעוד – טרם הופק','w']:['אין תיעוד החודש','n'];
-    return {p,es,mp,hp,hos,st0}});
-  const nOk=rows.filter(r=>r.mp.length).length,nW=rows.filter(r=>!r.mp.length&&r.es.length).length;
-  const pdfLine=r=>`${esc(r.label||repKind(r))} · ${esc(when(r.ts))}${r.by?' · '+esc(r.by):''}`;
+  const M=S.allM||today().slice(0,7);S.allM=M;S.allOpen=S.allOpen||{};S.allSub=S.allSub||{};const byM=!S.allAny,FM=byM?M:'';
+  const KINDS=[['m','דוחות חודשיים'],['a','דירות – טרום מסירה / מסירה'],['b','שטחים משותפים – טרום מסירה / מסירה']];
+  const rows=PL.map(p=>{const s=st(p.id),ready=s.rd&&s.rd.entries&&s.rd.reports;const D=inPid(p.id,()=>archData(FM));return {p,ready,D,n:D.ms.length+D.ha.length+D.hb.length}});
+  const shown=rows.filter(r=>!byM||r.n||!r.ready);
   $('#main').innerHTML=`<h1>ארכיון כל הפרויקטים</h1>
-  <p class="note">מבט על כל הפרויקטים והדוחות שלהם. בוחרים חודש כדי לראות אילו דוחות הופקו. לחיצה על פרויקט פותחת את כל הדוחות שלו – פתיחה, שכפול, הורדה ומחיקה.</p>
-  <div class="card allm"><div class="row" style="align-items:center;gap:8px"><button class="btn" data-am="-1" aria-label="חודש קודם">›</button><input type="month" id="allMonth" value="${M}" style="max-width:190px"><button class="btn" data-am="1" aria-label="חודש הבא">‹</button>
-   <span class="note" style="margin-inline-start:auto"><b style="color:#2e7d32">${nOk}</b> הפיקו דוח חודשי · <b style="color:#b35c00">${nW}</b> עם תיעוד שטרם הופק · ${PL.length} פרויקטים</span></div>
-   <div class="alltab">${rows.map(r=>`<div class="allr"><div class="allp"><b>${esc(r.p.address||'פרויקט ללא כתובת')}</b><small>${r.es.length} שורות תיעוד ב${esc(mName(M))}${r.hos?` · ${r.hos} דוחות מסירה`:''}</small></div>
-     <div class="allc"><span class="stt ${r.st0[1]}">${r.st0[0]}</span>${r.mp[0]?`<small>${esc(when(r.mp[0].ts))}${r.mp[0].by?' · '+esc(r.mp[0].by):''}</small>`:''}${r.hp.length?`<small>${r.hp.length} דוחות מסירה הופקו החודש</small>`:''}</div></div>`).join('')}</div></div>
-  ${rows.map(r=>`<details class="card allproj" data-pid="${esc(r.p.id)}"${S.allOpen[r.p.id]?' open':''}><summary><b>${esc(r.p.address||'פרויקט ללא כתובת')}</b><span class="stt ${r.st0[1]}">${r.st0[0]}</span></summary>
+  <p class="note">כל הדוחות לפי פרויקט. פותחים פרויקט בחץ, ובתוכו את סוג הדוחות. במצב "לפי חודש" מוצגים רק דוחות של החודש שנבחר.</p>
+  <div class="card allm apick"><label class="lmode"><input type="checkbox" id="allMode"${byM?' checked':''}><span class="tg"></span><b>${byM?'לפי חודש':'כל הדוחות'}</b></label>
+   ${byM?`<button class="btn" data-am="-1" aria-label="חודש קודם">›</button><input type="month" id="allMonth" value="${M}" aria-label="חודש"><button class="btn" data-am="1" aria-label="חודש הבא">‹</button>`:`<span class="note">${PL.length} פרויקטים</span>`}</div>
+  ${shown.map(r=>`<details class="card allproj fx" data-pid="${esc(r.p.id)}"${S.allOpen[r.p.id]?' open':''}><summary><b>${esc(r.p.address||'פרויקט ללא כתובת')}</b><span class="note">${r.ready?`${r.n} דוחות`:'טוען…'}</span></summary>
     <div class="row" style="margin:8px 0;gap:6px"><button class="btn p" data-pa="open">פתח פרויקט</button><button class="btn" data-pa="menu">ייצוא / שכפול / מחיקה…</button></div>
-    ${r.hp.length?`<p class="note" style="margin:4px 0"><b>הופקו ב${esc(mName(M))}:</b> ${r.hp.map(pdfLine).join(' | ')}</p>`:''}
-    ${S.allOpen[r.p.id]?inPid(r.p.id,archHTML):''}</details>`).join('')}
-  ${PL.length?'':'<div class="card note">אין עדיין פרויקטים</div>'}`;
+    ${S.allOpen[r.p.id]?KINDS.map(([k,t])=>{const n=k==='m'?r.D.ms.length:k==='a'?r.D.ha.length:r.D.hb.length,key=r.p.id+':'+k;
+      return `<details class="asub fx" data-sub="${esc(key)}"${S.allSub[key]?' open':''}><summary><b>${t}</b><span class="note">${n}</span></summary>${S.allSub[key]?(n?inPid(r.p.id,()=>archHTML(FM,k)):`<p class="note">${byM?'אין דוחות מהסוג הזה ב'+esc(mName(M)):'אין עדיין דוחות מהסוג הזה'}</p>`):''}</details>`}).join(''):''}</details>`).join('')}
+  ${PL.length?(shown.length?'':`<div class="card note">אין דוחות ב${esc(mName(M))}</div>`):'<div class="card note">אין עדיין פרויקטים</div>'}`;
   const W=$('#main');
   W.querySelectorAll('details.allproj').forEach(d=>d.ontoggle=()=>{const id=d.dataset.pid,o=!!S.allOpen[id];S.allOpen[id]=d.open;if(d.open&&!o)vAll()});
-  $('#allMonth').onchange=e=>{if(/^\d{4}-\d{2}$/.test(e.target.value)){S.allM=e.target.value;vAll()}};
+  W.querySelectorAll('details.asub').forEach(d=>d.ontoggle=()=>{const k=d.dataset.sub,o=!!S.allSub[k];S.allSub[k]=d.open;if(d.open&&!o)vAll()});
+  W.onchange=e=>{const t=e.target;if(t.id==='allMode'){S.allAny=!t.checked;vAll()}if(t.id==='allMonth'&&/^\d{4}-\d{2}$/.test(t.value)){S.allM=t.value;vAll()}};
   W.onclick=async ev=>{
     const am=ev.target.closest('[data-am]');if(am){const[y,m]=M.split('-').map(Number),d=new Date(y,m-1+ +am.dataset.am,1);S.allM=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;vAll();return}
     const pd=ev.target.closest('[data-pid]');if(!pd)return;const pid=pd.dataset.pid;
