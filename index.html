@@ -202,6 +202,11 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 .phc{display:flex;flex-direction:column;gap:4px;width:110px}.phc .pht{width:110px;height:140px}
 .phc input{min-height:34px;padding:4px 6px;font-size:13px;border-radius:7px}
 .phs .pht.add{width:110px;height:140px}
+.cf{font-size:12px;font-weight:700;color:#fff;background:#c8102e;border-radius:6px;padding:3px 7px;white-space:nowrap;align-self:center}
+.mloc{grid-column:1/-1;font-size:14px}.mloc summary{cursor:pointer;color:var(--acc,#0a47a9);font-weight:600;padding:2px 0}
+.mlist{display:flex;flex-wrap:wrap;gap:6px 12px;padding:6px 0}.mlist label{display:flex;gap:5px;align-items:center;white-space:nowrap}
+.card.also{border-style:dashed}.card.also span{color:#666;font-size:13px}
+#annCap{margin:0 10px 8px;min-height:40px;font-size:15px;width:calc(100% - 20px)}
 .lrow{display:grid;grid-template-columns:36px minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);background:var(--card)}
 .lrow.i4{grid-template-columns:36px minmax(0,1fr) minmax(0,1.3fr) minmax(0,1fr) auto}
 .addf{display:flex;gap:8px;flex-wrap:wrap}
@@ -368,10 +373,11 @@ dialog{border-radius:14px}
 <dialog id="ann" aria-label="סימון על התמונה"><div class="abar">
   <div class="tools" role="toolbar"><button class="chip" data-t="circle">◯ עיגול</button><button class="chip" data-t="arrow">➝ חץ</button><button class="chip" data-t="text">T טקסט</button>
    <button class="btn" id="annUndo">בטל אחרון</button><button class="btn x" id="annClr">נקה הכול</button></div>
-  <div class="row"><button class="btn" id="annX">ביטול</button><button class="btn p" id="annOk">שמור סימון</button></div></div>
+  <input id="annCap" placeholder="כיתוב לתמונה – יופיע מתחת לתמונה בדוח (לא חובה)" aria-label="כיתוב לתמונה">
+  <div class="row"><button class="btn" id="annX">ביטול</button><button class="btn p" id="annOk">שמור</button></div></div>
  <div class="astage"><canvas id="annC"></canvas></div></dialog>
 <dialog id="camD" aria-label="מצלמה"><div class="cwrap"><video id="camV" playsinline muted autoplay></video>
- <div class="ctop"><button class="cbtn" id="camX" aria-label="סגור את המצלמה">✕</button><button class="cbtn" id="camF" hidden>⚡ פלאש כבוי</button></div>
+ <div class="ctop"><button class="cbtn" id="camX" aria-label="סגור את המצלמה">✕</button><button class="cbtn" id="camF" hidden>⚡ פלאש כבוי</button><button class="cbtn" id="camN" hidden>📷 מצלמת המכשיר (עם פלאש)</button></div>
  <input type="range" id="camZ" hidden aria-label="זום">
  <div class="crec" id="camR" hidden>0:00</div>
  <div class="cmode" id="camM" role="group" aria-label="מצב צילום"><button data-cm="photo" aria-pressed="true">תמונה</button><button data-cm="video" aria-pressed="false">וידאו</button></div>
@@ -727,7 +733,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=40;
+const APPV=41;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -784,26 +790,30 @@ function keepDraft(){const d=S.draft;for(const[k,id]of[['date','fDate'],['loc','
 /* ---------- site documentation (was: journal) – rows edited in place ---------- */
 const ph=p=>typeof p==='string'?p:(p&&p.src)||'';
 const isAptSec=x=>x==='apt'||x==='aptnote';
+/* an inspector note (aptnote) stays in every later monthly report until the inspector closes it; closing keeps it in the earlier reports */
+const carried=(e,m)=>e.sec==='aptnote'&&!!e.date&&e.date.slice(0,7)<m&&!(e.closed&&e.closed<=m);
+const inMon=(e,m)=>(e.date||'').startsWith(m)||carried(e,m);
 function erow(e,apt){
   return `<div class="card erow${e.off?' off':''}" data-id="${esc(e.id)}">
    <div class="etop${apt?' nd':''}">
     ${apt?'':`<input type="date" data-f="date" aria-label="תאריך" value="${esc(e.date)}">`}
     ${apt?`<div class="gloc">${grip}`:''}<input data-f="loc" list="${apt?'atopics':'locs'}" aria-label="${apt?'נושא':'מיקום'}" placeholder="${apt?'נושא (חשמל, אינסטלציה, מחיצות…)':'מיקום'}" value="${esc(e.loc)}">${apt?'</div>':''}
+    ${carried(e,S.month)?`<span class="cf" title="הערה פתוחה מחודש קודם – ממשיכה לכל הדוחות עד שתיסגר">מ${esc(mName(e.date.slice(0,7)))}</span>`:''}
     <label class="sw"><input type="checkbox" data-f="on"${e.off?'':' checked'}>בדוח</label>
-    <button class="btn x" data-act="del" aria-label="מחק שורה">מחק</button>
+    <button class="btn x" data-act="del" aria-label="${carried(e,S.month)?'סגור את ההערה מחודש זה והלאה':'מחק שורה'}">${carried(e,S.month)?'סגור הערה':'מחק'}</button>
    </div>
    ${e.sec==='ext'?'':`<textarea data-f="work" rows="2" placeholder="${e.sec==='aptnote'?'מה נמצא ומה צריך לתקן':'מלאכה / הערה'}">${esc(e.work)}</textarea>`}
    ${e.sec==='aptnote'?aiBox(e,'aptnote'):''}
-   ${phCount(e.photos)}<div class="phs">${(e.photos||[]).map((p,k)=>`<div class="pht" data-k="${k}"><img src="${esc(safeSrc(ph(p)))}" alt="תמונה ${k+1}" data-act="ann">${isVid(p)?'<span class="vbadge" aria-label="סרטון">▶</span>':''}${p&&p.marks&&p.marks.length?'<span class="mk">מסומן</span>':''}
+   ${phCount(e.photos)}<div class="phs">${(e.photos||[]).map((p,k)=>`<div class="phc"><div class="pht" data-k="${k}"><img src="${esc(safeSrc(ph(p)))}" alt="תמונה ${k+1}" data-act="ann">${isVid(p)?'<span class="vbadge" aria-label="סרטון">▶</span>':''}${p&&p.marks&&p.marks.length?'<span class="mk">מסומן</span>':''}
      <button class="pa" data-act="ann" aria-label="${isVid(p)?'הפעלת הסרטון':'סימון עיגול, חץ או טקסט על התמונה'}">${isVid(p)?'▶ הפעל':PA}</button>
-     <button class="pd" data-act="rmph" aria-label="מחק תמונה">×</button></div>`).join('')}
+     <button class="pd" data-act="rmph" aria-label="מחק תמונה">×</button></div><input data-cap="${k}" placeholder="כיתוב" aria-label="כיתוב לתמונה ${k+1}" value="${esc(capOf(p))}"></div>`).join('')}
     ${addTiles(`ent:${esc(e.id)}`)}
    </div></div>`;
 }
 const vJournal=()=>docView('site'),vAptDoc=()=>docView('apt');
 function docView(mode){
   const again=()=>docView(mode),isA=mode==='apt';
-  const es=entries().filter(e=>e.date.startsWith(S.month));
+  const es=entries().filter(e=>inMon(e,S.month));
   const A=apts(),on=es.filter(e=>!e.off).length;
   const cur=isA?(A.find(a=>String(a.num)===String(S.docApt))||A[0]):null;if(cur)S.docApt=String(cur.num);
   const cnt=n=>es.filter(e=>isAptSec(e.sec)&&e.apt===n).length;
@@ -819,7 +829,7 @@ function docView(mode){
   ${isA&&!A.length?`<div class="card">עדיין אין דירות. מוסיפים אותן בלשונית <a href="#apts">דירות - פרטים</a>.</div>`:''}
   ${grp.map(([sec,apt,t])=>{const g=es.filter(e=>e.sec===sec&&(!isAptSec(sec)||e.apt===apt));
     const nd=!isA&&(proj().noDate||{})[sec];
-    return `<section class="esec${nd?' nodate':''}${sec==='aptnote'?' anote':''}"><div class="sec"><h2>${esc(t)}</h2><span>${g.length}</span>${sec==='aptnote'?'<p class="note">ליקויים שהמפקח הבחין בהם בדירה – מופיעים בדוח בטבלה נפרדת ובולטת, כדי שמנהל העבודה יטפל.</p>':''}${isA?'':`<label class="sw dsw" title="הצגת עמודת התאריך באפליקציה ובדוח"><input type="checkbox" data-nodate="${sec}"${nd?'':' checked'}>תאריך</label>`}</div>${g.map(e=>erow(e,isA)).join('')}
+    return `<section class="esec${nd?' nodate':''}${sec==='aptnote'?' anote':''}"><div class="sec"><h2>${esc(t)}</h2><span>${g.length}</span>${sec==='aptnote'?'<p class="note">ליקויים שהמפקח הבחין בהם בדירה – מופיעים בדוח בטבלה נפרדת ובולטת, כדי שמנהל העבודה יטפל. הערה ממשיכה לכל הדוחות החודשיים הבאים עד שסוגרים אותה (כפתור "סגור הערה").</p>':''}${isA?'':`<label class="sw dsw" title="הצגת עמודת התאריך באפליקציה ובדוח"><input type="checkbox" data-nodate="${sec}"${nd?'':' checked'}>תאריך</label>`}</div>${g.map(e=>erow(e,isA)).join('')}
     <button class="btn addrow" data-add="${sec}" data-apt="${esc(apt)}">${sec==='aptnote'?'+ הוסף הערת מפקח':'+ הוסף שורה'}</button></section>`}).join('')}
   <datalist id="locs"><option>כללי</option><option>לובי כניסה</option><option>לובאים</option><option>חדר מדרגות</option><option>גג</option><option>חניון</option><option>מרפסת</option><option>חדר רטוב</option><option>ממ"ד</option></datalist>
   <datalist id="atopics">${aptTopics().map(t=>`<option>${esc(t)}</option>`).join('')}</datalist>`;
@@ -829,6 +839,7 @@ function docView(mode){
   M.oninput=ev=>{const t=ev.target,f=t.dataset.f;
     if(aiInput(ev,get,touch))return;
     if(t.id==='aptQ'){const q=t.value.trim().toLowerCase();M.querySelectorAll('.atab').forEach(b=>b.hidden=!!q&&!b.dataset.q.includes(q));return}
+    if(t.dataset.cap!=null){const e=get(t);if(!e)return;const P=(e.photos||[]).slice();P[+t.dataset.cap]=withCap(P[+t.dataset.cap],t.value);touch({...e,photos:P});return}
     if(!f||f==='on'||f==='date')return;const e=get(t);if(e)touch({...e,[f]:t.value})};
   if(!M._nd){M._nd=1;M.addEventListener('change',async ev=>{const nd=ev.target.dataset&&ev.target.dataset.nodate;if(!nd)return;flush();const P=proj(),o={...(P.noDate||{})};if(ev.target.checked)delete o[nd];else o[nd]=1;await saveMeta('project',{...P,noDate:o});toast(ev.target.checked?'עמודת התאריך תופיע בדוח':'עמודת התאריך הוסתרה בדוח');docView('site')})}
   if(isA)sortable(M,'.erow',async(item,from,to)=>{flush();
@@ -848,10 +859,11 @@ function docView(mode){
     const a=t.closest('[data-act]');
     if(!a){zoneClick(ev);return}
     const e=get(a);if(!e)return;flush();
+    if(a.dataset.act==='del'&&carried(e,S.month)){if(await ask(`לסגור את הערת המפקח (נפתחה ב${mName(e.date.slice(0,7))})? היא לא תופיע מדוח ${mName(S.month)} והלאה, ותישאר בדוחות הקודמים.`)){await saveEntry({...e,closed:S.month});again();toast('ההערה נסגרה')}return}
     if(a.dataset.act==='del'){if(await ask(`למחוק את השורה מ-${dShort(e.date)}${(e.photos||[]).length?' כולל '+e.photos.length+' תמונות':''}?`)){await saveEntry({...e,deleted:true});again()}return}
     const k=+a.closest('.pht').dataset.k,P=(e.photos||[]).slice();
     if(a.dataset.act==='rmph'){if(await ask('למחוק את התמונה?')){P.splice(k,1);await saveEntry({...e,photos:P});again()}return}
-    if(a.dataset.act==='ann'){const r=await annotate(P[k]);if(r){P[k]=r;await saveEntry({...e,photos:P});again();toast('הסימון נשמר ✓')}}
+    if(a.dataset.act==='ann'){let r=await annotate(P[k]);if(r){r=withCap(r,annotate.cap||'');if(typeof r==='object'&&!r.cap)delete r.cap;P[k]=r;await saveEntry({...e,photos:P});again();toast('נשמר ✓')}}
   };
   zones(M,async(z,files)=>{
     const id=z.slice(4);let e=entries().find(x=>x.id===id);if(!e)return;flush();
@@ -919,9 +931,9 @@ async function aiClick(ev,get,save,redraw){
   return true}
 const aiInput=(ev,get,touch)=>{const t=ev.target;if(!t.dataset||!t.dataset.aitext)return false;const it=get(t);if(it)touch({...it,ai:{...it.ai,text:t.value,edited:1}});return true};
 /* ---------- in-app camera: live back camera, flash, zoom, several shots in a row, video clips ---------- */
-async function openCamera(onDone){
+async function openCamera(onDone,nativeInp){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return false;
-  const d=$('#camD'),v=$('#camV'),F=$('#camF'),Z=$('#camZ'),T=$('#camT'),OK=$('#camOk'),SH=$('#camS'),RT=$('#camR');
+  const NC=$('#camN'),d=$('#camD'),v=$('#camV'),F=$('#camF'),Z=$('#camZ'),T=$('#camT'),OK=$('#camOk'),SH=$('#camS'),RT=$('#camR');
   const canRec=typeof MediaRecorder!=='undefined';$('#camM').hidden=!canRec;
   let stream=null,track=null,ic=null,pc=null,caps={},mode='photo',flash=false,rec=null,recT=0,timer=0;
   const get=async m=>{const vid=m==='video'?{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}:{facingMode:{ideal:'environment'},width:{ideal:4096},height:{ideal:3072}};
@@ -930,13 +942,14 @@ async function openCamera(onDone){
   const setup=async m=>{if(stream)stream.getTracks().forEach(t=>t.stop());stream=await get(m);track=stream.getVideoTracks()[0];v.srcObject=stream;try{await v.play()}catch(_){}
     caps=track.getCapabilities?track.getCapabilities():{};ic=null;pc=null;
     if(m==='photo'){try{if('ImageCapture' in window){ic=new ImageCapture(track);pc=await ic.getPhotoCapabilities()}}catch(_){ic=null;pc=null}}
-    const canFlash=!!(pc&&(pc.fillLightMode||[]).includes('flash'));F.hidden=!(canFlash||caps.torch);F._flash=canFlash;
-    if(flash&&!canFlash&&caps.torch){try{await track.applyConstraints({advanced:[{torch:true}]})}catch(_){}}
+    const canFlash=!!(pc&&(pc.fillLightMode||[]).includes('flash'));F.hidden=!(canFlash||caps.torch);F._flash=canFlash&&!caps.torch;
+    NC.hidden=!F.hidden||!nativeInp;
+    if(flash&&caps.torch){try{await track.applyConstraints({advanced:[{torch:true}]})}catch(_){}}
     if(caps.zoom&&caps.zoom.max>caps.zoom.min){Z.min=caps.zoom.min;Z.max=Math.min(caps.zoom.max,10);Z.step=caps.zoom.step||.1;Z.value=(track.getSettings().zoom)||caps.zoom.min;Z.hidden=false}else Z.hidden=true};
   try{await setup('photo')}catch(e){toast(e&&e.name==='NotAllowedError'?'אין הרשאה למצלמה. אשר מצלמה לאתר/לאפליקציה בהגדרות, או לחץ שוב לצילום רגיל':'המצלמה לא נפתחה – לחץ שוב לצילום רגיל');return false}
   Z.oninput=()=>track&&track.applyConstraints({advanced:[{zoom:+Z.value}]}).catch(()=>{});
   F.textContent='⚡ פלאש כבוי';F.setAttribute('aria-pressed','false');
-  F.onclick=async()=>{flash=!flash;F.textContent=flash?'⚡ פלאש פועל':'⚡ פלאש כבוי';F.setAttribute('aria-pressed',flash);if(!F._flash&&caps.torch){try{await track.applyConstraints({advanced:[{torch:flash}]})}catch(_){}}};
+  F.onclick=async()=>{flash=!flash;F.textContent=flash?'⚡ פלאש פועל':'⚡ פלאש כבוי';F.setAttribute('aria-pressed',flash);if(caps.torch){try{await track.applyConstraints({advanced:[{torch:flash}]})}catch(_){toast('הפלאש לא נדלק – נסה את מצלמת המכשיר')}}};
   const shots=[];T.innerHTML='';
   const upd=()=>{OK.textContent=shots.length?`סיום (${shots.length})`:'סגור'};upd();
   const thumb=(url,isV)=>{const i=shots.length-1;T.insertAdjacentHTML('beforeend',`<button class="cth" data-i="${i}" aria-label="מחק צילום ${i+1}"><img src="${url}" alt="">${isV?'<span>▶</span>':''}</button>`);T.scrollLeft=-1e5};
@@ -958,7 +971,8 @@ async function openCamera(onDone){
       rec.start(1000);recT=Date.now();d.classList.add('rec');RT.hidden=false;RT.textContent='0:00';
       timer=setInterval(()=>{const s=Math.round((Date.now()-recT)/1000);RT.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(s>=60){stopRec();toast('הסרטון נעצר אחרי דקה')}},500);return}
     SH.disabled=true;let blob=null;
-    if(ic){try{const o={};if(pc&&pc.imageWidth&&pc.imageWidth.max)o.imageWidth=pc.imageWidth.max;if(flash&&F._flash)o.fillLightMode='flash';blob=await ic.takePhoto(o)}catch(_){blob=null}}
+    /* with the light on, take the frame from the live picture: takePhoto() switches the light off on many phones */
+    if(ic&&!(flash&&caps.torch)){try{const o={};if(pc&&pc.imageWidth&&pc.imageWidth.max)o.imageWidth=pc.imageWidth.max;if(flash&&F._flash)o.fillLightMode='flash';blob=await ic.takePhoto(o)}catch(_){blob=null}}
     if(!blob&&v.videoWidth){const cv=document.createElement('canvas');cv.width=v.videoWidth;cv.height=v.videoHeight;cv.getContext('2d').drawImage(v,0,0);blob=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92))}
     if(blob){shots.push(new File([blob],`camera-${Date.now()}.jpg`,{type:'image/jpeg'}));thumb(URL.createObjectURL(blob),false);d.classList.add('snap');setTimeout(()=>d.classList.remove('snap'),160);upd2()}else toast('הצילום נכשל');
     SH.disabled=false};
@@ -967,6 +981,7 @@ async function openCamera(onDone){
       if(d.open)d.close();const out=shots.filter(Boolean);if(send&&out.length)onDone(out);res(true)};
     $('#camX').onclick=async()=>{const n=shots.filter(Boolean).length;if(n&&!await ask(`לבטל ${n} צילומים שעוד לא נשמרו?`))return;end(false)};
     OK.onclick=()=>{if(rec){stopRec();setTimeout(()=>end(true),600);return}end(true)};d.onclose=()=>end(true);
+    NC.onclick=()=>{end(true);if(nativeInp)nativeInp.click()};
     mode='photo';document.querySelectorAll('#camM [data-cm]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cm==='photo'));d.showModal()});
 }
 /* ---------- photo marking: red circle / arrow / text, kept editable (orig + marks) and baked into src ---------- */
@@ -994,7 +1009,7 @@ function annotate(p){
     const orig=typeof p==='string'?p:(p.orig||p.src),marks=JSON.parse(JSON.stringify((p&&p.marks)||[]));
     const img=await loadImg(orig);if(!img){toast('התמונה לא נטענה');done(null);return}
     const L0=Math.max(img.naturalWidth,img.naturalHeight),sc=Math.min(Math.max(1,1400/L0),2400/L0),W=Math.round(img.naturalWidth*sc),H=Math.round(img.naturalHeight*sc);
-    const d=$('#ann'),cv=$('#annC'),c=cv.getContext('2d');cv.width=W;cv.height=H;let drag=null;
+    const d=$('#ann'),cv=$('#annC'),c=cv.getContext('2d');cv.width=W;cv.height=H;let drag=null;$('#annCap').value=capOf(p);annotate.cap=capOf(p);
     let tool='circle',draft=null,fin=false;
     const draw=()=>{c.clearRect(0,0,W,H);c.drawImage(img,0,0,W,H);drawMarks(c,draft?[...marks,draft]:marks,W,H)};
     const setTool=t=>{tool=t;d.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));if(t==='text')toast('לחץ על המקום בתמונה שבו יופיע הטקסט')};
@@ -1013,7 +1028,7 @@ function annotate(p){
     const end=v=>{if(fin)return;fin=true;d.close();done(v)};
     $('#annX').onclick=()=>end(null);
     d.onclose=()=>{if(!fin){fin=true;done(null)}};
-    $('#annOk').onclick=async()=>{
+    $('#annOk').onclick=async()=>{annotate.cap=$('#annCap').value.trim();
       if(!marks.length){end(orig);return}
       draft=null;draw();$('#annOk').disabled=true;
       try{let src;
@@ -1049,7 +1064,7 @@ EYE_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width
 const eyeBtn=(off,k)=>`<button class="btn eye${off?' on':''}" data-${k}="eye" aria-pressed="${off?'true':'false'}" title="${off?'כבוי – לא מופיע בדוח. לחץ להחזרה':'מופיע בדוח. לחץ לכיבוי (נשאר ברישום)'}" aria-label="${off?'הפעל מחדש בדוח':'כבה – הסתר מהדוח'}">${off?EYE_OFF:EYE_ON}</button>`;
 const PA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>סמן';
 const zoneClick=ev=>{if(ev.target.closest('a,button,input,select,textarea'))return false;const d=ev.target.closest('[data-z]');if(!d)return false;
-  if(d.dataset.cam&&!d._nocam&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&ev.currentTarget&&ev.currentTarget._onFiles){const fn=ev.currentTarget._onFiles,z=d.dataset.z;openCamera(f=>fn(z,f)).then(ok=>{if(!ok)d._nocam=1});return true}
+  if(d.dataset.cam&&!d._nocam&&navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&ev.currentTarget&&ev.currentTarget._onFiles){const fn=ev.currentTarget._onFiles,z=d.dataset.z;openCamera(f=>fn(z,f),d.querySelector('input[type=file]')).then(ok=>{if(!ok)d._nocam=1});return true}
   if(INBOX.length&&d.querySelector('input[data-gal]:not([data-any])')&&ev.currentTarget&&ev.currentTarget._onFiles){const fs=INBOX.slice();inboxClear();ev.currentTarget._onFiles(d.dataset.z,fs);toast(`צורפו ${fs.length} תמונות מהגלריה`);return true}
   d.querySelector('input[type=file]').click();return true};
 /* photos shared into the app from a gallery app (Android "share" → ט.ל פיקוח) wait here until a gallery tile is tapped */
@@ -1305,8 +1320,8 @@ const BLDG_INTRO=`1. מטרת הביקורת
 
 6. מעקב אחר תיקונים
 הודעה על תיקון שהתקבלה מהיזם, מהקבלן או מגורם אחר תתועד בציון מקורה. אם המפקח ערך ביקורת חוזרת, הדוח יציין מה נמצא בבדיקה החזותית. סגירת הערה בעקבות ביקורת חוזרת מתייחסת לממצא שנצפה בלבד.`;
-const LOC_APT=['מבואת כניסה','סלון','מטבח','חדר שינה הורים','חדר שינה','ממ"ד','חדר רחצה כללי','חדר רחצה הורים','שירותי אורחים','מרפסת','מסדרון','כלל הדירה'];
-const LOC_BLDG=['גג עליון','חדר מדרגות','לובאים','לובי ראשי','חניון','סביב הבניין','חדר אשפה','כניסה לחניון','מעליות','חדר מכונות'];
+const LOC_APT=['כלל הדירה','מבואת כניסה','סלון','מטבח','חדר שינה הורים','חדר שינה','ממ"ד','חדר רחצה כללי','חדר רחצה הורים','שירותי אורחים','מרפסת','מסדרון','כלל הדירה'];
+const LOC_BLDG=['כלל הבניין','גג עליון','חדר מדרגות','לובאים','לובי ראשי','חניון','סביב הבניין','חדר אשפה','כניסה לחניון','מעליות','חדר מכונות'];
 const NSTAT=['לטיפול','הערה','לא תקין'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const HO=()=>S.hid?st(S.pid).ho.get(S.hid):null;
@@ -1329,7 +1344,7 @@ function newHo(kind,apt){
     introTitle:kind==='apt'?'הערות כלליות לבדיקת טרום מסירה/מסירה:':'היקף הביקורת, מעמד הדוח וחלוקת אחריות',
     intro:kind==='apt'?APT_INTRO:BLDG_INTRO,
     notesTitle:kind==='apt'?'ממצאים כלליים':'הערות כלליות',notes:[],
-    locs:kind==='apt'?['מבואת כניסה','סלון','מטבח','מסדרון','ממ״ד','חדר רחצה כללי','יחידת הורים','חדר רחצה הורים','מסתור כביסה','חדר 1','חדר 2','מרפסת']:['גג עליון','חדר מדרגות','לובאים','לובי ראשי','חניון']};
+    locs:kind==='apt'?['כלל הדירה','מבואת כניסה','סלון','מטבח','מסדרון','ממ״ד','חדר רחצה כללי','יחידת הורים','חדר רחצה הורים','מסתור כביסה','חדר 1','חדר 2','מרפסת']:['כלל הבניין','גג עליון','חדר מדרגות','לובאים','לובי ראשי','חניון']};
 }
 const hoRender=R=>safeSrc(proj().render)||safeSrc(R&&R.render)||'';
 function openHo(hid,to){
@@ -1389,7 +1404,7 @@ const phStrip=(ps,z)=>`${phCount(ps)}<div class="phs">${(ps||[]).map((p,k)=>`<di
 async function photoAct(a,P){ /* returns new photos array or null */
   const k=+a.closest('.phc').dataset.k;P=P.slice();
   if(a.dataset.act==='rmph'){if(!await ask('למחוק את התמונה?'))return null;P.splice(k,1);return P}
-  if(a.dataset.act==='ann'){let r=await annotate(P[k]);if(!r)return null;if(typeof r==='string'&&capOf(P[k]))r={src:r,cap:capOf(P[k])};else if(typeof r==='object')r={...r,cap:capOf(P[k])||undefined};P[k]=r;toast('הסימון נשמר ✓');return P}
+  if(a.dataset.act==='ann'){let r=await annotate(P[k]);if(!r)return null;r=withCap(r,annotate.cap||'');if(typeof r==='object'&&!r.cap)delete r.cap;P[k]=r;toast('נשמר ✓');return P}
   return null;
 }
 async function upPhotos(files,P){return addMedia(files,P)}
@@ -1473,6 +1488,7 @@ function vHText(which){
 }
 const vHIntro=()=>vHText('intro'),vHNotes=()=>vHText('notes');
 function vHFind(){
+  {const r=HO();if(r&&!r.allLoc){const L=r.kind==='apt'?'כלל הדירה':'כלל הבניין',nr={...r,allLoc:1,locs:(r.locs||[]).includes(L)?r.locs:[L,...(r.locs||[])]};const{id,...rest}=nr;st(S.pid).ho.set(id,nr);put(base(S.pid)+'ho/'+id,rest)}}
   const R0=HO(),mx=R0.kind!=='apt';S.fsrc=S.fsrc||{};const src=mx&&S.fsrc[R0.id]==='maint'?'maint':'';
   const FS=()=>hof().filter(f=>(f.src||'')===src),nM=mx?hof().filter(f=>f.src==='maint').length:0,nI=hof().length-nM;
   const R=R0,F=FS(),order=locOrder(R,hof()),used=order.filter(l=>F.some(f=>f.loc===l));
@@ -1483,6 +1499,7 @@ function vHFind(){
   const fcard=(f,fi)=>`<div class="card frow${f.off?' off':''}" data-id="${esc(f.id)}"><div class="ftop">${grip}<b>${f.off?'כבוי':(gi<0?'':gi+1+'.')+fno[fi]}</b>
     <input data-ff="spot" placeholder="מיקום מדויק (לא חובה)" aria-label="מיקום מדויק" value="${esc(f.spot)}">
     <select data-ff="loc" aria-label="העבר למיקום">${order.map(l=>`<option${l===f.loc?' selected':''}>${esc(l)}</option>`).join('')}</select>
+    <details class="mloc"><summary>${(f.locs2||[]).length?`גם ב: ${esc(f.locs2.join(', '))}`:'+ מיקומים נוספים'}</summary><div class="mlist">${order.filter(l=>l!==f.loc).map(l=>`<label><input type="checkbox" data-loc2="${esc(l)}"${(f.locs2||[]).includes(l)?' checked':''}>${esc(l)}</label>`).join('')}</div></details>
     <div class="acts">${eyeBtn(f.off,'fact')}<button class="btn" data-fact="dup">שכפל</button><button class="btn x" data-fact="del">מחק</button></div></div>
     <textarea data-ff="text" placeholder="תיאור הליקוי" aria-label="תיאור הליקוי">${esc(f.text)}</textarea>${phStrip(f.photos,'f:'+f.id)}${aiBox(f,R.kind+(f.src==='maint'?'-maint':''))}</div>`;
   $('#main').innerHTML=`<h1>${src?'הערות חברת האחזקה':'ליקויים'} – ${esc(hoLabel(R))}</h1>
@@ -1497,6 +1514,7 @@ function vHFind(){
    <button class="btn" data-lstep="1" aria-label="מיקום הבא"${ix>=order.length-1?' disabled':''}>‹</button><span class="note">${ix+1}/${order.length}</span></div>
   <section class="lsec" data-loc="${esc(cur)}"><div class="sec"><h2>${esc(num(cur)+cur)}</h2><span>${fs.length} ליקויים</span></div>
    ${fs.map(fcard).join('')}
+   ${(()=>{const also=F.filter(f=>f.loc!==cur&&(f.locs2||[]).includes(cur));return also.length?`<div class="card also"><b>ליקויים ממיקומים אחרים שמופיעים גם כאן</b>${also.map(f=>`<div class="note">• ${esc((f.text||'').slice(0,90)||'ליקוי')} <span>(רשום תחת ${esc(f.loc)})</span></div>`).join('')}</div>`:''})()}
    <div class="addf"><button class="btn" data-addf="${esc(cur)}">+ ${src?'הערה':'ליקוי'} ב${esc(cur)}</button><div class="btn g" tabindex="0" role="button" data-cam="1" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${CAMI}צילום ליקוי<input type="file" hidden accept="image/*" capture="environment"></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${GALI}ליקוי מהגלריה<input type="file" hidden multiple data-gal="1" ${galAcc()}></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(cur)}" style="display:inline-flex;align-items:center;gap:6px">${FILI}ליקוי מקבצים<input type="file" hidden multiple data-gal="1" data-any="1"></div></div></section>`:'<div class="card">אין עדיין מיקומים – הוסף מיקום למטה.</div>'}
   <datalist id="locSug">${sug.filter(l=>!order.includes(l)).map(l=>`<option>${esc(l)}</option>`).join('')}</datalist>`;
   const M=$('#main');
@@ -1543,10 +1561,11 @@ function vHFind(){
   const zc=M.onchange;
   M.onchange=async ev=>{const t=ev.target;if(t.type==='file')return zc(ev);
     if(t.id==='locSel'){flush();t.blur();go(t.value);return}
-    if(t.dataset.ff==='loc'){const f=get(t);if(!f)return;flush();const n=hof().filter(x=>x.loc===t.value);await saveF({...f,loc:t.value,ord:n.length?Math.max(...n.map(x=>x.ord||0))+1:0});toast('הליקוי הועבר ל'+t.value);vHFind();return}
+    if(t.dataset.loc2!=null){const f=get(t);if(!f)return;flush();const L=t.dataset.loc2,cur=(f.locs2||[]).filter(x=>x!==L);if(t.checked)cur.push(L);const nf={...f,locs2:order.filter(l=>cur.includes(l))};if(!nf.locs2.length)delete nf.locs2;await saveF(nf);const sm=t.closest('details').querySelector('summary');sm.textContent=nf.locs2?'גם ב: '+nf.locs2.join(', '):'+ מיקומים נוספים';return}
+    if(t.dataset.ff==='loc'){const f=get(t);if(!f)return;flush();const n=hof().filter(x=>x.loc===t.value);const l2=(f.locs2||[]).filter(x=>x!==t.value);await saveF({...f,locs2:l2.length?l2:undefined,loc:t.value,ord:n.length?Math.max(...n.map(x=>x.ord||0))+1:0});toast('הליקוי הועבר ל'+t.value);vHFind();return}
     if(t.dataset.locname!=null){const old=t.dataset.locname,v=t.value.trim();if(!v||v===old){t.value=old;return}
       if(order.includes(v)){toast('כבר יש מיקום בשם הזה');t.value=old;return}flush();
-      for(const f of hof().filter(x=>x.loc===old))await saveF({...f,loc:v});await saveLocs(order.map(l=>l===old?v:l));if(S.locSel[R.id]===old)S.locSel[R.id]=v;vHFind()}};
+      for(const f of hof().filter(x=>x.loc===old||(x.locs2||[]).includes(old)))await saveF({...f,loc:f.loc===old?v:f.loc,locs2:f.locs2?f.locs2.map(l=>l===old?v:l):undefined});await saveLocs(order.map(l=>l===old?v:l));if(S.locSel[R.id]===old)S.locSel[R.id]=v;vHFind()}};
 }
 /* ---------- project menu (⋮ on the home cards): duplicate / export ZIP / delete ---------- */
 const COLS=['entries','meta','ho','hof','reports','links'];
@@ -1753,7 +1772,7 @@ function askMonth(from){return new Promise(r=>{const d=$('#dupD');$('#dupM').val
   $('#dupN').onclick=()=>end(null);d.onclose=()=>r(null)})}
 async function dupMonth(from){
   const o=await askMonth(from);if(!o)return;
-  const es=entries().filter(e=>e.date.startsWith(from));let n=0;
+  const es=entries().filter(e=>e.date.startsWith(from)&&e.sec!=='aptnote');let n=0; /* inspector notes carry forward by themselves */
   for(const e of es){const{id,seed,...x}=e;const dd=e.date.slice(8);const last=new Date(+o.m.slice(0,4),+o.m.slice(5),0).getDate();
     await saveEntry({...clone(x),id:uid(),date:`${o.m}-${String(Math.min(+dd,last)).padStart(2,'0')}`,photos:o.photos?clone(x.photos||[]):[],ts:Date.now()});n++}
   const sm=summ();if(sm[from]&&!sm[o.m])await saveMeta('summ',{map:{...sm,[o.m]:sm[from]}});
@@ -1778,7 +1797,7 @@ function archHTML(){
   const ms=monthList(),ha=H.filter(r=>r.kind==='apt').sort((a,b)=>tourDate(b).localeCompare(tourDate(a))||(b.ts||0)-(a.ts||0)),hb=H.filter(r=>r.kind==='bldg').sort((a,b)=>(b.ts||0)-(a.ts||0));
   const hoMeta=r=>`${r.title||''} · ${hofAll(r.id).length} ליקויים${tours(r).filter(t=>t.date).map(t=>' · '+(t.name||'סיור')+' '+dLong(t.date)).join('')}`;
   const sec=(t,html,n)=>`<h2>${t} <span class="note">(${n})</span></h2>${n?`<div class="card">${html}</div>`:'<div class="card note">אין עדיין דוחות מהסוג הזה</div>'}`;
-  return `${sec('דוחות חודשיים',ms.map(m=>{const n=entries().filter(e=>e.date.startsWith(m)&&!e.off);return item('m:'+m,'דוח חודשי – '+mName(m),`${n.length} שורות תיעוד · ${n.reduce((a,e)=>a+(e.photos||[]).length,0)} תמונות`,R.filter(r=>r.kind==='m'&&r.month===m))}).join(''),ms.length)}
+  return `${sec('דוחות חודשיים',ms.map(m=>{const n=entries().filter(e=>inMon(e,m)&&!e.off);return item('m:'+m,'דוח חודשי – '+mName(m),`${n.length} שורות תיעוד · ${n.reduce((a,e)=>a+(e.photos||[]).length,0)} תמונות`,R.filter(r=>r.kind==='m'&&r.month===m))}).join(''),ms.length)}
   ${sec('טרום מסירה / מסירה – דירות',ha.map(r=>item('h:'+r.id,hoLabel(r),hoMeta(r),R.filter(x=>x.hid===r.id))).join(''),ha.length)}
   ${sec('טרום מסירה / מסירה – בניין ושטחים משותפים',hb.map(r=>item('h:'+r.id,hoLabel(r)+(hb.length>1?' · '+new Date(r.ts).toLocaleDateString('he-IL'):''),hoMeta(r),R.filter(x=>x.hid===r.id))).join(''),hb.length)}`}
 function vArchive(){
@@ -1808,7 +1827,7 @@ function vAll(){
   const M=S.allM||today().slice(0,7);S.allM=M;S.allOpen=S.allOpen||{};
   const inM=ts=>ts&&new Date(ts).toISOString().slice(0,7)===M;
   const rows=PL.map(p=>{const s=st(p.id),ready=s.rd&&s.rd.entries&&s.rd.reports;
-    const es=[...s.dbEnt.values()].filter(e=>!e.deleted&&!e.off&&(e.date||'').startsWith(M));
+    const es=[...s.dbEnt.values()].filter(e=>!e.deleted&&!e.off&&inMon(e,M));
     const reps=[...s.reps.values()].filter(r=>!r.deleted);
     const mp=reps.filter(r=>r.kind==='m'&&r.month===M).sort((a,b)=>(b.ts||0)-(a.ts||0));
     const hp=reps.filter(r=>r.kind!=='m'&&inM(r.ts)).sort((a,b)=>(b.ts||0)-(a.ts||0));
@@ -1962,19 +1981,23 @@ function layout(I){
     const PAD=6,SZ=14,LH=20,GAP=7,HH=30;
     const lines=(cell,i)=>cell.t!=null&&cell.t!==''?wrap(cell.t,W[i]-PAD*2,SZ,cell.b?700:400):[];
     rows=rows.map(r=>r.map((c,i)=>{if(!c.auto||!c.imgs||!c.imgs.length)return c;const per=perFor(c.imgs.length),w3=(W[i]-PAD*2-GAP*2)/3,iw=per===1?Math.min((W[i]-PAD*2-GAP)/2,w3*1.5):per===2?Math.min((W[i]-PAD*2-GAP)/2,w3*1.25):w3;return{...c,per,iw,ih:Math.round(iw*4/3)}}));
+    const CSZ=11,CLH=14,ucl=(it,cell)=>it.uc?wrap(it.uc,cell.iw-2,CSZ).slice(0,4):[];
+    rows=rows.map(r=>r.map(c=>c.imgs&&c.imgs.some(it=>it.uc)&&c.iw?{...c,ch:Math.max(...c.imgs.map(it=>ucl(it,c).length))*CLH+4}:c));
+    const LHt=cell=>cell.ih+(cell.ch||0);
     const perRow=(cell,i)=>cell.per||Math.max(1,Math.floor((W[i]-PAD*2+GAP)/(cell.iw+GAP)));
     const imgLines=(cell,i)=>cell.imgs&&cell.imgs.length?Math.ceil(cell.imgs.length/perRow(cell,i)):0;
     const lks=cell=>(cell.lk||Array(cell.links||0).fill('צפיה בקובץ')).map(l=>typeof l==='string'?{t:l}:l);
-    const cellH=(cell,i)=>{let h=lines(cell,i).length*LH+lks(cell).length*LH;const n=imgLines(cell,i);if(n)h=Math.max(h,n*cell.ih+(n-1)*GAP);return h+PAD*2};
+    const cellH=(cell,i)=>{let h=lines(cell,i).length*LH+lks(cell).length*LH;const n=imgLines(cell,i);if(n)h=Math.max(h,n*LHt(cell)+(n-1)*GAP);return h+PAD*2};
     const rowH=r=>Math.max(30,...r.map(cellH));
     const header=()=>{let x=XR;cols.forEach((c,i)=>{x-=W[i];rect(x,y,W[i],HH,o.hc||'#f0f0f0');text(c.t,x+W[i]-PAD,y+20,SZ,800,o.hink?{color:o.hink}:undefined)});y+=HH};
     const drawRow=(r,h)=>{let x=XR;r.forEach((cell,i)=>{x-=W[i];const x0=x,w=W[i];rect(x0,y,w,h,cell.fill);
       let ty=y+PAD+15;for(const l of lines(cell,i)){text(l,x0+w-PAD,ty,SZ,cell.b?700:400,{color:cell.color});ty+=LH}
       for(const l of lks(cell)){const t=clip(l.t,w-PAD*2,SZ);text(t,x0+w-PAD,ty,SZ,400,{u:1,color:l.src?'#0b5fa5':'#111'});if(l.src){const W=tw(t,SZ);ops.lk.push({x:x0+w-PAD-W-2,y:ty-15,w:W+4,h:LH,src:l.src,name:l.name,type:l.type})}ty+=LH}
-      if(cell.imgs){const pr=perRow(cell,i);cell.imgs.forEach((it,j)=>{const cx=x0+w-PAD-cell.iw-(j%pr)*(cell.iw+GAP),cy=y+PAD+Math.floor(j/pr)*(cell.ih+GAP);pic(it.im,cx,cy,cell.iw,cell.ih,cell.contain,it.cap)})}});y+=h};
+      if(cell.imgs){const pr=perRow(cell,i);cell.imgs.forEach((it,j)=>{const cx=x0+w-PAD-cell.iw-(j%pr)*(cell.iw+GAP),cy=y+PAD+Math.floor(j/pr)*(LHt(cell)+GAP);pic(it.im,cx,cy,cell.iw,cell.ih,cell.contain,it.cap);
+        let ly=cy+cell.ih+CLH-2;for(const l of ucl(it,cell)){text(l,cx+cell.iw/2,ly,CSZ,400,{align:'center',color:'#333'});ly+=CLH}})}});y+=h};
     const tt=typeof o.title==='string'?{text:o.title,style:'plain',size:'m',align:o.center?'c':'r'}:o.title,titleH=headH(tt);
     /* the smallest piece of the first row that can stand alone (text + one line of photos): if even that does not fit, start the table on a new page so its title and header are never left empty at the bottom */
-    const minRow=r=>Math.max(30,...r.map((cell,i)=>{const t=lines(cell,i).length*LH+lks(cell).length*LH;return Math.max(t,imgLines(cell,i)?cell.ih:0)+PAD*2}));
+    const minRow=r=>Math.max(30,...r.map((cell,i)=>{const t=lines(cell,i).length*LH+lks(cell).length*LH;return Math.max(t,imgLines(cell,i)?LHt(cell):0)+PAD*2}));
     /* mirror the row loop below: a first row that fits a page is moved whole (never split), so the title must move with it */
     const r0=rows.length?rowH(rows[0]):30,first=Math.min(rows.length?(r0<=BOT-TOP-HH?r0:minRow(rows[0])):30,BOT-TOP-titleH-HH);
     if(y+titleH+HH+first>BOT&&y>TOP)newPage();
@@ -1988,7 +2011,7 @@ function layout(I){
         if(h<=BOT-TOP-HH&&y>TOP+HH+1){newPage();header();continue}
         /* row taller than what is left: split it between its photo lines */
         const ci=r.findIndex(c=>c.imgs&&c.imgs.length);if(ci<0){newPage();header();drawRow(r,h);break}
-        const cell=r[ci],pr=perRow(cell,ci),fit=Math.floor((BOT-y-PAD*2+GAP)/(cell.ih+GAP));
+        const cell=r[ci],pr=perRow(cell,ci),fit=Math.floor((BOT-y-PAD*2+GAP)/(LHt(cell)+GAP));
         if(fit<1){newPage();header();continue}
         const head=r.map((c,i)=>i===ci?{...c,imgs:c.imgs.slice(0,fit*pr)}:c);
         drawRow(head,rowH(head));
@@ -2000,7 +2023,7 @@ function layout(I){
   }
   const workTable=(title,list,iw,ih,center,where,nd,nodt,nowk)=>table(
     nowk?[...(nodt?[]:[{t:'תאריך',w:66}]),{t:'מיקום',w:96},{t:'תמונות',w:0}]:nodt?[{t:'מיקום',w:100},{t:'מלאכה',w:150},{t:'תמונות',w:0}]:nd?[{t:'נושא',w:96},{t:'תיאור',w:150},{t:'תמונות',w:0}]:[{t:'תאריך',w:66},{t:'מיקום',w:84},{t:'מלאכה',w:100},{t:'תמונות',w:0}],
-    list.map(e=>[...(nd||nodt?[]:[{t:dShort(e.date)}]),{t:e.loc},...(nowk?[]:[{t:e.work}]),{imgs:e.imgs.map(im=>({im,cap:[where||title.text||title,nodt?'':dShort(e.date),e.loc,nowk?'':e.work].filter(Boolean).join(' · ')})),auto:1}]),{title,center,empty:'לא תועדו עבודות החודש.'});
+    list.map(e=>[...(nd||nodt?[]:[{t:dShort(e.date)}]),{t:e.loc},...(nowk?[]:[{t:e.work}]),{imgs:e.imgs.map(im=>({im,uc:im._uc,cap:[where||title.text||title,nodt?'':dShort(e.date),e.loc,im._uc||(nowk?'':e.work)].filter(Boolean).join(' · ')})),auto:1}]),{title,center,empty:'לא תועדו עבודות החודש.'});
 
   /* ===== handover protocol (apartment / building) ===== */
   if(I.ho){const R=I.ho,apt=R.kind==='apt',TT=(k,text)=>({...T(k),...(text!=null?{text}:{})});
@@ -2047,7 +2070,7 @@ function layout(I){
           const capH=ims=>Math.max(0,...ims.map(x=>x.cap?wrap(x.cap,pw-4,CS).length*CL+6:0));
           const row0=f.ims.slice(0,per),need=h1+h2+h3+h4+12+(row0.length?phh+capH(row0):0);
           if(y+need>BOT&&y>TOP+60)newPage();
-          rect(XL,y,XR-XL,h2);text('מיקום',XR-10,y+20,14,800,{u:1});text(f.spot||g.loc,XR-LW-8,y+20,14,400);y+=h2;
+          rect(XL,y,XR-XL,h2);text('מיקום',XR-10,y+20,14,800,{u:1});text(clip([f.spot||g.loc,...(f.locs2||[])].join(', '),XR-XL-LW-16,14),XR-LW-8,y+20,14,400);y+=h2;
           rect(XL,y,XR-XL,h1,'#f0f0f0');text(`${gi+1}.${fi+1} ${mt?'הערה':'ממצא'}`,XR-10,y+21,14,800,{u:1});
           let ty=y+21;for(const l of ls){text(l,XR-LW-8,ty,14,400);ty+=20}y+=h1;
           if(h3){rect(XL,y,XR-XL,h3,'#f3eefc');text('המלצת סוכן',XR-10,y+20,13,800,{color:'#5b3d99'});let ay=y+20;for(const l of la){text(l,XR-LW-8,ay,13,400,{color:'#2b2140'});ay+=19}y+=h3}
@@ -2107,7 +2130,7 @@ function layout(I){
     /* the apartment's work documentation always starts on its own page, right after the plans table */
     if(y>TOP+1)newPage();
     workTable(T('aptwork'),a.ents,124,166,0,`דירה ${a.num}`,1);
-    if(a.notes&&a.notes.length)table([{t:'נושא',w:96},{t:'הערה – נדרש תיקון',w:150},{t:'תמונות',w:0}],a.notes.map(e=>[{t:e.loc,b:1},{t:(e.work||'')+(e.ai&&!e.ai.off&&(e.ai.text||'').trim()?`\n\nהמלצת סוכן: ${e.ai.text.trim()}`+(e.ai.q?`\n\nציטוט מהתקן: ${aiCite(e.ai.q)}`:''):'')},{imgs:e.imgs.map(im=>({im,cap:[`דירה ${a.num}`,'הערת מפקח',e.loc,e.work].filter(Boolean).join(' · ')})),auto:1}]),{title:T('aptnotes'),hc:'#c8102e',hink:'#fff'});
+    if(a.notes&&a.notes.length)table([{t:'נושא',w:96},{t:'הערה – נדרש תיקון',w:150},{t:'תמונות',w:0}],a.notes.map(e=>[{t:e.loc+(carried(e,m)?`\n(פתוחה מ${mName(e.date.slice(0,7))})`:''),b:1},{t:(e.work||'')+(e.ai&&!e.ai.off&&(e.ai.text||'').trim()?`\n\nהמלצת סוכן: ${e.ai.text.trim()}`+(e.ai.q?`\n\nציטוט מהתקן: ${aiCite(e.ai.q)}`:''):'')},{imgs:e.imgs.map(im=>({im,uc:im._uc,cap:[`דירה ${a.num}`,'הערת מפקח',e.loc,im._uc||e.work].filter(Boolean).join(' · ')})),auto:1}]),{title:T('aptnotes'),hc:'#c8102e',hink:'#fff'});
   });
   return pages;
 }
@@ -2125,8 +2148,8 @@ async function hoInput(){
 async function reportInput(){
   if(S.hid)return hoInput();
   const P=proj(),m=S.month;
-  const es=entries().filter(e=>e.date.startsWith(m)&&!e.off);
-  const withImgs=async list=>{const out=[];for(const e of list){const imgs=[];for(const p of e.photos||[]){const i=await loadThumb(ph(p));if(i)imgs.push(i)}out.push({...e,imgs})}return out};
+  const es=entries().filter(e=>inMon(e,m)&&!e.off);
+  const withImgs=async list=>{const out=[];for(const e of list){const imgs=[];for(const p of e.photos||[]){const i=await loadThumb(ph(p));if(i){if(capOf(p))i._uc=capOf(p);imgs.push(i)}}out.push({...e,imgs})}return out};
   const fontsOk=Promise.all(['400','700','800'].map(w=>document.fonts.load(`${w} 16px Assistant`,'אב'))).catch(()=>{});
   await Promise.race([fontsOk,new Promise(r=>setTimeout(r,4000))]);
   const [render,map,hd,sched]=await Promise.all([loadImg(P.render),loadImg(P.map),loadImg(des().header),P.schedule&&P.schedule.type==='image'?loadImg(P.schedule.src):null]);
@@ -2236,7 +2259,7 @@ async function pdfBlob(R,onProg,max,appendix,linkFor){
   add(x);add(`trailer\n<< /Size ${next} /Root ${cat} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts,{type:'application/pdf'});
 }
-const repKey=()=>JSON.stringify(S.design||0)+(S.hid?JSON.stringify(['h',HO(),hof()]):JSON.stringify([S.month,proj(),status(),statusApt(),apts(),summ()[S.month]||'',msgs()[S.month]||'',entries().filter(e=>e.date.startsWith(S.month)&&!e.off)]));
+const repKey=()=>JSON.stringify(S.design||0)+(S.hid?JSON.stringify(['h',HO(),hof()]):JSON.stringify([S.month,proj(),status(),statusApt(),apts(),summ()[S.month]||'',msgs()[S.month]||'',entries().filter(e=>inMon(e,S.month)&&!e.off)]));
 let repJob=null;
 function getPages(onProg){
   const key=repKey();
@@ -2246,7 +2269,7 @@ function getPages(onProg){
   repJob={key,p};p.finally(()=>{if(repJob&&repJob.p===p)repJob=null});return p;
 }
 function vReport(){
-  const es=entries().filter(e=>e.date.startsWith(S.month));const on=es.filter(e=>!e.off);
+  const es=entries().filter(e=>inMon(e,S.month));const on=es.filter(e=>!e.off);
   const nph=on.reduce((n,e)=>n+(e.photos||[]).length,0);
   const R0=HO(),nF=R0?hof():null;
   const info=R0?`${nF.length} ליקויים · ${nF.reduce((n,f)=>n+(f.photos||[]).length,0)} תמונות`:`${on.length} רשומות · ${nph} תמונות${es.length-on.length?` · ${es.length-on.length} הוסתרו`:''}`;
