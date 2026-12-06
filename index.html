@@ -103,7 +103,7 @@ header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text
 details.fx>summary{list-style:none}details.fx>summary::-webkit-details-marker{display:none}
 details.fx>summary::before{content:'';flex:none;width:9px;height:9px;margin:0 4px 0 6px;border-left:2.6px solid var(--blue2);border-bottom:2.6px solid var(--blue2);transform:rotate(45deg);transition:transform .15s}
 details.fx[open]>summary::before{transform:rotate(-45deg)}
-.asub{border-top:1px solid var(--line);padding:4px 0}.asub>summary{display:flex;gap:8px;align-items:center;cursor:pointer;padding:10px 0;font-size:15px}.asub>summary .note{margin-inline-start:auto}
+.asub{border-top:1px solid var(--line);padding:4px 0}.card>.asub:first-child{border-top:0}.asub>summary{display:flex;gap:8px;align-items:center;cursor:pointer;padding:10px 0;font-size:15px}.asub>summary .note{margin-inline-start:auto}
 .allm.apick{flex-wrap:nowrap;gap:8px}.allm #allMonth{flex:1;min-width:0;max-width:200px}.allm [data-am]{flex:none;padding-inline:12px}.allproj h2{font-size:15px;margin:12px 0 6px}
 .msgbox{background:light-dark(#eef6fd,#15283a);border-color:light-dark(#b9d6ee,#2c4a66)}
 .aibtn{margin-top:8px;border-color:#b9a3e3;color:#5b3d99;background:light-dark(#f7f3fe,#231b33);font-weight:700}
@@ -222,7 +222,10 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 .trins{border-inline-start:5px solid #c8102e}.trins>b{display:block;margin-bottom:4px;color:#c8102e}
 .trchips{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.chip{border:1px solid var(--line);background:var(--card);border-radius:18px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer;color:inherit}.chip span{color:var(--mute,#777);font-weight:700}.chip.on{background:var(--blue2);color:#fff;border-color:var(--blue2)}.chip.on span{color:#fff}
 .tri{display:block;width:100%;text-align:right;font:inherit;color:inherit;cursor:pointer;margin-bottom:8px}.trh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:4px}.trh small{color:var(--mute,#888)}
-.trsrc{font-size:12px;border-radius:6px;padding:2px 7px;background:#e6eefb;color:#0a47a9}.trsrc.m{background:#fde8e6;color:#c8102e}.trst{font-size:12px;font-weight:700;color:#c8102e}.trst.cl{color:#5b8a1e}.trw{font-size:14px;color:var(--mute,#555);margin-bottom:2px}
+.trsrc{font-size:12px;border-radius:6px;padding:2px 7px;background:#e6eefb;color:#0a47a9}.trsrc.m{background:#eef3e6;color:#3f6b12}.trsrc.n{background:#fde8e6;color:#c8102e}
+.trtop h2,.trf2 h2{font-size:15px;margin:0 0 8px}.trtop .trchips{margin:0}.trf2{display:grid;gap:10px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1 1 auto;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 10px;font:inherit;font-size:14px;cursor:pointer;color:inherit;white-space:nowrap}
+.seg button span{color:var(--mute,#777);font-weight:700}.seg button.on{background:var(--blue2);border-color:var(--blue2);color:#fff;font-weight:700}.seg button.on span{color:#fff}.trst{font-size:12px;font-weight:700;color:#c8102e}.trst.cl{color:#5b8a1e}.trw{font-size:14px;color:var(--mute,#555);margin-bottom:2px}
 .hacts{display:flex;gap:4px;flex:none}.hacts .btn{width:34px;height:34px;min-height:34px;padding:0;display:inline-grid;place-items:center}.hacts svg{width:18px;height:18px}.hacts .btn.x{background:#fdeceb}
 .lmode{display:inline-flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;flex:none}.lmode input{position:absolute;opacity:0;pointer-events:none}
 .lmode .tg{width:44px;height:26px;border-radius:13px;background:#c9d1da;position:relative;transition:background .15s;flex:none}.lmode .tg::after{content:'';position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0003;transition:right .15s}
@@ -372,6 +375,7 @@ dialog{border-radius:14px}
   <div class="umenu"><button class="ubtn" id="userBtn" hidden aria-label="תפריט" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span id="userIni"></span></button>
    <div class="upop" id="userPop" hidden role="menu"><div class="uhead"><b id="userHi">שלום</b><span id="userMail"></span></div>
     <a href="#archive" id="archLink" role="menuitem" hidden>ארכיון דוחות של הפרויקט</a>
+    <a href="#trends" id="trLink" role="menuitem" hidden>מעקב ליקויים לפי נושא</a>
     <a href="#all" id="allLink" role="menuitem">ארכיון כל הפרויקטים</a>
     <button id="dbxBtn" role="menuitem">גיבוי לדרופבוקס</button>
     <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
@@ -758,14 +762,14 @@ const linkLater=(src,name,type)=>{if(S.mcp&&src&&!/^data:/.test(src))publish(src
 const view=()=>{const h=location.hash.slice(1);if(h==='design'||h==='templates'||h==='all')return h;return !S.pid||!h?'home':h};
 function drawHeader(home){
   const ho=!home&&!!S.hid;
-  $('#nav').hidden=home;$('#monthBtn').hidden=home||ho;$('#typeBtn').hidden=home;$('#archBtn').hidden=true;$('#archLink').hidden=home||!S.pid;
+  $('#nav').hidden=home;$('#monthBtn').hidden=home||ho;$('#typeBtn').hidden=home;$('#archBtn').hidden=true;$('#archLink').hidden=$('#trLink').hidden=home||!S.pid;
   document.querySelectorAll('nav a').forEach(a=>a.hidden=!a.classList.contains('any')&&a.classList.contains('hn')!==ho);
   if(!home)$('#typeTxt').textContent=ho?hoLabel(HO()):'דוח חודשי';
   $('#hAddr').textContent=home?'ט.ל הנדסה · דוחות פיקוח':(proj().address||'פרויקט חדש');
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=mName(S.month)}
 }
-const APPV=49;
+const APPV=50;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const L=projects();
@@ -1908,46 +1912,61 @@ const TGUESS=[[/איטום|רטיב|נזיל|עובש|חדיר[הת] מים|כת
  [/משקוף|דלת/,'דלתות פנים'],[/גבס/,'גבס'],[/מעקה|מסגר/,'מסגרות'],[/ארון|מטבח/,'נגרות מטבח'],[/שיש|אבן/,'אבן טבעית'],[/ניקיון|לכלוך|פסולת/,'ניקיון'],[/שילוט|נגיש/,'נגישות ושילוט']];
 const guessTopic=t=>{t=t||'';for(const[re,v]of TGUESS)if(re.test(t))return v;return ''};
 function trendItems(){const out=[];
-  for(const e of entries())if(e.sec==='aptnote'&&!e.deleted&&!e.off){const tp=(e.loc||'').trim(),g=tp?'':guessTopic(e.work);
-    out.push({k:'m',id:e.id,topic:tp||g,guess:!tp&&!!g,apt:String(e.apt||''),where:[e.room,e.spot].filter(Boolean).join(' – '),text:e.work||'',src:'הערת מפקח · '+mName(e.date.slice(0,7)),date:e.date||'',open:!e.closed,closed:e.closed,ph:(e.photos||[]).length})}
+  const SL={apt:'תיעוד דירה',aptnote:'הערת מפקח',ext:'תיעוד חזית המבנה',common:'תיעוד שטחים משותפים'};
+  for(const e of entries())if(!e.deleted&&!e.off&&SL[e.sec]){const ap=isAptSec(e.sec),tp=String((ap?e.loc:e.topic)||'').trim(),g=tp?'':guessTopic(e.work);
+    out.push({k:'m',sec:e.sec,sub:ap?'apt':e.sec,id:e.id,topic:tp||g,guess:!tp&&!!g,apt:ap?String(e.apt||''):'',where:[ap?e.room:e.loc,e.spot].filter(Boolean).join(' – '),text:e.work||'',
+      src:SL[e.sec]+' · '+mName(e.date.slice(0,7)),date:e.date||'',note:e.sec==='aptnote',open:!e.closed,ph:(e.photos||[]).length})}
   for(const r of hoList())for(const f of hofAll(r.id))if(!f.off){const tp=(f.topic||'').trim(),g=tp?'':guessTopic(f.text);
-    out.push({k:'h',id:f.id,hid:r.id,loc:f.loc,topic:tp||g,guess:!tp&&!!g,apt:r.kind==='apt'?String(r.apt||''):'',bldg:r.kind!=='apt',where:[f.loc,f.spot,...(f.locs2||[])].filter(Boolean).join(' – '),text:f.text||'',
-      src:(f.src==='maint'?'חב׳ אחזקה':(r.kind==='apt'?'טרום מסירה / מסירה':'מסירת שטחים משותפים')),date:new Date(f.ts||r.ts||0).toISOString().slice(0,10),ph:(f.photos||[]).length})}
+    out.push({k:r.kind==='apt'?'ha':'hb',id:f.id,hid:r.id,loc:f.loc,topic:tp||g,guess:!tp&&!!g,apt:r.kind==='apt'?String(r.apt||''):'',where:[f.loc,f.spot,...(f.locs2||[])].filter(Boolean).join(' – '),text:f.text||'',
+      src:(f.src==='maint'?'חב׳ אחזקה · ':'')+(r.kind==='apt'?'טרום מסירה / מסירה':'מסירת שטחים משותפים'),date:new Date(f.ts||r.ts||0).toISOString().slice(0,10),ph:(f.photos||[]).length})}
   return out}
 function vTrends(){
-  S.tr=S.tr||{q:'',apt:'',src:'',topic:''};const F=S.tr,all=trendItems();
-  const aptL=[...new Set(all.filter(x=>x.apt).map(x=>x.apt))].sort((a,b)=>(+a-+b)||a.localeCompare(b));
-  const pass=x=>(!F.apt||(F.apt==='__b'?x.bldg:x.apt===F.apt))&&(!F.src||x.k===F.src)&&(!F.q||(x.text+' '+x.where+' '+x.topic).includes(F.q));
-  const L=all.filter(pass),T=new Map();for(const x of L){const k=x.topic||'ללא נושא';if(!T.has(k))T.set(k,[]);T.get(k).push(x)}
-  const tops=[...T.entries()].sort((a,b)=>(a[0]==='ללא נושא')-(b[0]==='ללא נושא')||b[1].length-a[1].length);
-  const nApt=xs=>new Set(xs.filter(x=>x.apt).map(x=>x.apt)).size,show=F.topic?tops.filter(([k])=>k===F.topic):tops;
-  const rep=tops.filter(([k,xs])=>k!=='ללא נושא'&&nApt(xs)>=2).slice(0,5);
+  S.tr=S.tr||{};const F=S.tr,all=trendItems(),NT='ללא נושא';
+  const seg=(id,cur,opts)=>`<div class="seg" role="radiogroup">${opts.map(([v,t,n])=>`<button role="radio" aria-checked="${v===cur}" class="${v===cur?'on':''}" data-${id}="${v}">${t}${n!=null?` <span>${n}</span>`:''}</button>`).join('')}</div>`;
+  const bySrc=x=>(!F.src||x.k===F.src)&&(F.src!=='m'||!F.msub||x.sub===F.msub)&&(!F.apt||((F.src==='ha'||(F.src==='m'&&F.msub==='apt'))?x.apt===F.apt:true))&&(!F.q||(x.text+' '+x.where+' '+x.topic).includes(F.q));
+  const L0=all.filter(bySrc),L=L0.filter(x=>!F.topic||(x.topic||NT)===F.topic);
+  const cnt=new Map();for(const x of L0){const k=x.topic||NT;cnt.set(k,(cnt.get(k)||0)+1)}
+  const tops=[...cnt.entries()].sort((a,b)=>(a[0]===NT)-(b[0]===NT)||b[1]-a[1]);
+  const aptsOf=xs=>[...new Set(xs.filter(x=>x.apt).map(x=>x.apt))].sort((a,b)=>(+a-+b)||a.localeCompare(b));
+  const showApt=F.src==='ha'||(F.src==='m'&&F.msub==='apt'),aptL=aptsOf(all.filter(x=>F.src==='ha'?x.k==='ha':x.k==='m'&&x.sub==='apt'));
+  const G=new Map();for(const x of L){const k=x.topic||NT;if(!G.has(k))G.set(k,[]);G.get(k).push(x)}
+  const groups=[...G.entries()].sort((a,b)=>(a[0]===NT)-(b[0]===NT)||b[1].length-a[1].length);
+  const nApt=xs=>aptsOf(xs).length,rep=groups.filter(([k,xs])=>k!==NT&&nApt(xs)>=2).slice(0,5);
+  const nk=k=>all.filter(x=>x.k===k).length;
   $('#main').innerHTML=`<h1>מעקב ליקויים לפי נושא</h1>
-  <p class="note">${esc(proj().address||'')} · ${all.length} ליקויים והערות מכל הדוחות (הערות מפקח חודשיות, טרום מסירה ומסירה). ליקוי בלי נושא מסווג לפי מילים בתיאור ומסומן "זוהה אוטומטית".</p>
-  <div class="card trf"><input id="trQ" type="search" placeholder="חיפוש בתיאור או במיקום…" value="${esc(F.q)}" aria-label="חיפוש">
-   <select id="trA" aria-label="דירה"><option value="">כל הבניין</option><option value="__b"${F.apt==='__b'?' selected':''}>שטחים משותפים</option>${aptL.map(a=>`<option value="${esc(a)}"${a===F.apt?' selected':''}>דירה ${esc(a)}</option>`).join('')}</select>
-   <select id="trS" aria-label="מקור"><option value="">כל הדוחות</option><option value="m"${F.src==='m'?' selected':''}>הערות מפקח (חודשי)</option><option value="h"${F.src==='h'?' selected':''}>טרום מסירה / מסירה</option></select></div>
-  ${rep.length?`<div class="card trins"><b>בעיות שחוזרות בכמה דירות</b>${rep.map(([k,xs])=>`<div>• <b>${esc(k)}</b> – ${xs.length} ליקויים ב-${nApt(xs)} דירות${xs.some(x=>x.bldg)?' ובשטחים המשותפים':''}</div>`).join('')}</div>`:''}
-  <div class="trchips">${F.topic?`<button class="chip on" data-trt="">✕ ${esc(F.topic)}</button>`:''}${tops.map(([k,xs])=>`<button class="chip${k===F.topic?' on':''}" data-trt="${esc(k)}">${esc(k)} <span>${xs.length}</span></button>`).join('')}</div>
-  ${L.length?'':'<div class="card">לא נמצאו ליקויים.</div>'}
-  ${show.map(([k,xs])=>`<section class="trsec"><div class="sec"><h2>${esc(k)}</h2><span>${xs.length} ליקויים${nApt(xs)?` · ${nApt(xs)} דירות`:''}</span></div>
+  <p class="note">${esc(proj().address||'')} · ${all.length} שורות מכל הדוחות של הפרויקט. שורה בלי נושא מסווגת לפי מילים בתיאור ומסומנת "זוהה אוטומטית".</p>
+  <div class="card trtop"><h2>נושא</h2><div class="trchips"><button class="chip${F.topic?'':' on'}" data-trt="">כל הנושאים <span>${L0.length}</span></button>${tops.map(([k,n])=>`<button class="chip${k===F.topic?' on':''}" data-trt="${esc(k)}">${esc(k)} <span>${n}</span></button>`).join('')}</div></div>
+  <div class="card trf2"><h2>סוג דוח</h2>${seg('trs',F.src||'',[['','הכל',all.length],['m','דוחות חודשיים',nk('m')],['ha','דוחות דירות',nk('ha')],['hb','שטחים משותפים',nk('hb')]])}
+   ${F.src==='m'?seg('trm',F.msub||'',[['','הכל'],['ext','בניין'],['common','שטחים משותפים'],['apt','דירות']]):''}
+   ${showApt?`<select id="trA" aria-label="דירה"><option value="">כל הדירות</option>${aptL.map(a=>`<option value="${esc(a)}"${a===F.apt?' selected':''}>דירה ${esc(a)}</option>`).join('')}</select>`:''}
+   <input id="trQ" type="search" placeholder="חיפוש בתיאור או במיקום…" value="${esc(F.q||'')}" aria-label="חיפוש"></div>
+  ${rep.length?`<div class="card trins"><b>בעיות שחוזרות בכמה דירות</b>${rep.map(([k,xs])=>`<div>• <b>${esc(k)}</b> – ${xs.length} שורות ב-${nApt(xs)} דירות${xs.some(x=>!x.apt)?' ובשטחי הבניין':''}</div>`).join('')}</div>`:''}
+  ${L.length?'':'<div class="card">לא נמצאו שורות.</div>'}
+  ${groups.map(([k,xs])=>`<section class="trsec"><div class="sec"><h2>${esc(k)}</h2><span>${xs.length}${nApt(xs)?` · ${nApt(xs)} דירות`:''}</span></div>
    ${xs.sort((a,b)=>(a.apt||'~').localeCompare(b.apt||'~',undefined,{numeric:true})||b.date.localeCompare(a.date)).map(x=>`<button class="card tri" data-trk="${x.k}" data-id="${esc(x.id)}"${x.hid?` data-hid="${esc(x.hid)}"`:''}>
-    <div class="trh"><b>${x.bldg?'שטחים משותפים':x.apt?'דירה '+esc(x.apt):'—'}</b><span class="trsrc ${x.k}">${esc(x.src)}</span>${x.k==='m'?`<span class="trst${x.open?'':' cl'}">${x.open?'פתוחה':'נסגרה'}</span>`:''}${x.guess?'<small>זוהה אוטומטית</small>':''}</div>
+    <div class="trh"><b>${x.apt?'דירה '+esc(x.apt):x.k==='hb'||x.sub==='common'?'שטחים משותפים':'בניין'}</b><span class="trsrc ${x.k}${x.note?' n':''}">${esc(x.src)}</span>${x.note?`<span class="trst${x.open?'':' cl'}">${x.open?'פתוחה':'נסגרה'}</span>`:''}${x.guess?'<small>זוהה אוטומטית</small>':''}</div>
     ${x.where?`<div class="trw">📍 ${esc(x.where)}</div>`:''}<div>${esc(x.text.length>160?x.text.slice(0,160)+'…':x.text)||'<em>ללא תיאור</em>'}${x.ph?` <small>📷${x.ph}</small>`:''}</div></button>`).join('')}</section>`).join('')}`;
   const M=$('#main');
   M.oninput=ev=>{if(ev.target.id==='trQ'){F.q=ev.target.value.trim();clearTimeout(M._tq);M._tq=setTimeout(()=>{vTrends();const q=$('#trQ');q.focus();q.setSelectionRange(q.value.length,q.value.length)},350)}};
-  M.onchange=ev=>{const t=ev.target;if(t.id==='trA'){F.apt=t.value;vTrends()}if(t.id==='trS'){F.src=t.value;vTrends()}};
-  M.onclick=ev=>{const c=ev.target.closest('[data-trt]');if(c){F.topic=c.dataset.trt===F.topic?'':c.dataset.trt;vTrends();return}
-    const it=ev.target.closest('[data-trk]');if(!it)return;
-    if(it.dataset.trk==='h'){const f=hofAll(it.dataset.hid).find(x=>x.id===it.dataset.id);S.fopen=S.fopen||new Set();S.fopen.add(it.dataset.id);S.locSel=S.locSel||{};if(f)S.locSel[it.dataset.hid]=f.loc;S.fall=S.fall||{};S.fall[it.dataset.hid]=false;openHo(it.dataset.hid,'hfind');return}
-    const e=entries().find(x=>x.id===it.dataset.id);if(!e)return;S.aopen=S.aopen||new Set();S.aopen.add(e.id);S.docApt=String(e.apt);
-    if(!inMon(e,S.month)){S.month=e.date.slice(0,7);keepMonth()}S.hid='';try{localStorage.setItem('tl.hid','')}catch(_){}location.hash='#visit'};
+  M.onchange=ev=>{if(ev.target.id==='trA'){F.apt=ev.target.value;vTrends()}};
+  M.onclick=ev=>{const t=ev.target;
+    const c=t.closest('[data-trt]');if(c){F.topic=c.dataset.trt;vTrends();return}
+    const sb=t.closest('[data-trs]');if(sb){F.src=sb.dataset.trs;F.msub='';F.apt='';vTrends();return}
+    const sm=t.closest('[data-trm]');if(sm){F.msub=sm.dataset.trm;F.apt='';vTrends();return}
+    const it=t.closest('[data-trk]');if(!it)return;
+    if(it.dataset.trk!=='m'){const f=hofAll(it.dataset.hid).find(x=>x.id===it.dataset.id);S.fopen=S.fopen||new Set();S.fopen.add(it.dataset.id);S.locSel=S.locSel||{};if(f)S.locSel[it.dataset.hid]=f.loc;S.fall=S.fall||{};S.fall[it.dataset.hid]=false;openHo(it.dataset.hid,'hfind');return}
+    const e=entries().find(x=>x.id===it.dataset.id);if(!e)return;S.aopen=S.aopen||new Set();S.aopen.add(e.id);if(isAptSec(e.sec))S.docApt=String(e.apt);
+    if(!inMon(e,S.month)){S.month=e.date.slice(0,7);keepMonth()}S.hid='';try{localStorage.setItem('tl.hid','')}catch(_){}location.hash=isAptSec(e.sec)?'#visit':'#journal'};
 }
 function vArchive(){
   const P=proj();
-  $('#main').innerHTML=`<h1>ארכיון דוחות</h1><p class="note">${esc(P.address||'')} · כל הדוחות של הפרויקט לפי סוג ותאריך. "פתח" – לצפייה ועריכה. מתחת לכל דוח – עותקי ה-PDF הקבועים שהופקו ממנו.</p>
-  <a class="card trlink" href="#trends"><b>📊 מעקב ליקויים לפי נושא</b><span>כל הערות המפקח מהדוחות החודשיים וכל ליקויי טרום מסירה / מסירה – לפי נושא, דירה ומקור. מראה אילו בעיות חוזרות בבניין.</span></a>${archHTML()}`;
-  $('#main').onclick=archClick;
+  const M=S.paM||today().slice(0,7);S.paM=M;const byM=!S.paAny,FM=byM?M:'',D=archData(FM);
+  $('#main').innerHTML=`<h1>ארכיון דוחות</h1><p class="note">${esc(P.address||'')} · כל הדוחות של הפרויקט לפי סוג. "פתח" – לצפייה ועריכה. מתחת לכל דוח – עותקי ה-PDF שהופקו ממנו. במצב "לפי חודש" מוצגים רק דוחות של החודש שנבחר.</p>
+  ${monthBar(byM,M,`${D.ms.length+D.ha.length+D.hb.length} דוחות`)}<div class="card">${archTree(S.pid,FM,byM,M,D)}</div>`;
+  const W=$('#main');
+  W.querySelectorAll('details.asub').forEach(d=>d.ontoggle=()=>{const k=d.dataset.sub,o=!!S.allSub[k];S.allSub[k]=d.open;if(d.open&&!o)vArchive()});
+  W.onchange=e=>{const t=e.target;if(t.id==='allMode'){S.paAny=!t.checked;vArchive()}if(t.id==='allMonth'&&/^\d{4}-\d{2}$/.test(t.value)){S.paM=t.value;vArchive()}};
+  W.onclick=ev=>{const am=ev.target.closest('[data-am]');if(am){S.paM=monthStep(M,+am.dataset.am);vArchive();return}return archClick(ev)};
 }
 async function archClick(ev){
     const it=ev.target.closest('[data-it]');
@@ -1966,27 +1985,31 @@ async function archClick(ev){
 const reArch=()=>(view()==='all'?vAll:vArchive)();
 function ctxPid(pid){if(S.pid===pid)return;flush();S.pid=pid;S.hid='';const s=st(pid);S.meta=s.meta;S.dbEnt=s.dbEnt;S.edit=null;S.openApt=-1;subscribe(pid);try{localStorage.setItem('tl.pid',pid);localStorage.setItem('tl.hid','')}catch(_){}}
 function inPid(pid,fn){const o={pid:S.pid,meta:S.meta,dbEnt:S.dbEnt,hid:S.hid};const s=st(pid);S.pid=pid;S.meta=s.meta;S.dbEnt=s.dbEnt;S.hid='';try{return fn()}finally{Object.assign(S,{pid:o.pid,meta:o.meta,dbEnt:o.dbEnt,hid:o.hid})}}
+const ARCH_KINDS=[['m','דוחות חודשיים'],['a','דירות – טרום מסירה / מסירה'],['b','שטחים משותפים – טרום מסירה / מסירה']];
+function archTree(pid,FM,byM,M,D){S.allSub=S.allSub||{};D=D||inPid(pid,()=>archData(FM));
+  return ARCH_KINDS.map(([k,t])=>{const n=k==='m'?D.ms.length:k==='a'?D.ha.length:D.hb.length,key=pid+':'+k;
+    return `<details class="asub fx" data-sub="${esc(key)}"${S.allSub[key]?' open':''}><summary><b>${t}</b><span class="note">${n}</span></summary>${S.allSub[key]?(n?inPid(pid,()=>archHTML(FM,k)):`<p class="note">${byM?'אין דוחות מהסוג הזה ב'+esc(mName(M)):'אין עדיין דוחות מהסוג הזה'}</p>`):''}</details>`}).join('')}
+const monthBar=(byM,M,extra)=>`<div class="card allm apick"><label class="lmode"><input type="checkbox" id="allMode"${byM?' checked':''}><span class="tg"></span><b>${byM?'לפי חודש':'כל הדוחות'}</b></label>
+   ${byM?`<button class="btn" data-am="-1" aria-label="חודש קודם">›</button><input type="month" id="allMonth" value="${M}" aria-label="חודש"><button class="btn" data-am="1" aria-label="חודש הבא">‹</button>`:`<span class="note">${extra||''}</span>`}</div>`;
+const monthStep=(M,d)=>{const[y,m]=M.split('-').map(Number),x=new Date(y,m-1+d,1);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}`};
 function vAll(){
   const PL=projects().sort((a,b)=>(a.address||'').localeCompare(b.address||'','he'));PL.forEach(p=>subscribe(p.id));
   const M=S.allM||today().slice(0,7);S.allM=M;S.allOpen=S.allOpen||{};S.allSub=S.allSub||{};const byM=!S.allAny,FM=byM?M:'';
-  const KINDS=[['m','דוחות חודשיים'],['a','דירות – טרום מסירה / מסירה'],['b','שטחים משותפים – טרום מסירה / מסירה']];
   const rows=PL.map(p=>{const s=st(p.id),ready=s.rd&&s.rd.entries&&s.rd.reports;const D=inPid(p.id,()=>archData(FM));return {p,ready,D,n:D.ms.length+D.ha.length+D.hb.length}});
   const shown=rows.filter(r=>!byM||r.n||!r.ready);
   $('#main').innerHTML=`<h1>ארכיון כל הפרויקטים</h1>
   <p class="note">כל הדוחות לפי פרויקט. פותחים פרויקט בחץ, ובתוכו את סוג הדוחות. במצב "לפי חודש" מוצגים רק דוחות של החודש שנבחר.</p>
-  <div class="card allm apick"><label class="lmode"><input type="checkbox" id="allMode"${byM?' checked':''}><span class="tg"></span><b>${byM?'לפי חודש':'כל הדוחות'}</b></label>
-   ${byM?`<button class="btn" data-am="-1" aria-label="חודש קודם">›</button><input type="month" id="allMonth" value="${M}" aria-label="חודש"><button class="btn" data-am="1" aria-label="חודש הבא">‹</button>`:`<span class="note">${PL.length} פרויקטים</span>`}</div>
+  ${monthBar(byM,M,PL.length+' פרויקטים')}
   ${shown.map(r=>`<details class="card allproj fx" data-pid="${esc(r.p.id)}"${S.allOpen[r.p.id]?' open':''}><summary><b>${esc(r.p.address||'פרויקט ללא כתובת')}</b><span class="note">${r.ready?`${r.n} דוחות`:'טוען…'}</span></summary>
     <div class="row" style="margin:8px 0;gap:6px"><button class="btn p" data-pa="open">פתח פרויקט</button><button class="btn" data-pa="menu">ייצוא / שכפול / מחיקה…</button></div>
-    ${S.allOpen[r.p.id]?KINDS.map(([k,t])=>{const n=k==='m'?r.D.ms.length:k==='a'?r.D.ha.length:r.D.hb.length,key=r.p.id+':'+k;
-      return `<details class="asub fx" data-sub="${esc(key)}"${S.allSub[key]?' open':''}><summary><b>${t}</b><span class="note">${n}</span></summary>${S.allSub[key]?(n?inPid(r.p.id,()=>archHTML(FM,k)):`<p class="note">${byM?'אין דוחות מהסוג הזה ב'+esc(mName(M)):'אין עדיין דוחות מהסוג הזה'}</p>`):''}</details>`}).join(''):''}</details>`).join('')}
+    ${S.allOpen[r.p.id]?archTree(r.p.id,FM,byM,M,r.D):''}</details>`).join('')}
   ${PL.length?(shown.length?'':`<div class="card note">אין דוחות ב${esc(mName(M))}</div>`):'<div class="card note">אין עדיין פרויקטים</div>'}`;
   const W=$('#main');
   W.querySelectorAll('details.allproj').forEach(d=>d.ontoggle=()=>{const id=d.dataset.pid,o=!!S.allOpen[id];S.allOpen[id]=d.open;if(d.open&&!o)vAll()});
   W.querySelectorAll('details.asub').forEach(d=>d.ontoggle=()=>{const k=d.dataset.sub,o=!!S.allSub[k];S.allSub[k]=d.open;if(d.open&&!o)vAll()});
   W.onchange=e=>{const t=e.target;if(t.id==='allMode'){S.allAny=!t.checked;vAll()}if(t.id==='allMonth'&&/^\d{4}-\d{2}$/.test(t.value)){S.allM=t.value;vAll()}};
   W.onclick=async ev=>{
-    const am=ev.target.closest('[data-am]');if(am){const[y,m]=M.split('-').map(Number),d=new Date(y,m-1+ +am.dataset.am,1);S.allM=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;vAll();return}
+    const am=ev.target.closest('[data-am]');if(am){S.allM=monthStep(M,+am.dataset.am);vAll();return}
     const pd=ev.target.closest('[data-pid]');if(!pd)return;const pid=pd.dataset.pid;
     const pa=ev.target.closest('[data-pa]');if(pa){if(pa.dataset.pa==='open')openProject(pid);else openPM(pid);return}
     if(!ev.target.closest('[data-it],[data-ar]'))return;
