@@ -848,7 +848,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=69;
+const APPV=70;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1292,7 +1292,7 @@ function vApts(){
       ${fs.map((f,k)=>`<span class="fchip">${f.type==='image'&&safeSrc(f.src)?`<img src="${esc(safeSrc(f.src))}" alt="">`:f.src?'<b>PDF</b>':'<b style="color:var(--mute)">מריפורטו</b>'}${f.type==='pdf'&&/^(https:|pend\/)/.test(f.src||'')?`<a href="${esc(f.src)}" target="_blank" rel="noopener">${esc(f.name)}</a>`:esc(f.name)}<button data-rmf="${j}:${k}" aria-label="הסר קובץ">×</button></span>`).join('')}
       <span class="fadd">+ תמונה / PDF</span><input type="file" hidden multiple accept="image/*,application/pdf"></div>
      <div class="acts"><button class="btn" data-pact="dup">שכפל</button><button class="btn x" data-pact="del">מחק</button></div></div>`}).join('')}</div>
-   <button class="btn" data-addplan="${i}" style="margin-top:8px">+ הוסף תוכנית</button>
+   <div class="drow" style="justify-content:space-between;margin-top:8px"><button class="btn" data-addplan="${i}">+ הוסף תוכנית</button><button class="btn x" data-delapt="${i}">מחק דירה</button></div>
   </details>`).join('')}
   <datalist id="planNames">${[...PLANS,'קונסטרוקציה','גז','חבילת תוכניות מלאה'].map(n=>`<option>${n}</option>`).join('')}</datalist>
   <button class="btn p" id="addApt">+ הוסף דירה</button>`;
@@ -1307,6 +1307,15 @@ function vApts(){
     const rm=t.closest('[data-rm]');if(rm){const Q={...proj(),map:''};await saveMeta('project',Q);vApts();return}
     if(t.closest('#addApt')){flush();L.push({num:String(L.length?(+L[L.length-1].num||L.length)+1:1),floor:'',area:'',owners:'',plans:(proj().planNames||PLANS).map(n=>({name:n,status:'',note:'',files:[]}))});S.openApt=L.length-1;save();vApts();return}
     const c=t.closest('[data-i]');if(!c){zoneClick(ev);return}const a=L[+c.dataset.i];
+    const dA=t.closest('[data-delapt]');if(dA){const num=String(a.num).trim();
+      if(hoList().some(r=>r.kind==='apt'&&!r.deleted&&String(r.apt||'').trim()===num)){toast(`לדירה ${num} יש דוח טרום מסירה / מסירה – מוחקים אותו קודם, אחרת הדירה תחזור`);return}
+      const full=(a.plans||[]).some(p=>(p.files||[]).length||p.img||p.status)||entries().some(e=>(e.sec==='apt'||e.sec==='aptnote')&&String(e.apt||'').trim()===num);
+      const msg=`למחוק את דירה ${num||'ללא מספר'}${a.owners?' ('+a.owners+')':''} מ${mName(S.month)} ואילך? דוחות של חודשים קודמים לא משתנים.`;
+      if(!(full?await askDel(msg+' לדירה יש תוכניות או תיעוד – הקלד "מחיקה" לאישור.'):await ask(msg,'מחק')))return;
+      flush();L.splice(+c.dataset.i,1);await save();
+      for(const m of laterVers('apts')){const o=clone(S.meta[vkey('apts',m)]||{});o.list=(o.list||[]).filter(x=>String(x.num).trim()!==num);await saveMeta('apts',o,m)}
+      const ten=((S.meta.contacts||{}).tenants||[]).filter(x=>String(x.apt||'').trim()===num).length;
+      S.openApt=-1;vApts();toast(`דירה ${num} נמחקה`+(ten?` · ברשימת הדיירים (ניהול פרויקט) נשארו ${ten} שורות של הדירה`:''));return}
     const ap=t.closest('[data-addplan]');if(ap){flush();a.plans.push({name:'',status:'',note:'',files:[]});save();vApts();return}
     const rf=t.closest('[data-rmf]');if(rf){const[j,k]=rf.dataset.rmf.split(':').map(Number);flush();a.plans[j].files.splice(k,1);save();vApts();return}
     const ri=t.closest('[data-rmimg]');if(ri){flush();a.plans[+ri.dataset.rmimg].img=null;save();vApts();return}
@@ -1385,10 +1394,10 @@ const docsUI=L=>{const n=L.filter(d=>d.file).length;
    Apartments: this month's version and later ones. Handover reports: only where the name was still the synced one (or empty). */
 const tenOwners=(C,num)=>(C.tenants||[]).filter(x=>String(x.apt||'').trim()===num).map(x=>(x.name||'').trim()).filter(Boolean).join(', ');
 const aptOwners=num=>((((metaAt('apts')||{}).list||[]).find(a=>String(a.num).trim()===num))||{}).owners||'';
-function ownSync(num,old,val,from,skip){num=String(num||'').trim();old=old||'';val=val||'';if(!num||old===val)return;
+function ownSync(num,old,val,from,skip,create){num=String(num||'').trim();old=old||'';val=val||'';if(!num||old===val)return;
   for(const m of [S.month,...laterVers('apts')]){if(from==='apts'&&m===S.month)continue;const k=vkey('apts',m),src=S.meta[k]||(m===S.month?metaAt('apts'):null);if(!src)continue;
     const o=clone(src);o.list=o.list||[];let a=o.list.find(x=>String(x.num).trim()===num);
-    if(!a){if(from!=='tenants'||!val.trim())continue;a={num,floor:'',area:'',owners:'',plans:(proj().planNames||PLANS).map(n=>({name:n,status:'',note:'',files:[]}))};o.list.push(a)}
+    if(!a){if(from!=='tenants'||!create||!val.trim())continue;a={num,floor:'',area:'',owners:'',plans:(proj().planNames||PLANS).map(n=>({name:n,status:'',note:'',files:[]}))};o.list.push(a)}
     if(m!==S.month&&a.owners&&a.owners!==old)continue;if(a.owners===val)continue;a.owners=val;S.meta[k]=o;later('own-apts-'+m,()=>saveMeta('apts',S.meta[k],m))}
   const H=st(S.pid).ho;for(const R0 of H.values()){if(R0.deleted||R0.kind!=='apt'||R0.id===skip||String(R0.apt||'').trim()!==num)continue;const R=clone(R0);let ch=0;
     if(!R.owners||R.owners===old){R.owners=val;ch=1}
@@ -1495,6 +1504,9 @@ function vProject(){
   function OPk(){return S.pjOpen[S.pid]===undefined?null:S.pjOpen[S.pid]}
   function focusLast(q){const L=$('#main').querySelectorAll(q);if(L.length)L[L.length-1].focus()}
   function focusIn(id,q){const r=$('#main').querySelector(`[data-cid="${id}"] ${q}`);if(r){r.focus();r.scrollIntoView({block:'center'})}}
+  const zOn=()=>{const zc=M.onchange;M.onchange=ev=>{const t=ev.target;if(t.type==='file')return zc(ev);
+    if(t.dataset.cf==='apt'||t.dataset.cf==='name'){const c=cOf(t);if(c&&c.k==='t'){const n=String(c.L[c.i].apt||'').trim();if(n&&c.L[c.i].name&&!aptOwners(n)&&!(((metaAt('apts')||{}).list||[]).some(a=>String(a.num).trim()===n))){ownSync(n,'',tenOwners(C,n),'tenants',null,true);toast(`דירה ${n} נוספה ל"דירות – פרטים"`)}}}}};
+  setTimeout(zOn,0);
   zones(M,async(z,files)=>{
     toast('מעלה…');
     try{const r=await storeFile(files[0],z==='render'?1600:2400);
