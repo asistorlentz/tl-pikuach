@@ -847,7 +847,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=67;
+const APPV=68;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1298,6 +1298,7 @@ function vApts(){
   const M=$('#main');
   M.oninput=ev=>{const t=ev.target,c=t.closest('[data-i]');if(!c)return;const a=L[+c.dataset.i];
     if(t.dataset.aon!=null){a.off=!t.checked;if(!a.off)delete a.off;const sm=c.querySelector('summary'),b=sm.querySelector('.aoff');if(a.off&&!b)sm.insertBefore(Object.assign(document.createElement('span'),{className:'aoff',textContent:'לא בדוח'}),sm.childNodes[2]||null);if(!a.off&&b)b.remove();toast(a.off?`דירה ${a.num} לא תופיע בדוח החודשי`:`דירה ${a.num} תופיע בדוח החודשי`)}
+    if(t.dataset.k==='owners')ownSync(a.num,a.owners,t.value,'apts');
     if(t.dataset.k)a[t.dataset.k]=t.value;if(t.dataset.p)a.plans[+t.closest('[data-j]').dataset.j][t.dataset.p]=t.value;S.meta[vkey('apts')]={list:L};later('apts',save)};
   M.onclick=async ev=>{
     const t=ev.target;
@@ -1378,6 +1379,24 @@ const docsUI=L=>{const n=L.filter(d=>d.file).length;
    ${f?`<div class="dfile has">${f.type==='image'&&ok?`<img src="${esc(safeSrc(f.src))}" alt="">`:''}${ok?`<a href="${esc(f.src)}" target="_blank" rel="noopener">${f.type==='pdf'?'PDF · ':''}${esc(f.name||'קובץ')}</a>`:`<span>${esc(f.name||'קובץ')}</span>`}<button class="btn x" data-dact="rmfile">הסר קובץ</button></div>`
      :`<div class="dfile" tabindex="0" role="button" data-z="doc:${esc(d.id)}" aria-label="צירוף קובץ">📎 צירוף קובץ – תמונה או PDF<input type="file" hidden></div>`}
    <textarea data-dn="note" placeholder="הערה" aria-label="הערה">${esc(d.note||'')}</textarea></div>`}).join('')};
+/* tenant names are one fact kept in three places: the tenants list (project management, internal), the apartment details (monthly report)
+   and each apartment's pre-handover/handover report. An edit in any of them updates the other two.
+   Apartments: this month's version and later ones. Handover reports: only where the name was still the synced one (or empty). */
+const tenOwners=(C,num)=>(C.tenants||[]).filter(x=>String(x.apt||'').trim()===num).map(x=>(x.name||'').trim()).filter(Boolean).join(', ');
+const aptOwners=num=>((((metaAt('apts')||{}).list||[]).find(a=>String(a.num).trim()===num))||{}).owners||'';
+function ownSync(num,old,val,from,skip){num=String(num||'').trim();old=old||'';val=val||'';if(!num||old===val)return;
+  for(const m of [S.month,...laterVers('apts')]){if(from==='apts'&&m===S.month)continue;const k=vkey('apts',m),src=S.meta[k]||(m===S.month?metaAt('apts'):null);if(!src)continue;
+    const o=clone(src);o.list=o.list||[];let a=o.list.find(x=>String(x.num).trim()===num);
+    if(!a){if(from!=='tenants'||!val.trim())continue;a={num,floor:'',area:'',owners:'',plans:(proj().planNames||PLANS).map(n=>({name:n,status:'',note:'',files:[]}))};o.list.push(a)}
+    if(m!==S.month&&a.owners&&a.owners!==old)continue;if(a.owners===val)continue;a.owners=val;S.meta[k]=o;later('own-apts-'+m,()=>saveMeta('apts',S.meta[k],m))}
+  const H=st(S.pid).ho;for(const R0 of H.values()){if(R0.deleted||R0.kind!=='apt'||R0.id===skip||String(R0.apt||'').trim()!==num)continue;const R=clone(R0);let ch=0;
+    if(!R.owners||R.owners===old){R.owners=val;ch=1}
+    for(const t of R.tours||[])for(const q of t.people||[])if(q.role==='בעלי הדירה'&&(!q.name||q.name===old)&&q.name!==val){q.name=val;ch=1}
+    if(ch){H.set(R.id,R);later('own-ho-'+R.id,()=>saveHo(H.get(R.id)))}}
+  if(from!=='tenants'){const C=clone(S.meta.contacts||{});C.people=C.people||[];C.tenants=C.tenants||[];const rows=C.tenants.filter(x=>String(x.apt||'').trim()===num),names=val.split(/\s*[,،;]\s*/).map(x=>x.trim()).filter(Boolean);
+    names.forEach((n,i)=>{if(rows[i])rows[i].name=n;else C.tenants.push({id:uid(),apt:num,name:n,phone:'',email:'',rep:false,note:''})});
+    if(!names.length&&rows.length===1&&rows[0].name===old)rows[0].name='';
+    S.meta.contacts=C;later('contacts',()=>saveMeta('contacts',S.meta.contacts))}}
 /* project management page. Project details/schedule/docs/inspectors live in the month-versioned project meta (they feed the reports);
    contacts and tenants are internal only – a separate, unversioned meta doc ('contacts') that no report reads */
 const PTYPES=['התחדשות עירונית','פינוי בינוי','תמ"א 38','בית פרטי','דירה בבניין'];
@@ -1438,7 +1457,8 @@ function vProject(){
   const saveC=re=>{S.meta.contacts=C;later('contacts',()=>saveMeta('contacts',C));if(re){flush();vProject()}};
   const cOf=t=>{const r=t.closest('[data-ci]');if(!r)return null;const[k,i]=r.dataset.ci.split(':');return{r,L:k==='p'?C.people:C.tenants,i:+i,k}};
   M.oninput=ev=>{const t=ev.target;
-    if(t.dataset.cf){const c=cOf(t);if(!c)return;const x=c.L[c.i];x[t.dataset.cf]=t.type==='checkbox'?t.checked:t.value;
+    if(t.dataset.cf){const c=cOf(t);if(!c)return;const x=c.L[c.i],f=t.dataset.cf,oa=String(x.apt||'').trim();x[f]=t.type==='checkbox'?t.checked:t.value;
+      if(c.k==='t'&&(f==='name'||f==='apt')){const na=String(x.apt||'').trim();for(const n of new Set([oa,na]))if(n)ownSync(n,aptOwners(n),tenOwners(C,n),'tenants')}
       const sm=c.r.querySelector('.fsum');if(sm&&t.dataset.cf!=='note'){const tmp=document.createElement('div');tmp.innerHTML=(c.k==='p'?pRow:tRow)(x,c.i);c.r.querySelector('.fhead').innerHTML=tmp.querySelector('.fhead').innerHTML}
       saveC();return}
     if(t.dataset.nonews!=null){P.noNews=!t.checked;S.meta[vkey('project')]=P;flush();saveMeta('project',P);toast(t.checked?'העמוד יופיע בדוחות של הפרויקט':'העמוד לא יופיע בדוחות של הפרויקט');return}
@@ -1686,6 +1706,7 @@ function vHInfo(){
   <h2>פרטי מפקחים</h2><div class="card">${lrows('inspectors',R.inspectors||[],[['name','שם'],['email','מייל'],['role','תפקיד']])}</div>`;
   const M=$('#main');
   M.oninput=ev=>{const t=ev.target;
+    if(t.dataset.k==='owners'&&R.kind==='apt')ownSync(R.apt,R.owners,t.value,'ho',R.id);
     if(t.dataset.k)R[t.dataset.k]=t.value;
     else if(t.dataset.tf)TS[+t.closest('[data-ti]').dataset.ti][t.dataset.tf]=t.value;
     else if(t.dataset.n){list(t.closest('[data-l]').dataset.l)[+t.closest('[data-i]').dataset.i][t.dataset.n]=t.value}else return;
