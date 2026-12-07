@@ -250,7 +250,8 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 .fchev svg{transform:rotate(180deg);transition:transform .15s}
 .fsum{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;font-size:15px}.fsum i{font-style:normal;font-weight:700;margin-inline-end:6px}.fsum small{color:var(--mute,#777)}
 .fbody{display:none;gap:8px;margin-top:8px}.fold.open .fbody{display:grid}
-.fold.open .fchev svg{transform:rotate(90deg)}.nrow .fhead>b{font-size:15px}
+.fold.open .fchev svg{transform:rotate(90deg)}
+.fold:not(.open)>.fbody{display:none!important}.fold:not(.open)>.fhead .fchev svg{transform:none}.nrow .fhead>b{font-size:15px}
 .aoff{font-size:12px;font-weight:700;color:#fff;background:#8a96a3;border-radius:6px;padding:2px 7px;margin-inline-start:6px}
 .trlink{display:block;text-decoration:none;color:inherit;border:2px solid var(--blue2);margin-bottom:12px}.trlink b{display:block;font-size:17px;color:var(--blue2)}.trlink span{color:var(--mute,#666);font-size:14px}
 .trf{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}@media(max-width:600px){.trf{grid-template-columns:1fr 1fr}.trf #trQ{grid-column:1/-1}}
@@ -847,7 +848,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=68;
+const APPV=69;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1419,7 +1420,7 @@ function vProject(){
    <div class="fbody"><div class="grid2"><input data-cf="apt" aria-label="דירה" placeholder="מס' דירה" value="${esc(x.apt||'')}"><input data-cf="name" aria-label="שם" placeholder="שם הדייר / בעלים" value="${esc(x.name||'')}"></div>
     <div class="grid2"><input data-cf="phone" type="tel" dir="ltr" aria-label="טלפון" placeholder="טלפון" value="${esc(x.phone||'')}"><input data-cf="email" type="email" dir="ltr" aria-label="מייל" placeholder="מייל" value="${esc(x.email||'')}"></div>
     <label class="sw"><input type="checkbox" data-cf="rep"${x.rep?' checked':''}>חבר/ת נציגות</label><input data-cf="note" aria-label="הערה" placeholder="הערה" value="${esc(x.note||'')}"></div></div>`};
-  const tSort=L=>L.map((x,i)=>[x,i]).sort((a,b)=>(+a[0].apt||1e9)-(+b[0].apt||1e9)||String(a[0].apt||'').localeCompare(String(b[0].apt||''),'he'));
+  const tSort=L=>L.map((x,i)=>[x,i]).sort((a,b)=>(parseInt(a[0].apt)||1e9)-(parseInt(b[0].apt)||1e9)||String(a[0].apt||'').localeCompare(String(b[0].apt||''),'he',{numeric:true})||String(a[0].name||'').localeCompare(String(b[0].name||''),'he'));
   const reps=C.tenants.filter(x=>x.rep).length,aL=apts().filter(a=>a.num);
   const leads=[...new Set([AUTH.s&&AUTH.s.name,...projects().map(x=>x.lead),...P.inspectors.map(x=>x.name)].filter(Boolean))];
   $('#main').innerHTML=`<div class="dpg"><h1>ניהול פרויקט</h1>
