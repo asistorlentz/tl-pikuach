@@ -850,7 +850,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=72;
+const APPV=73;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2571,20 +2571,17 @@ function layout(I){
     finds(I.groups,0);if(I.mgroups&&I.mgroups.length)finds(I.mgroups,1);
     return pages}
   /* 1. cover – a friendly banner at the very top that jumps to the company news at the end of the report */
-  if(I.news&&I.news.length&&newsD().cover){const A=newsD().accent,h=46,yy=y,W=XR-XL;
-    const lab='לחצו כאן כדי לראות מה קרה בט.ל הנדסה החודש',bd='חדש!';
+  if(I.news&&I.news.length&&newsD().cover){const A=newsD().accent,h=38,yy=y;
+    const lab='לחצו כאן כדי לראות מה קרה בט.ל הנדסה החודש',bd='חדש!',bw=tw(bd,11.5,800)+18,lw=tw(lab,13.5,800),W=Math.min(XR-XL,bw+lw+68),x0=PW/2-W/2;
     ops.push(c=>{c.save();
-      rr(c,XL,yy,W,h,23);c.fillStyle=A+'14';c.fill();c.setLineDash([5,4]);c.lineWidth=1.3;c.strokeStyle=A+'88';c.stroke();c.setLineDash([]);
+      rr(c,x0,yy,W,h,19);c.fillStyle=A+'14';c.fill();c.setLineDash([5,4]);c.lineWidth=1.3;c.strokeStyle=A+'88';c.stroke();c.setLineDash([]);
       const star=(x,y,r)=>{c.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4-Math.PI/2,rr2=k%2?r*.38:r;c.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2)}c.closePath();c.fill()};
-      c.font=fnt(12.5,800);const bw=c.measureText(bd).width+20;rr(c,XR-12-bw,yy+12,bw,22,11);c.fillStyle=A;c.fill();
-      c.fillStyle='#fff';c.direction='rtl';c.textAlign='center';c.fillText(bd,XR-12-bw/2,yy+27.5);
-      c.font=fnt(15,800);c.fillStyle=A;c.textAlign='right';c.fillText(lab,XR-24-bw,yy+29);
-      const tx=XR-24-bw-c.measureText(lab).width;
-      c.fillStyle=A+'aa';star(tx-16,yy+17,6);star(tx-28,yy+31,4);
-      const cx=XL+26,cy=yy+h/2;c.beginPath();c.arc(cx,cy,13,0,Math.PI*2);c.fillStyle=A;c.fill();
-      c.strokeStyle='#fff';c.lineWidth=2.4;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(cx+3,cy-5.5);c.lineTo(cx-3,cy);c.lineTo(cx+3,cy+5.5);c.stroke();
+      const xr=x0+W-12;rr(c,xr-bw,yy+9,bw,20,10);c.fillStyle=A;c.fill();
+      c.font=fnt(11.5,800);c.fillStyle='#fff';c.direction='rtl';c.textAlign='center';c.fillText(bd,xr-bw/2,yy+23);
+      c.font=fnt(13.5,800);c.fillStyle=A;c.textAlign='right';c.fillText(lab,xr-bw-10,yy+24.5);
+      const tx=xr-bw-10-lw;c.fillStyle=A+'aa';star(tx-14,yy+14,6);star(tx-25,yy+26,4);
       c.restore()});
-    I.coverLk={x:XL,y:yy,w:W,h,to:0};ops.lk.push(I.coverLk);y+=h+14}
+    I.coverLk={x:x0,y:yy,w:W,h,to:0};ops.lk.push(I.coverLk);y+=h+14}
   head(T('cover'));
   rich([{t:'דוח עבור חודש '+mName(I.m),b:1}],15);
   rich([{t:'כתובת האתר: '},{t:P.address,b:1}],15);
