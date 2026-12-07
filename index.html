@@ -62,6 +62,23 @@ label.f>*{margin-top:4px}
 table.t{width:100%;border-collapse:collapse}table.t td,table.t th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:start;vertical-align:middle}
 table.t th{font-size:13px;color:var(--mute)}
 .note{font-size:13px;color:var(--mute)}
+.dpg h1{font-size:21px;margin:6px 0 2px}.dpg .dtop{margin:0 0 10px}
+.dsec{padding:10px 12px}.dsec>.fhead .fsum{font-size:16px;font-weight:700;white-space:normal}.dsec>.fhead .fsum i{font-style:normal;margin-inline-end:6px}.dsec>.fhead .fsum small{display:block;font-weight:400;font-size:12.5px;color:var(--mute,#777)}
+.dsec>.fbody{gap:8px;margin-top:10px}.dsec.open{border-color:var(--blue,#1c6fb5)}
+.dsub{font-size:14px;margin:6px 0 0;color:var(--blue2)}
+.dpg .drow{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.dpg .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.dpg input[type=color]{width:38px;height:28px;min-height:0;padding:1px;border-radius:6px}
+.dpg .sw{min-height:32px}.dpg .btn.sm{min-height:32px;padding:4px 12px;font-size:13.5px;justify-self:start}
+.dpg .trow select{min-height:34px;padding:4px 6px;font-size:14px}.dpg .tfx{align-self:center;font-size:14px}.dpg .tfx .note{font-size:12px}
+.dprevw{background:light-dark(#dfe6ec,#08111a);padding:8px;border-radius:10px;margin-top:6px}.dprevw .note{margin:0 0 6px}
+.dcv{display:block;width:100%;max-width:520px;margin:auto;background:#fff;box-shadow:0 2px 10px #0003}
+.dpg .drop{padding:10px}
+.dpg .nitem{display:block;margin:0;padding:6px 8px}.dpg .nitem>.fbody{margin-top:6px}.dpg .nitem .fsum{font-size:14.5px}.dpg .nitem .fsum i{font-style:normal;font-weight:700;margin:0 6px 0 4px}
+.nrow2{display:flex;gap:8px}.nrow2 .nimg{width:84px;height:84px}
+.dpg .nmon{display:flex;gap:8px;align-items:center}.dpg .nmon b{min-width:96px;text-align:center}.dpg .nmon input{flex:1;max-width:170px;min-height:34px}
+.dpg .btn.ic{width:34px;height:34px;min-height:34px;padding:0;display:inline-grid;place-items:center}.dpg .btn.ic svg{width:18px;height:18px}
+@media(max-width:600px){.dpg .trow{grid-template-columns:repeat(3,minmax(0,1fr))}.dpg .trow>input,.dpg .trow>.tfx{grid-column:1/-1}.dpg .nmon input{display:none}}
 .nitem{display:flex;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:var(--card)}.nitem.off{opacity:.55}
 .nimg{width:104px;height:104px;flex:none;border:2px dashed var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-size:12px;text-align:center;overflow:hidden;color:var(--blue2)}
 .nimg img{width:100%;height:100%;object-fit:cover}.nimg svg{width:26px;height:26px}.nimg.over{border-color:var(--blue)}
@@ -819,7 +836,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=64;
+const APPV=65;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2178,62 +2195,68 @@ function newsBlock(L,ND,m){
 function vDesign(){
   const D=clone(des());D.news={...NEWS0(),...(D.news||{})};D.brand=D.brand||{};const ND=D.news,BR=D.brand;
   const N=clone(S.news||{});N.months=N.months||{};const NM=S.newsM||S.month||today().slice(0,7);S.newsM=NM;N.months[NM]=N.months[NM]||{items:[]};const NI=N.months[NM].items;
-  const nItem=(x,i)=>{const k=x.kind||nKind(x.url),kk=NKIND[k]||NKIND.web;return `<div class="nitem${x.off?' off':''}" data-ni="${i}">
-   <div class="nimg" tabindex="0" role="button" data-z="news:${esc(x.id)}" aria-label="תמונה לפריט">${x.img&&safeSrc(x.img)?`<img src="${esc(safeSrc(x.img))}" alt="">`:`${GALI}<span>תמונה מעוצבת<br>(לא חובה)</span>`}<input type="file" hidden accept="image/*"></div>
-   <div class="nbody"><div class="nt"><span class="nkd" style="background:${kk[1]}"></span><select data-nf="kind" aria-label="סוג הפריט">${Object.entries(NKIND).map(([a,[b]])=>`<option value="${a}"${a===k?' selected':''}>${b}</option>`).join('')}</select>
-     ${i?`<button class="btn" data-na="up" title="הקדם" aria-label="הקדם">▲</button>`:''}${eyeBtn(x.off,'na')}<button class="btn x" data-na="del" aria-label="מחק פריט">מחק</button></div>
-    <input data-nf="url" dir="ltr" inputmode="url" aria-label="קישור" placeholder="קישור – פייסבוק, אינסטגרם, יוטיוב, כתבה, מאמר…" value="${esc(x.url||'')}">
-    <input data-nf="title" aria-label="כותרת" placeholder="כותרת קצרה – למשל: התחלנו פיקוח בהלסינקי 12" value="${esc(x.title||'')}">
+  S.nOpen=S.nOpen||new Set();const OP=S.dOpen===undefined?null:S.dOpen;
+  const CLR=(attr,v,lab)=>`<label class="sw">${lab}<input type="color" ${attr} value="${esc(v)}"></label>`;
+  const nSum=x=>{const kk=NKIND[x.kind||nKind(x.url)]||NKIND.web;return `<span class="nkd" style="background:${kk[1]}"></span><i>${kk[0]}</i>${esc((x.title||'').trim()||(x.url||'').replace(/^https?:\/\/(www\.)?/,'')||'פריט חדש')}`};
+  const nItem=(x,i)=>{const k=x.kind||nKind(x.url),op=S.nOpen.has(x.id);return `<div class="nitem fold${op?' open':''}${x.off?' off':''}" data-ni="${i}" data-nid="${esc(x.id)}">
+   <div class="fhead">${CHEVB(op)}<div class="fsum" data-fold>${nSum(x)}</div><span class="hacts">${i?`<button class="btn ic" data-na="up" title="הקדם" aria-label="הקדם"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></button>`:''}${eyeBtn(x.off,'na')}<button class="btn ic x" data-na="del" aria-label="מחק" title="מחק"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></span></div>
+   <div class="fbody"><div class="nrow2"><div class="nimg" tabindex="0" role="button" data-z="news:${esc(x.id)}" aria-label="תמונה לפריט">${x.img&&safeSrc(x.img)?`<img src="${esc(safeSrc(x.img))}" alt="">`:`${GALI}<span>תמונה<br>(לא חובה)</span>`}<input type="file" hidden accept="image/*"></div>
+    <div class="nbody"><select data-nf="kind" aria-label="סוג הפריט">${Object.entries(NKIND).map(([a,[b]])=>`<option value="${a}"${a===k?' selected':''}>${b}</option>`).join('')}</select>
+     <input data-nf="url" dir="ltr" inputmode="url" aria-label="קישור" placeholder="קישור לפוסט / סרטון / כתבה" value="${esc(x.url||'')}"></div></div>
+    <input data-nf="title" aria-label="כותרת" placeholder="כותרת קצרה" value="${esc(x.title||'')}">
     <textarea data-nf="text" rows="2" aria-label="טקסט קצר" placeholder="משפט או שניים (לא חובה)">${esc(x.text||'')}</textarea>
-    ${x.img?'<div><button class="btn x" data-na="rmimg">הסר תמונה</button></div>':''}</div></div>`};
+    ${x.img?'<div><button class="btn x sm" data-na="rmimg">הסר תמונה</button></div>':''}</div></div>`};
   const sel=(k,opts,v,lab)=>`<select data-${k} aria-label="${lab}">${opts.map(([a,b])=>`<option value="${a}"${a===v?' selected':''}>${b}</option>`).join('')}</select>`;
-  $('#main').innerHTML=`<p style="margin:0"><a href="#home">‹ חזרה לפרויקטים</a></p><h1>עיצוב הדוחות – התבנית של ט.ל הנדסה</h1>
-  <div class="card" style="border-color:var(--green)"><b>תבנית שמורה לכל הדוחות</b><p class="note" style="margin:4px 0 0">הלוגו, התחתית והכותרות שנקבעים כאן חלים על כל הפרויקטים ועל כל סוגי הדוחות – חודשי ומסירות. כל שינוי נשמר מיד בתבנית. <b id="dSaved" style="color:var(--green)"></b></p></div>
-  <h2>ראש העמוד</h2><div class="card">${dropZone('header','לוגו / באנר בראש כל עמוד',{src:D.header,type:'image',name:D.header==='img/header.jpg'?'ברירת מחדל: באנר ט.ל הנדסה':'תמונה שהועלתה'},'image/*')}
-   <div class="grid" style="margin-top:10px"><label class="f">מיקום${sel('d="hmode"',[['banner','באנר לרוחב העמוד'],['right','לוגו בצד ימין'],['center','לוגו במרכז'],['left','לוגו בצד שמאל']],D.hmode,'מיקום')}</label>
-   <label class="f">גובה הלוגו (30–100)<input type="number" min="30" max="100" data-d="hh" value="${esc(D.hh)}"${D.hmode==='banner'?' disabled':''}></label></div></div>
-  <h2>תחתית העמוד</h2><div class="card"><label class="f">פרטי החברה<input data-d="foot" value="${esc(D.foot)}"></label>
-   <div class="row" style="margin-top:8px"><label class="sw"><input type="checkbox" data-d="fpage"${D.fpage?' checked':''}>מספרי עמודים</label><label class="sw"><input type="checkbox" data-d="fdate"${D.fdate?' checked':''}>תאריך הוצאה</label>
-   <label class="sw">צבע הטקסט<input type="color" data-d="fcolor" value="${esc(D.fcolor)}" style="width:52px;height:36px;padding:2px"></label></div></div>
-  <h2>כותרות הדוח החודשי</h2><div class="card"><div class="row"><label class="sw">צבע רקע להדגשה<input type="color" data-d="hl" value="${esc(D.hl)}" style="width:52px;height:36px;padding:2px"></label><label class="sw">צבע הכותרות<input type="color" data-d="tcolor" value="${esc(D.tcolor)}" style="width:52px;height:36px;padding:2px"></label></div>
-   ${TITLES.filter(x=>!x[5]).map(([k,def,,,,,fx])=>{const t=T(k);return `<div class="trow" data-t="${k}">${fx?`<div style="align-self:center"><b>${esc(def)}</b><div class="note">הטקסט נקבע לפי פרטי הדירה</div></div>`:`<input data-tt="text" aria-label="${esc(def)}" placeholder="${esc(def)}" value="${esc(t.text)}">`}
-    ${sel('tt="style"',[['hl','רקע צבעוני'],['ul','קו תחתון'],['plain','רגיל']],t.style,'סגנון')}${sel('tt="size"',[['l','גדול'],['m','בינוני'],['s','קטן']],t.size,'גודל')}${sel('tt="align"',[['c','במרכז'],['r','לימין']],t.align,'יישור')}</div>`}).join('')}
-   <p class="note" style="margin:6px 0 0">טקסט ריק = הכותרת לא תודפס.</p></div>
-  <h2>כותרות דוחות טרום מסירה / מסירה</h2><div class="card"><p class="note" style="margin-top:0">אותם צבעים כמו בדוח החודשי. כותרות שהטקסט שלהן נקבע בכל דוח בנפרד – כאן קובעים רק את העיצוב.</p>
-   ${TITLES.filter(x=>x[5]==='h').map(([k,def,,,,,fx])=>{const t=T(k);return `<div class="trow" data-t="${k}">${fx?`<div style="align-self:center"><b>${esc(def)}</b><div class="note">הטקסט נקבע בכל דוח</div></div>`:`<input data-tt="text" aria-label="${esc(def)}" placeholder="${esc(def)}" value="${esc(t.text)}">`}
-    ${sel('tt="style"',[['hl','רקע צבעוני'],['ul','קו תחתון'],['plain','רגיל']],t.style,'סגנון')}${sel('tt="size"',[['l','גדול'],['m','בינוני'],['s','קטן']],t.size,'גודל')}${sel('tt="align"',[['c','במרכז'],['r','לימין']],t.align,'יישור')}</div>`}).join('')}</div>
-  <h2 id="news">עמוד "מה חדש בט.ל" – בסוף כל דוח חודשי</h2>
-  <div class="card"><p class="note" style="margin-top:0">חצי עמוד סמלי בסוף הדוח: פריט אחד או שניים מהחודש (עד 4) – פוסט, סרטון, כתבה או מאמר, עם תמונה מעוצבת וקישור. בעמוד השער מופיע כפתור קטן שקופץ אליו, ובחודש בלי פריטים הוא פשוט לא מופיע. כיבוי בפרויקט מסוים – ב"פרטי פרויקט".</p>
-   <div class="row"><label class="sw"><input type="checkbox" data-nd="on"${ND.on?' checked':''}>להוסיף לדוחות החודשיים</label><label class="sw"><input type="checkbox" data-nd="cover"${ND.cover?' checked':''}>קישור מהיר מעמוד השער</label><label class="sw">צבע העמוד<input type="color" data-nd="accent" value="${esc(ND.accent)}" style="width:52px;height:36px;padding:2px"></label></div>
-   <div class="grid" style="margin-top:8px"><label class="f">כותרת<input data-nd="title" value="${esc(ND.title)}"></label><label class="f">שורת סיום (לא חובה)<input data-nd="sub" placeholder="למשל: עוד עדכונים בעמודי הפייסבוק והאינסטגרם שלנו" value="${esc(ND.sub)}"></label></div></div>
-  <div class="card" id="newsBox">
-   <div class="nmon"><button class="btn" data-nm="-1" aria-label="חודש קודם">›</button><input type="month" id="newsM" aria-label="חודש" value="${NM}"><button class="btn" data-nm="1" aria-label="חודש הבא">‹</button><b>${esc(mName(NM))}</b><span class="note">${NI.length?`${NI.length} ${NI.length===1?'פריט':'פריטים'} · `:''}מומלץ 1–2</span></div>
-   ${NI.map(nItem).join('')||'<p class="note">עוד אין פריטים לחודש הזה.</p>'}
-   ${NI.length<4?`<button class="btn p" id="newsAdd" style="margin-top:6px">+ הוסף פריט</button>`:'<p class="note">הגעת ל-4 פריטים – המקסימום לעמוד.</p>'}
-   <div id="nprevW" style="margin-top:12px;${NI.some(nReal)?'':'display:none'}"><div class="note" style="margin-bottom:6px">כך זה ייראה בדוח:</div><div style="background:light-dark(#dfe6ec,#08111a);padding:10px;border-radius:10px"><canvas id="nprev" style="display:block;width:100%;max-width:620px;margin:auto;background:#fff;box-shadow:0 2px 12px #0003"></canvas></div></div></div>
-  <h2>שפה ומיתוג – הנחיות לסוכן</h2>
-  <div class="card"><p class="note" style="margin-top:0">תשתית לסוכן עיצוב ותוכן שיצטרף בהמשך: ממה שכתוב כאן הוא ילמד את הטון, הקהל ומה מבדל אותנו – כשיציע ניסוח לפריטים בעמוד "מה חדש" ושיפורים לעיצוב הדוחות.</p>
-   <label class="f">טון וסגנון כתיבה<textarea data-br="voice" placeholder="למשל: מקצועי וחם, משפטים קצרים, בגוף ראשון רבים, בלי סופרלטיבים">${esc(BR.voice||'')}</textarea></label>
-   <label class="f" style="margin-top:8px">קהל היעד<input data-br="audience" placeholder="למשל: בעלי דירות ונציגויות בפרויקטי תמ&quot;א 38 והתחדשות עירונית" value="${esc(BR.audience||'')}"></label>
-   <label class="f" style="margin-top:8px">מה מבדל אותנו<textarea data-br="edge" placeholder="למשל: מפקח צמוד בכל ביקור, דוח חודשי מצולם ומפורט, ציטוט מהתקן לכל ליקוי">${esc(BR.edge||'')}</textarea></label></div>
-  <h2>תצוגה מקדימה</h2><div class="card" style="background:light-dark(#dfe6ec,#08111a)"><canvas id="dprev" style="display:block;width:100%;max-width:560px;margin:auto;background:#fff;box-shadow:0 2px 12px #0003"></canvas></div>
-  <button class="btn x" id="dReset">איפוס לעיצוב ברירת המחדל</button>`;
-  const M=$('#main'),save=()=>{S.design=D;S.rep=null;later('design',()=>put('settings/design',D).then(()=>{const e=$('#dSaved');if(e)e.textContent='✓ התבנית נשמרה'}));drawPrev();drawNews()};
+  const trows=(grp,fxNote)=>TITLES.filter(x=>(x[5]||'')===grp).map(([k,def,,,,,fx])=>{const t=T(k);return `<div class="trow" data-t="${k}">${fx?`<div class="tfx"><b>${esc(def)}</b><div class="note">${fxNote}</div></div>`:`<input data-tt="text" aria-label="${esc(def)}" placeholder="${esc(def)}" value="${esc(t.text)}">`}
+    ${sel('tt="style"',[['hl','רקע צבעוני'],['ul','קו תחתון'],['plain','רגיל']],t.style,'סגנון')}${sel('tt="size"',[['l','גדול'],['m','בינוני'],['s','קטן']],t.size,'גודל')}${sel('tt="align"',[['c','במרכז'],['r','לימין']],t.align,'יישור')}</div>`}).join('');
+  const PRV=id=>`<div class="dprevw"><div class="note">כך זה ייראה בדוח:</div><canvas id="${id}" class="dcv"></canvas></div>`;
+  const SEC=(k,ic,title,sub,body)=>{const op=OP===k;return `<div class="card fold dsec${op?' open':''}" data-ds="${k}"><div class="fhead">${CHEVB(op)}<div class="fsum" data-fold><i>${ic}</i>${title}<small>${sub}</small></div></div><div class="fbody">${body}</div></div>`};
+  const nReady=NI.filter(nReal).length;
+  $('#main').innerHTML=`<div class="dpg"><p style="margin:0"><a href="#home">‹ חזרה לפרויקטים</a></p><h1>עיצוב הדוחות</h1>
+  <p class="note dtop">התבנית חלה על כל הפרויקטים. כל שינוי נשמר מיד. <b id="dSaved" style="color:var(--green)"></b></p>
+  ${SEC('gen','🎨','כללי – לוגו, תחתית וצבעים','לכל סוגי הדוחות',`
+   <h3 class="dsub">ראש העמוד</h3>${dropZone('header','לוגו / באנר בראש כל עמוד',{src:D.header,type:'image',name:D.header==='img/header.jpg'?'ברירת מחדל: באנר ט.ל הנדסה':'תמונה שהועלתה'},'image/*')}
+   <div class="grid2"><label class="f">מיקום${sel('d="hmode"',[['banner','באנר לרוחב'],['right','לוגו מימין'],['center','לוגו במרכז'],['left','לוגו משמאל']],D.hmode,'מיקום')}</label>
+   <label class="f">גובה הלוגו<input type="number" min="30" max="100" data-d="hh" value="${esc(D.hh)}"${D.hmode==='banner'?' disabled':''}></label></div>
+   <h3 class="dsub">תחתית העמוד</h3><input data-d="foot" aria-label="פרטי החברה בתחתית" value="${esc(D.foot)}">
+   <div class="drow"><label class="sw"><input type="checkbox" data-d="fpage"${D.fpage?' checked':''}>מספרי עמודים</label><label class="sw"><input type="checkbox" data-d="fdate"${D.fdate?' checked':''}>תאריך הוצאה</label>${CLR('data-d="fcolor"',D.fcolor,'צבע')}</div>
+   <h3 class="dsub">צבעי הכותרות</h3><div class="drow">${CLR('data-d="hl"',D.hl,'רקע הדגשה')}${CLR('data-d="tcolor"',D.tcolor,'טקסט הכותרות')}</div>
+   ${PRV('gprev')}<button class="btn x sm" id="dReset" style="margin-top:4px">איפוס לעיצוב ברירת המחדל</button>`)}
+  ${SEC('mon','🗓️','דוח חודשי','כותרות הדוח',`<p class="note" style="margin:0">טקסט ריק = הכותרת לא תודפס.</p>${trows('','הטקסט נקבע לפי פרטי הדירה')}${PRV('mprev')}`)}
+  ${SEC('ho','🔑','דוח טרום מסירה / מסירה','כותרות הדוח',`<p class="note" style="margin:0">כותרות שהטקסט שלהן נקבע בכל דוח – כאן קובעים רק את העיצוב.</p>${trows('h','הטקסט נקבע בכל דוח')}${PRV('hprev')}`)}
+  ${SEC('news','📣','מה חדש בט.ל',ND.on?(nReady?`${mName(NM)}: ${nReady} ${nReady===1?'פריט':'פריטים'}`:`אין פריטים ב${mName(NM)}`):'כבוי',`
+   <p class="note" style="margin:0">חצי עמוד סמלי בסוף הדוח החודשי, עם כפתור קפיצה מעמוד השער. בחודש בלי פריטים – לא מופיע.</p>
+   <div class="drow"><label class="sw"><input type="checkbox" data-nd="on"${ND.on?' checked':''}>פעיל</label><label class="sw"><input type="checkbox" data-nd="cover"${ND.cover?' checked':''}>כפתור בעמוד השער</label>${CLR('data-nd="accent"',ND.accent,'צבע')}</div>
+   <div class="grid2"><label class="f">כותרת<input data-nd="title" value="${esc(ND.title)}"></label><label class="f">שורת סיום<input data-nd="sub" placeholder="לא חובה" value="${esc(ND.sub)}"></label></div>
+   <div class="nmon"><button class="btn ic" data-nm="-1" aria-label="חודש קודם">›</button><b>${esc(mName(NM))}</b><button class="btn ic" data-nm="1" aria-label="חודש הבא">‹</button><input type="month" id="newsM" aria-label="בחר חודש" value="${NM}"></div>
+   ${NI.map(nItem).join('')||'<p class="note" style="margin:0">עוד אין פריטים לחודש הזה.</p>'}
+   ${NI.length<4?`<button class="btn p sm" id="newsAdd">+ פריט</button>`:'<p class="note" style="margin:0">4 פריטים – המקסימום לעמוד.</p>'}
+   <div id="nprevW"${NI.some(nReal)?'':' hidden'}>${PRV('nprev')}</div>`)}
+  ${SEC('agent','✨','הנחיות לסוכן','שפה ומיתוג',`<p class="note" style="margin:0">תשתית לסוכן עיצוב ותוכן שיצטרף בהמשך – ממה שכתוב כאן הוא ילמד את הטון, הקהל ומה מבדל אותנו.</p>
+   <label class="f">טון וסגנון כתיבה<textarea data-br="voice" rows="2" placeholder="מקצועי וחם, משפטים קצרים, בלי סופרלטיבים">${esc(BR.voice||'')}</textarea></label>
+   <label class="f">קהל היעד<input data-br="audience" placeholder="בעלי דירות ונציגויות בהתחדשות עירונית" value="${esc(BR.audience||'')}"></label>
+   <label class="f">מה מבדל אותנו<textarea data-br="edge" rows="2" placeholder="מפקח צמוד, דוח חודשי מצולם, ציטוט מהתקן לכל ליקוי">${esc(BR.edge||'')}</textarea></label>`)}
+  </div>`;
+  const M=$('#main'),save=()=>{S.design=D;S.rep=null;later('design',()=>put('settings/design',D).then(()=>{const e=$('#dSaved');if(e)e.textContent='✓ נשמר'}));drawOpen()};
   const saveN=re=>{S.news=N;S.rep=null;later('news',()=>put('settings/news',N));if(re){flush();vDesign()}else drawNews()};
   const upd=t=>{if(t.dataset.nd){ND[t.dataset.nd]=t.type==='checkbox'?t.checked:t.value;return true}
     if(t.dataset.br){BR[t.dataset.br]=t.value;return true}
-    if(t.dataset.nf){const x=NI[+t.closest('[data-ni]').dataset.ni],f=t.dataset.nf;x[f]=t.value;
-      if(f==='kind')x.kindSet=1;if(f==='url'&&!x.kindSet){x.kind=nKind(x.url);const sl=t.closest('.nbody').querySelector('[data-nf=kind]');if(sl)sl.value=x.kind}
-      if(f==='kind'||f==='url'){const d=t.closest('.nbody').querySelector('.nkd');if(d)d.style.background=(NKIND[x.kind]||NKIND.web)[1]}
-      saveN();return false}
+    if(t.dataset.nf){const it=t.closest('[data-ni]'),x=NI[+it.dataset.ni],f=t.dataset.nf;x[f]=t.value;
+      if(f==='kind')x.kindSet=1;if(f==='url'&&!x.kindSet){x.kind=nKind(x.url);const sl=it.querySelector('[data-nf=kind]');if(sl)sl.value=x.kind}
+      it.querySelector('.fsum').innerHTML=nSum(x);saveN();return false}
     if(t.dataset.d){const k=t.dataset.d;D[k]=t.type==='checkbox'?t.checked:t.type==='number'?+t.value:t.value;if(k==='hmode'){const n=M.querySelector('[data-d=hh]');n.disabled=t.value==='banner'}return true}
     if(t.dataset.tt){const k=t.closest('[data-t]').dataset.t;D.titles=D.titles||{};D.titles[k]={...T(k),...(D.titles[k]||{}),[t.dataset.tt]:t.value};return true}};
   M.oninput=ev=>{if(upd(ev.target))save()};
   M.onclick=async ev=>{const t=ev.target;
-    if(t.closest('#dReset')){if(!await ask('לאפס את כל העיצוב (לוגו, תחתית וכותרות) לברירת המחדל?','אפס'))return;flush();S.design=DES0();S.rep=null;await put('settings/design',S.design);vDesign();toast('העיצוב אופס');return}
+    const fo=t.closest('[data-fold]');if(fo){const ni=fo.closest('.nitem');
+      if(ni){const id=ni.dataset.nid,op=!S.nOpen.has(id);op?S.nOpen.add(id):S.nOpen.delete(id);ni.classList.toggle('open',op);const b=ni.querySelector('.fchev');b.setAttribute('aria-expanded',op);return}
+      const sec=fo.closest('.dsec');if(sec){const k=sec.dataset.ds;S.dOpen=S.dOpen===k?null:k;
+        M.querySelectorAll('.dsec').forEach(x=>{const op=x.dataset.ds===S.dOpen;x.classList.toggle('open',op);const b=x.querySelector('.fchev');b.setAttribute('aria-expanded',op);b.setAttribute('aria-label',op?'סגור':'פתח')});
+        if(S.dOpen){drawOpen();const top=sec.getBoundingClientRect().top;if(top<70||top>innerHeight*.6)sec.scrollIntoView({block:'start',behavior:'smooth'})}return}}
+    if(t.closest('#dReset')){if(!await ask('לאפס את כל העיצוב (לוגו, תחתית וכותרות) לברירת המחדל?','אפס'))return;flush();S.design={...DES0(),news:D.news,brand:D.brand};S.rep=null;await put('settings/design',S.design);vDesign();toast('העיצוב אופס');return}
     if(t.closest('[data-rm]')){flush();D.header='img/header.jpg';save();vDesign();return}
     const nm=t.closest('[data-nm]');if(nm){flush();S.newsM=monthStep(NM,+nm.dataset.nm);vDesign();return}
-    if(t.closest('#newsAdd')){NI.push({id:uid(),kind:'facebook',url:'',title:'',text:'',img:''});saveN(1);const q=$('#main').querySelectorAll('.nitem [data-nf=url]');if(q.length)q[q.length-1].focus();return}
+    if(t.closest('#newsAdd')){const id=uid();NI.push({id,kind:'facebook',url:'',title:'',text:'',img:''});S.nOpen.add(id);saveN(1);const q=$('#main').querySelectorAll('.nitem [data-nf=url]');if(q.length)q[q.length-1].focus();return}
     const na=t.closest('[data-na]');if(na){const i=+na.closest('[data-ni]').dataset.ni,a=na.dataset.na;
       if(a==='eye')NI[i].off=!NI[i].off;
       else if(a==='up'&&i)NI.splice(i-1,0,NI.splice(i,1)[0]);
@@ -2245,13 +2268,15 @@ function vDesign(){
       try{const r=await storeFile(files[0],1600,.9);if(r.type!=='image')throw new Error('צריך תמונה');x.img=r.src;saveN(1);toast('התמונה נוספה ✓')}catch(e){toast(e&&e.message||'ההעלאה נכשלה')}return}
     toast('מעלה…');try{const r=await storeFile(files[0],1600);if(r.type!=='image')throw new Error('צריך תמונה');flush();D.header=r.src;save();vDesign();toast('הלוגו עודכן ✓')}catch(e){toast(e&&e.message||'ההעלאה נכשלה')}});
   const zc=M.onchange;M.onchange=ev=>{if(ev.target.type==='file')return zc(ev);if(ev.target.id==='newsM'){if(/^\d{4}-\d{2}$/.test(ev.target.value)){flush();S.newsM=ev.target.value;vDesign()}return}if(upd(ev.target))save()};
-  drawPrev();drawNews();
-  async function drawNews(){const cv=$('#nprev'),w=$('#nprevW');if(!cv)return;const L=NI.filter(nReal);w.style.display=L.length?'':'none';if(!L.length)return;
+  drawOpen();
+  function drawOpen(){const k=S.dOpen;if(k==='gen')drawPrev('gprev','',2);else if(k==='mon')drawPrev('mprev','');else if(k==='ho')drawPrev('hprev','h');else if(k==='news')drawNews()}
+  async function drawNews(){const cv=$('#nprev'),w=$('#nprevW');if(!cv)return;const L=NI.filter(nReal);w.hidden=!L.length;if(!L.length)return;
     const its=await newsLoad(L);await fontsReady();const B=newsBlock(its,newsD(),NM),k=1.3,h=B.h+44;cv.width=PW*k;cv.height=h*k;const c=cv.getContext('2d');c.setTransform(k,0,0,k,0,0);c.fillStyle='#fff';c.fillRect(0,0,PW,h);B.draw(c,22)}
-  async function drawPrev(){const cv=$('#dprev');if(!cv)return;const k=1.2;cv.width=PW*k;cv.height=PH*k;const c=cv.getContext('2d');c.setTransform(k,0,0,k,0,0);
+  async function drawPrev(id,grp,max){const cv=$('#'+id);if(!cv)return;const k=1.2;cv.width=PW*k;cv.height=PH*k;const c=cv.getContext('2d');c.setTransform(k,0,0,k,0,0);
     const d=des(),hd=await loadImg(d.header);await fontsReady();c.fillStyle='#fff';c.fillRect(0,0,PW,PH);
-    const r=hdRect(hd,d);if(r)c.drawImage(hd,...r);let y=TOP;
-    for(const[kk,,,,,g]of TITLES){if(g)continue;const t=kk==='aptHead'?{...T(kk),text:"דירה מס' 21 · קומה 5 · כהן"}:T(kk);if(!t.text)continue;if(y+headH(t)+40>BOT)break;headDraw(c,t,y,d);y+=headH(t);
+    const r=hdRect(hd,d);if(r)c.drawImage(hd,...r);let y=TOP,n=0;
+    const SMP={aptHead:"דירה מס' 21 · קומה 5 · כהן",hoTitle:'דוח מסירה – דירה 5',hoIntro:'כללי',hoNotes:'הערות כלליות',hoLoc:'1. גג עליון',hoMaint:'הערות חברת האחזקה'};
+    for(const[kk,,,,,g,fx]of TITLES){if((g||'')!==grp)continue;if(max&&n>=max)break;const t0=T(kk),t=fx?{...t0,text:SMP[kk]||t0.text}:t0;if(!t.text)continue;if(y+headH(t)+40>BOT)break;headDraw(c,t,y,d);y+=headH(t);n++;
       if(t.style!=='hl'){c.fillStyle='#f0f0f0';c.fillRect(XL,y,XR-XL,24);c.strokeStyle='#222';c.lineWidth=.9;c.strokeRect(XL,y,XR-XL,24);y+=34}else y+=8}
     footerText(c,1,12,'1.11.2025',1102)}
 }
