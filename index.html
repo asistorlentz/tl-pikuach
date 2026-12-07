@@ -85,6 +85,8 @@ table.t th{font-size:13px;color:var(--mute)}
 .clink{text-decoration:none;font-size:17px;padding:4px 5px;border-radius:8px}.clink:hover{background:var(--soft)}
 .intn{margin:0;padding:6px 10px;border-radius:8px;background:light-dark(#fff6df,#3a2f10)}
 .dpg .crow{margin:0}.dpg .crow>.fhead{align-items:center}
+.aip{margin-top:6px;padding:6px 8px;border-radius:8px;background:light-dark(#eef7ee,#13301a);font-size:13.5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.aip span{flex:1 1 220px}
+.aibtn2{margin-top:6px;font-size:13.5px;min-height:32px;padding:4px 12px}
 .nitem{display:flex;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:var(--card)}.nitem.off{opacity:.55}
 .nimg{width:104px;height:104px;flex:none;border:2px dashed var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-size:12px;text-align:center;overflow:hidden;color:var(--blue2)}
 .nimg img{width:100%;height:100%;object-fit:cover}.nimg svg{width:26px;height:26px}.nimg.over{border-color:var(--blue)}
@@ -848,7 +850,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=70;
+const APPV=71;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1058,16 +1060,24 @@ async function addMedia(files,P,onItem){
 function playVideo(p){const d=$('#lb'),v=$('#lbV'),i=$('#lbI'),s=vidSrc(p.video);if(!s){toast('הסרטון לא זמין');return}
   i.hidden=true;v.hidden=false;v.src=s;$('#lbC').textContent=p.cap||'';d.showModal();v.play().catch(()=>{});d.addEventListener('close',()=>{v.pause();v.removeAttribute('src');v.load();v.hidden=true;i.hidden=false},{once:true})}
 /* ---------- AI agent: short repair recommendation for a finding (Supabase Edge Function "agent") ---------- */
+/* optional cost estimate (only on the inspector's request): items from the tenant-changes price list, prices from the table itself */
+const nis=v=>Number(v).toLocaleString('he-IL',{minimumFractionDigits:Number(v)%1?2:0,maximumFractionDigits:2});
+const aiPriceT=p=>p&&p.items&&p.items.length?`אומדן לפי ${p.src||'מחירון דקל לשינויי דיירים'}, ${(p.month||'2026-12').split('-').reverse().join('/')}: `+p.items.map(x=>`${x.descr} (סעיף ${x.code}) – ${nis(x.price)} ₪ ל${x.unit}`).join('; '):'';
 const aiCite=q=>q&&q.quote?`${q.std}${q.clause?', '+q.clause:''}${q.title?' – '+q.title:''}: "${q.quote}"`:'';
 const aiBox=(o,kind)=>o.ai&&o.ai.text?`<div class="aibox${o.ai.off?' off':''}"><div class="aih"><b>✨ המלצת סוכן</b><small>${o.ai.edited?'נערך':'טיוטה – לעבור ולאשר'}${o.ai.off?' · לא תופיע בדוח':''}</small>
    <span class="acts">${eyeBtn(o.ai.off,'ai')}<button class="btn" data-ai="go" data-kind="${kind}">נסה שוב</button><button class="btn x" data-ai="del">הסר</button></span></div>
-   <textarea data-aitext="1" rows="3" aria-label="המלצת סוכן">${esc(o.ai.text)}</textarea>${o.ai.q&&o.ai.q.quote?`<div class="aiq"><b>📖 ציטוט מהתקן</b> <span>${esc(aiCite(o.ai.q))}</span> <button class="btn x" data-ai="delq" title="הסר את הציטוט">הסר ציטוט</button></div>`:''}</div>`
+   <textarea data-aitext="1" rows="3" aria-label="המלצת סוכן">${esc(o.ai.text)}</textarea>${o.ai.q&&o.ai.q.quote?`<div class="aiq"><b>📖 ציטוט מהתקן</b> <span>${esc(aiCite(o.ai.q))}</span> <button class="btn x" data-ai="delq" title="הסר את הציטוט">הסר ציטוט</button></div>`:''}
+   ${o.ai.p?`<div class="aip"><b>💰 ${o.ai.p.items.length?'אומדן עלות':'תמחור'}</b> <span>${o.ai.p.items.length?esc(aiPriceT(o.ai.p)):'לא נמצא במחירון סעיף שמתאים לתיקון הזה.'}</span> <button class="btn" data-ai="price" data-kind="${kind}">תמחר שוב</button><button class="btn x" data-ai="delp" title="הסר את התמחור">הסר תמחור</button></div>`:`<button class="btn aibtn2" data-ai="price" data-kind="${kind}" title="אומדן לפי מחירון דקל לשינויי דיירים">💰 תמחור</button>`}</div>`
   :`<button class="btn aibtn" data-ai="go" data-kind="${kind}">✨ המלצת סוכן</button>`;
 async function aiImgs(photos){const out=[];
   for(const p of (photos||[]).filter(p=>!isVid(p)).slice(0,3)){const im=await loadImg(ph(p));if(!im||!im.naturalWidth)continue;
     try{const r=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);
       c.getContext('2d').drawImage(im,0,0,c.width,c.height);out.push(c.toDataURL('image/jpeg',.82).split(',')[1])}catch(_){}}
   return out}
+async function aiPrice(o){
+  if(!navigator.onLine)throw Object.assign(new Error('offline'),{code:'offline'});
+  const r=await api('/functions/v1/agent',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'price',kind:o.kind,loc:o.loc||'',spot:o.spot||'',text:(o.topic?`נושא: ${o.topic}. `:'')+(o.text||''),rec:o.rec||''})});
+  const j=await r.json();if(!j||!j.price)throw new Error((j&&j.error)||'empty');return j.price}
 async function aiSuggest(o){
   if(!navigator.onLine)throw Object.assign(new Error('offline'),{code:'offline'});
   const images=await aiImgs(o.photos);
@@ -1079,6 +1089,12 @@ async function aiClick(ev,get,save,redraw){
   if(a==='eye'){await save({...it,ai:{...it.ai,off:!it.ai.off}});redraw();return true}
   if(a==='del'){if(!await ask('להסיר את המלצת הסוכן?'))return true;const{ai,...x}=it;await save(x);redraw();return true}
   if(a==='delq'){const{q,...ai}=it.ai||{};await save({...it,ai});redraw();return true}
+  if(a==='delp'){const{p,...ai}=it.ai||{};await save({...it,ai});redraw();return true}
+  if(a==='price'){b.disabled=true;const t0=b.textContent;b.textContent='מתמחר…';
+    try{const pr=await aiPrice({kind:b.dataset.kind,loc:it.sec==='aptnote'?(it.room||''):it.loc,spot:it.spot,topic:it.sec==='aptnote'?it.loc:it.topic,text:it.text||it.work,rec:it.ai&&it.ai.text});
+      const cur=get(b)||it;await save({...cur,ai:{...cur.ai,p:{...pr,ts:Date.now()}}});toast(pr.items.length?'התקבל אומדן עלות – עבור עליו לפני הדוח':'לא נמצא במחירון סעיף מתאים');redraw()}
+    catch(e){b.disabled=false;b.textContent=t0;toast(e.code==='offline'?'אין קליטה – נסה שוב כשתחזור קליטה':'התמחור לא הצליח – נסה שוב')}
+    return true}
   if(!(it.text||it.work||'').trim()&&!(it.photos||[]).length){toast('כתוב תיאור או צלם תמונה – הסוכן מנתח את שניהם');return true}
   b.disabled=true;const t0=b.textContent;b.textContent='הסוכן מנתח…';
   try{const{text,q}=await aiSuggest({kind:b.dataset.kind,loc:it.sec==='aptnote'?(it.room||''):it.loc,spot:it.spot,topic:it.sec==='aptnote'?it.loc:it.topic,text:it.text||it.work,photos:it.photos});
@@ -2525,8 +2541,9 @@ function layout(I){
           const LW=96,ls=wrap(f.text||'',XR-XL-LW-16,14),h1=Math.max(30,ls.length*20+12),h2=30,hT=(f.topic||'').trim()?30:0;
           const aiT=f.ai&&!f.ai.off&&(f.ai.text||'').trim(),la=aiT?wrap(aiT,XR-XL-LW-16,13):[],h3=la.length?la.length*19+12:0;
           const aiQ=aiT&&f.ai.q?aiCite(f.ai.q):'',lq=aiQ?wrap(aiQ,XR-XL-LW-16,12.5):[],h4=lq.length?lq.length*18+12:0;
+          const aiP=aiT?aiPriceT(f.ai.p):'',lp=aiP?wrap(aiP,XR-XL-LW-16,12.5):[],h5=lp.length?lp.length*18+12:0;
           const capH=ims=>Math.max(0,...ims.map(x=>x.cap?wrap(x.cap,pw-4,CS).length*CL+6:0));
-          const row0=f.ims.slice(0,per),need=h1+h2+hT+h3+h4+12+(row0.length?phh+capH(row0):0);
+          const row0=f.ims.slice(0,per),need=h1+h2+hT+h3+h4+h5+12+(row0.length?phh+capH(row0):0);
           if(y+need>BOT&&y>TOP+60)newPage();
           rect(XL,y,XR-XL,h2);text('מיקום',XR-10,y+20,14,800,{u:1});text(clip([g.loc+(f.spot?' – '+f.spot:''),...(f.locs2||[])].join(', '),XR-XL-LW-16,14),XR-LW-8,y+20,14,400);y+=h2;
           if(hT){rect(XL,y,XR-XL,hT);text('נושא',XR-10,y+20,14,800,{u:1});text(clip(f.topic.trim(),XR-XL-LW-16,14),XR-LW-8,y+20,14,400);y+=hT}
@@ -2534,6 +2551,7 @@ function layout(I){
           let ty=y+21;for(const l of ls){text(l,XR-LW-8,ty,14,400);ty+=20}y+=h1;
           if(h3){rect(XL,y,XR-XL,h3,'#f3eefc');text('המלצת סוכן',XR-10,y+20,13,800,{color:'#5b3d99'});let ay=y+20;for(const l of la){text(l,XR-LW-8,ay,13,400,{color:'#2b2140'});ay+=19}y+=h3}
           if(h4){rect(XL,y,XR-XL,h4,'#eef3fa');text('ציטוט מהתקן',XR-10,y+19,12.5,800,{color:'#1c4f8a'});let qy=y+19;for(const l of lq){text(l,XR-LW-8,qy,12.5,400,{color:'#1d2b3d'});qy+=18}y+=h4}
+          if(h5){rect(XL,y,XR-XL,h5,'#eef7ee');text('אומדן עלות',XR-10,y+19,12.5,800,{color:'#2d6a35'});let py=y+19;for(const l of lp){text(l,XR-LW-8,py,12.5,400,{color:'#1f3a22'});py+=18}y+=h5}
           y+=12;
           for(let k=0;k<f.ims.length;k+=per){const row=f.ims.slice(k,k+per),rh=phh+capH(row);
             if(y+rh>BOT)newPage();
@@ -2594,7 +2612,7 @@ function layout(I){
     /* the apartment's work documentation always starts on its own page, right after the plans table */
     if(y>TOP+1)newPage();
     workTable(T('aptwork'),a.ents,124,166,0,`דירה ${a.num}`,1);
-    if(a.notes&&a.notes.length)table([{t:'נושא / מיקום',w:110},{t:'הערה – נדרש תיקון',w:150},{t:'תמונות',w:0}],a.notes.map(e=>[{t:(e.loc||'')+([e.room,e.spot].filter(Boolean).length?`\n${[e.room,e.spot].filter(Boolean).join(' – ')}`:'')+(carried(e,I.m)?`\n(פתוחה מ${mName(e.date.slice(0,7))})`:''),b:1},{t:(e.work||'')+(e.ai&&!e.ai.off&&(e.ai.text||'').trim()?`\n\nהמלצת סוכן: ${e.ai.text.trim()}`+(e.ai.q?`\n\nציטוט מהתקן: ${aiCite(e.ai.q)}`:''):'')},{imgs:e.imgs.map(im=>({im,uc:im._uc,cap:[`דירה ${a.num}`,'הערת מפקח',e.loc,im._uc||e.work].filter(Boolean).join(' · ')})),auto:1}]),{title:T('aptnotes'),hc:'#c8102e',hink:'#fff'});
+    if(a.notes&&a.notes.length)table([{t:'נושא / מיקום',w:110},{t:'הערה – נדרש תיקון',w:150},{t:'תמונות',w:0}],a.notes.map(e=>[{t:(e.loc||'')+([e.room,e.spot].filter(Boolean).length?`\n${[e.room,e.spot].filter(Boolean).join(' – ')}`:'')+(carried(e,I.m)?`\n(פתוחה מ${mName(e.date.slice(0,7))})`:''),b:1},{t:(e.work||'')+(e.ai&&!e.ai.off&&(e.ai.text||'').trim()?`\n\nהמלצת סוכן: ${e.ai.text.trim()}`+(e.ai.q?`\n\nציטוט מהתקן: ${aiCite(e.ai.q)}`:'')+(aiPriceT(e.ai.p)?`\n\n${aiPriceT(e.ai.p)}`:''):'')},{imgs:e.imgs.map(im=>({im,uc:im._uc,cap:[`דירה ${a.num}`,'הערת מפקח',e.loc,im._uc||e.work].filter(Boolean).join(' · ')})),auto:1}]),{title:T('aptnotes'),hc:'#c8102e',hink:'#fff'});
   });
   /* 6. company news: on the last page when it has room, otherwise on a page of its own (kept light on purpose) */
   if(I.news&&I.news.length){const B=newsBlock(I.news,newsD(),I.m);

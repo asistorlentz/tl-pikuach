@@ -1,4 +1,5 @@
 // Supabase Edge Function "agent" – short repair recommendation for a site finding,
+// on request (mode:"price") a cost estimate from the tenant-changes price list (table price_items),
 // plus (when one truly applies) a verbatim quote from the standards library (table std_clauses).
 // Secrets: ANTHROPIC_API_KEY (required), AGENT_MODEL (optional).
 // Callers: the inspection app (and later the WhatsApp bot) – any signed-in user token.
@@ -77,6 +78,75 @@ const TOOLS = [
   },
 ];
 
+// ---------- pricing (only when the inspector asks): items from the tenant-changes price list (table price_items) ----------
+const PSYSTEM = `אתה עוזר למהנדס מפקח בנייה בישראל. המפקח מבקש אומדן עלות לתיקון ממצא, לפי מחירון דקל לשינויי דיירים (מחירים מעודכנים ל-12/2026).
+קרא לכלי search_prices עם 2–6 מילות חיפוש בעברית בצורה בסיסית (בלי ה/ו/ב/ל/מ בתחילת מילה), לפי פעולות התיקון: פירוק, ריצוף, אריחים, טיח, צבע, גבס, איטום, נקודת חשמל, ברז, דלת וכד'. מותר לחפש עד 3 פעמים.
+בחר 1–3 סעיפים שמתארים את עבודות התיקון עצמן (פירוק, ביצוע מחדש, השלמה). אל תבחר זיכויים (מחיר שלילי) או סעיפי חומרים/ספקים אלא אם הם מהות התיקון. אם אין סעיף מתאים – החזר רשימה ריקה.
+בסוף קרא לכלי price_answer עם קודי הסעיפים (code) בדיוק כפי שהוחזרו. אל תכתוב מחירים בעצמך.`;
+const PTOOLS = [
+  {
+    name: "search_prices",
+    description: "חיפוש במחירון דקל לשינויי דיירים. מחזיר עד 10 סעיפים עם מחיר מעודכן.",
+    input_schema: { type: "object", properties: { terms: { type: "array", items: { type: "string" } } }, required: ["terms"] },
+  },
+  {
+    name: "price_answer",
+    description: "הסעיפים שנבחרו.",
+    input_schema: {
+      type: "object",
+      properties: { codes: { type: "array", items: { type: "string" }, description: "1–3 קודי סעיפים, או ריק" } },
+      required: ["codes"],
+    },
+  },
+];
+type Price = { code: string; chapter: string; subchapter: string; descr: string; unit: string; price_now: number; price_month: string; grp: string | null };
+async function priceSearch(auth: string, apikey: string, terms: string[]): Promise<Price[]> {
+  const t = (terms || []).map((x) => String(x).trim()).filter((x) => x.length >= 2).slice(0, 8);
+  if (!t.length) return [];
+  const r = await fetch(`${SB}/rest/v1/rpc/price_search`, {
+    method: "POST",
+    headers: { Authorization: auth, apikey, "Content-Type": "application/json" },
+    body: JSON.stringify({ terms: t, n: 10 }),
+  });
+  if (!r.ok) return [];
+  return (await r.json().catch(() => [])) as Price[];
+}
+async function pricing(key: string, auth: string, apikey: string, info: string) {
+  const messages: any[] = [{ role: "user", content: info }];
+  const seen = new Map<string, Price>();
+  let codes: string[] | null = null;
+  for (let turn = 0; turn < 5 && !codes; turn++) {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: MODEL, max_tokens: 600, system: PSYSTEM, tools: PTOOLS, tool_choice: { type: "any" }, messages }),
+    });
+    const j: any = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j?.error?.message || `anthropic ${r.status}`);
+    messages.push({ role: "assistant", content: j.content });
+    const results: any[] = [];
+    for (const c of j.content || []) {
+      if (c.type !== "tool_use") continue;
+      if (c.name === "price_answer") { codes = (c.input?.codes || []).map(String); break; }
+      if (c.name === "search_prices") {
+        const rows = await priceSearch(auth, apikey, c.input?.terms || []);
+        rows.forEach((x) => seen.set(x.code, x));
+        const payload = rows.map((x) => ({ code: x.code, subchapter: x.subchapter, descr: x.descr, unit: x.unit, price: x.price_now, group: x.grp }));
+        results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(payload.length ? payload : "לא נמצאו סעיפים") });
+      }
+    }
+    if (!codes) {
+      if (!results.length) break;
+      if (turn >= 3) results.push({ type: "text", text: "סיים עכשיו: קרא לכלי price_answer." });
+      messages.push({ role: "user", content: results });
+    }
+  }
+  // only items that the search actually returned; descriptions and prices come from the table, never from the model
+  const items = [...new Set(codes || [])].map((c) => seen.get(c)).filter(Boolean).slice(0, 3)
+    .map((x) => ({ code: x!.code, descr: x!.descr, unit: x!.unit, price: Number(x!.price_now) }));
+  return { items, month: (items.length && [...seen.values()][0]?.price_month) || "2026-12", src: "מחירון דקל לשינויי דיירים" };
+}
+
 type Clause = { id: string; std: string; part: string | null; year: number | null; std_title: string | null; clause: string | null; title: string | null; body: string; normative: boolean };
 const norm = (s: string) =>
   (s || "").replace(/[״“”]/g, '"').replace(/[׳‘’]/g, "'").replace(/[‎‏]/g, "").replace(/[–—]/g, "-").replace(/\s+/g, " ").trim();
@@ -120,8 +190,18 @@ Deno.serve(async (req) => {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json({ error: "missing ANTHROPIC_API_KEY" }, 503);
 
-  let b: { kind?: string; loc?: string; spot?: string; text?: string; images?: string[]; nocite?: boolean };
+  let b: { kind?: string; loc?: string; spot?: string; text?: string; images?: string[]; nocite?: boolean; mode?: string; rec?: string };
   try { b = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+  if (b.mode === "price") {
+    const pinfo = [
+      `סוג: ${KIND[b.kind || ""] || "ממצא בדוח פיקוח"}`,
+      b.loc ? `מיקום: ${b.loc}` : "", b.spot ? `מיקום מדויק: ${b.spot}` : "",
+      `תיאור המפקח: ${(b.text || "").trim() || "(ללא תיאור)"}`,
+      (b.rec || "").trim() ? `המלצת התיקון: ${(b.rec || "").trim()}` : "",
+    ].filter(Boolean).join("\n");
+    try { return json({ price: await pricing(key, auth, apikey, pinfo), model: MODEL }); }
+    catch (e) { return json({ error: String((e as Error).message || e) }, 502); }
+  }
   const images = (b.images || []).filter((x) => typeof x === "string" && x.length < 6_000_000).slice(0, 3);
   const info = [
     `סוג: ${KIND[b.kind || ""] || "ממצא בדוח פיקוח"}`,
