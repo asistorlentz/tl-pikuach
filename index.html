@@ -850,7 +850,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=71;
+const APPV=72;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1714,25 +1714,30 @@ const lrows=(l,L,f)=>`<div data-l="${l}">${L.map((x,i)=>`<div class="lrow${f.len
 function vHInfo(){
   const R=clone(HO());R.tours=tours(R);const TS=R.tours;const save=()=>saveHo(R);const apt=R.kind==='apt';
   const list=l=>l.startsWith('p:')?(TS[+l.slice(2)].people=TS[+l.slice(2)].people||[]):(R[l]=R[l]||[]);
-  $('#main').innerHTML=`<h1>${esc(hoLabel(R))} – פרטי הדוח</h1><p class="note">הכול ניתן לעריכה ונשמר מיד. הפרטים נלקחו מהפרויקט, שינוי כאן משפיע רק על הדוח הזה.</p>
-  <div class="card"><label class="f">כותרת הדוח<input data-k="title" value="${esc(R.title)}"></label></div>
-  <h2>סיורים</h2><p class="note" style="margin-top:0">כל סיור עם שם, תאריך, שעות ומשתתפים משלו. אפשר להוסיף כמה שצריך, לשכפל ולגרור לשינוי סדר.</p>
-  <div class="tlist">${TS.map((t,i)=>`<div class="card tour" data-ti="${i}"><div class="ttop">${grip}<input data-tf="name" list="tourNames" aria-label="שם הסיור" placeholder="שם הסיור" value="${esc(t.name)}">
-     <div class="acts"><button class="btn" data-tact="dup">שכפל</button><button class="btn x" data-tact="del">מחק</button></div></div>
-    <div class="grid" style="margin-top:8px"><label class="f">תאריך<input type="date" data-tf="date" value="${esc(t.date)}"></label><label class="f">שעות הסיור<input data-tf="time" placeholder="לדוגמה 8:30-11:00" value="${esc(t.time)}"></label></div>
-    <h3 style="margin:12px 0 0;font-size:15px">משתתפים בסיור</h3>${lrows('p:'+i,t.people||[],[['name','שם'],['role','תפקיד']])}</div>`).join('')}</div>
-  <button class="btn p" id="addTour">+ הוסף סיור</button>
-  <datalist id="tourNames">${TOUR_NAMES.map(n=>`<option>${n}</option>`).join('')}</datalist>
-  ${apt?`<h2>פרטי הדירה</h2><div class="card"><div class="grid">
+  S.hiOpen=S.hiOpen||{};const OP=S.hiOpen[R.id]||null;
+  const SEC=(k,ic,title,sub,body,cls='',pre='')=>{const op=OP===k;return `<div class="card fold dsec${cls}${op?' open':''}" data-hs="${k}"${cls?` data-ti="${k.slice(1)}"`:''}><div class="fhead">${pre}${CHEVB(op)}<div class="fsum" data-fold><i>${ic}</i>${title}<small>${sub||'&nbsp;'}</small></div></div><div class="fbody">${body}</div></div>`};
+  const tSub=t=>[t.date?dShort(t.date):'בלי תאריך',t.time,(t.people||[]).filter(p=>p.name).length?`${(t.people||[]).filter(p=>p.name).length} משתתפים`:''].filter(Boolean).map(esc).join(' · ');
+  $('#main').innerHTML=`<div class="dpg"><h1>${esc(hoLabel(R))} – פרטי הדוח</h1><p class="note dtop">הכול נשמר מיד. הפרטים נלקחו מהפרויקט, שינוי כאן משפיע רק על הדוח הזה.</p>
+  <div class="card plead2"><label class="f">כותרת הדוח<input data-k="title" value="${esc(R.title)}"></label></div>
+  ${SEC('bldg','🏢','פרטי הבניין',[R.address,R.developer].filter(Boolean).map(esc).join(' · '),`<div class="grid2">
+   <label class="f">כתובת הפרויקט<input data-k="address" value="${esc(R.address)}"></label><label class="f">יזם<input data-k="developer" value="${esc(R.developer)}"></label></div>
+   <label class="f">קבלן<input data-k="contractor" value="${esc(R.contractor)}"></label>
+   ${dropZone('render','תמונת הדמיה (משותפת לכל הדוחות של הפרויקט)',hoRender(R)?{src:hoRender(R),type:'image',name:'הדמיה'}:null,'image/*')}`)}
+  ${apt?SEC('apt','🚪','פרטי הדירה',[R.apt?'דירה '+R.apt:'',R.floor?'קומה '+R.floor:'',R.area?R.area+' מ"ר':''].filter(Boolean).map(esc).join(' · '),`<div class="grid2">
    <label class="f">מס' דירה<input data-k="apt" value="${esc(R.apt)}"></label><label class="f">קומה<input data-k="floor" value="${esc(R.floor)}"></label>
-   <label class="f">שטח (מ"ר)<input data-k="area" value="${esc(R.area)}"></label>
-   <label class="f">מס' חניה<input data-k="parking" value="${esc(R.parking||'')}"></label><label class="f">מס' מחסן<input data-k="storage" value="${esc(R.storage||'')}"></label>
-   <label class="f">פרטי הדיירים<input data-k="owners" value="${esc(R.owners)}"></label></div></div>`:''}
-  <h2>פרטי הבניין</h2><div class="card"><div class="grid">
-   <label class="f">כתובת הפרויקט<input data-k="address" value="${esc(R.address)}"></label><label class="f">יזם<input data-k="developer" value="${esc(R.developer)}"></label>
-   <label class="f">קבלן<input data-k="contractor" value="${esc(R.contractor)}"></label></div>
-   ${dropZone('render','תמונת הדמיה (משותפת לכל הדוחות של הפרויקט)',hoRender(R)?{src:hoRender(R),type:'image',name:'הדמיה'}:null,'image/*')}</div>
-  <h2>פרטי מפקחים</h2><div class="card">${lrows('inspectors',R.inspectors||[],[['name','שם'],['email','מייל'],['role','תפקיד']])}</div>`;
+   <label class="f">שטח (מ"ר)<input data-k="area" value="${esc(R.area)}"></label><label class="f">מס' חניה<input data-k="parking" value="${esc(R.parking||'')}"></label>
+   <label class="f">מס' מחסן<input data-k="storage" value="${esc(R.storage||'')}"></label></div>`):''}
+  ${apt?SEC('ten','👤','פרטי הדייר',esc(R.owners||'לא הוזן'),`<label class="f">שמות הדיירים<input data-k="owners" placeholder="כמה דיירים – מפרידים בפסיק" value="${esc(R.owners)}"></label>
+   <p class="note" style="margin:0">מתעדכן אוטומטית גם ב"דירות – פרטים" וברשימת הדיירים בניהול הפרויקט.</p>`):''}
+  <div class="tlist">${TS.map((t,i)=>SEC('t'+i,'🗓️',esc(t.name||'סיור'),tSub(t),`
+   <label class="f">שם הסיור<input data-tf="name" list="tourNames" placeholder="שם הסיור" value="${esc(t.name)}"></label>
+   <div class="grid2"><label class="f">תאריך<input type="date" data-tf="date" value="${esc(t.date)}"></label><label class="f">שעות הסיור<input data-tf="time" placeholder="8:30-11:00" value="${esc(t.time)}"></label></div>
+   <h3 class="dsub">משתתפים בסיור</h3>${lrows('p:'+i,t.people||[],[['name','שם'],['role','תפקיד']])}
+   <div class="drow" style="justify-content:flex-end"><button class="btn sm" data-tact="dup">שכפל סיור</button><button class="btn x sm" data-tact="del">מחק סיור</button></div>`,' tour',grip)).join('')}</div>
+  <button class="btn sm" id="addTour">+ סיור</button>
+  <datalist id="tourNames">${TOUR_NAMES.map(n=>`<option>${n}</option>`).join('')}</datalist>
+  ${SEC('ins','👷','פרטי מפקחים',(R.inspectors||[]).map(x=>x.name).filter(Boolean).map(esc).join(', ')||'אין מפקחים',lrows('inspectors',R.inspectors||[],[['name','שם'],['email','מייל'],['role','תפקיד']]))}
+  </div>`;
   const M=$('#main');
   M.oninput=ev=>{const t=ev.target;
     if(t.dataset.k==='owners'&&R.kind==='apt')ownSync(R.apt,R.owners,t.value,'ho',R.id);
@@ -1741,7 +1746,10 @@ function vHInfo(){
     else if(t.dataset.n){list(t.closest('[data-l]').dataset.l)[+t.closest('[data-i]').dataset.i][t.dataset.n]=t.value}else return;
     st(S.pid).ho.set(R.id,R);later('ho',save);if(t.dataset.k==='apt')drawHeader(false)};
   M.onclick=async ev=>{const t=ev.target;
-    if(t.closest('#addTour')){flush();TS.push({name:'',date:'',time:'',people:clone((TS[TS.length-1]||{}).people||[]).map(p=>({...p,name:''}))});await save();vHInfo();const q=M.querySelectorAll('[data-tf=name]');q[q.length-1].focus();return}
+    const fo=t.closest('[data-fold]');if(fo){const sec=fo.closest('.dsec');if(sec){const k=sec.dataset.hs;S.hiOpen[R.id]=S.hiOpen[R.id]===k?null:k;
+      M.querySelectorAll('.dsec').forEach(x=>{const op=x.dataset.hs===S.hiOpen[R.id];x.classList.toggle('open',op);const b=x.querySelector('.fchev');b.setAttribute('aria-expanded',op);b.setAttribute('aria-label',op?'סגור':'פתח')});
+      if(S.hiOpen[R.id]){const top=sec.getBoundingClientRect().top;if(top<70||top>innerHeight*.6)sec.scrollIntoView({block:'start',behavior:'smooth'})}return}}
+    if(t.closest('#addTour')){S.hiOpen[R.id]='t'+TS.length;flush();TS.push({name:'',date:'',time:'',people:clone((TS[TS.length-1]||{}).people||[]).map(p=>({...p,name:''}))});await save();vHInfo();const q=M.querySelectorAll('[data-tf=name]');q[q.length-1].focus();return}
     const ta=t.closest('[data-tact]');if(ta){flush();const i=+t.closest('[data-ti]').dataset.ti;
       if(ta.dataset.tact==='dup')TS.splice(i+1,0,{...clone(TS[i]),name:(TS[i].name||'סיור')+' (עותק)',date:''});
       else{if(!await ask(`למחוק את "${TS[i].name||'הסיור'}" כולל המשתתפים שלו?`))return;TS.splice(i,1)}
@@ -2562,13 +2570,22 @@ function layout(I){
           y+=8})})}};
     finds(I.groups,0);if(I.mgroups&&I.mgroups.length)finds(I.mgroups,1);
     return pages}
-  /* 1. cover */
+  /* 1. cover – a friendly banner at the very top that jumps to the company news at the end of the report */
+  if(I.news&&I.news.length&&newsD().cover){const A=newsD().accent,h=46,yy=y,W=XR-XL;
+    const lab='לחצו כאן כדי לראות מה קרה בט.ל הנדסה החודש',bd='חדש!';
+    ops.push(c=>{c.save();
+      rr(c,XL,yy,W,h,23);c.fillStyle=A+'14';c.fill();c.setLineDash([5,4]);c.lineWidth=1.3;c.strokeStyle=A+'88';c.stroke();c.setLineDash([]);
+      const star=(x,y,r)=>{c.beginPath();for(let k=0;k<8;k++){const a=k*Math.PI/4-Math.PI/2,rr2=k%2?r*.38:r;c.lineTo(x+Math.cos(a)*rr2,y+Math.sin(a)*rr2)}c.closePath();c.fill()};
+      c.font=fnt(12.5,800);const bw=c.measureText(bd).width+20;rr(c,XR-12-bw,yy+12,bw,22,11);c.fillStyle=A;c.fill();
+      c.fillStyle='#fff';c.direction='rtl';c.textAlign='center';c.fillText(bd,XR-12-bw/2,yy+27.5);
+      c.font=fnt(15,800);c.fillStyle=A;c.textAlign='right';c.fillText(lab,XR-24-bw,yy+29);
+      const tx=XR-24-bw-c.measureText(lab).width;
+      c.fillStyle=A+'aa';star(tx-16,yy+17,6);star(tx-28,yy+31,4);
+      const cx=XL+26,cy=yy+h/2;c.beginPath();c.arc(cx,cy,13,0,Math.PI*2);c.fillStyle=A;c.fill();
+      c.strokeStyle='#fff';c.lineWidth=2.4;c.lineCap='round';c.lineJoin='round';c.beginPath();c.moveTo(cx+3,cy-5.5);c.lineTo(cx-3,cy);c.lineTo(cx+3,cy+5.5);c.stroke();
+      c.restore()});
+    I.coverLk={x:XL,y:yy,w:W,h,to:0};ops.lk.push(I.coverLk);y+=h+14}
   head(T('cover'));
-  /* quick link from the cover to the company news at the end of the report */
-  if(I.news&&I.news.length&&newsD().cover){const ND=newsD(),lab='מה חדש בט.ל החודש',sz=13,w=tw(lab,sz,700)+30,h=28,t=T('cover'),tW=t.text?tw(t.text,headSz(t),800):0,left=t.align==='c'?PW/2-tW/2:XR-tW,fits=!t.text||left-16>XL+w;
-    const yy=fits?TOP+Math.max(0,(headH(t)-h)/2)+4:y;if(!fits)y+=h+8;
-    ops.push(c=>{rr(c,XL,yy,w,h,14);c.fillStyle=ND.accent+'17';c.fill();c.lineWidth=1;c.strokeStyle=ND.accent+'70';c.stroke();c.font=fnt(sz,700);c.fillStyle=ND.accent;c.direction='rtl';c.textAlign='center';c.fillText(lab,XL+w/2,yy+19)});
-    I.coverLk={x:XL,y:yy,w,h,to:0};ops.lk.push(I.coverLk)}
   rich([{t:'דוח עבור חודש '+mName(I.m),b:1}],15);
   rich([{t:'כתובת האתר: '},{t:P.address,b:1}],15);
   if(P.developer)rich([{t:'יזם: '+P.developer,b:1}],15);
