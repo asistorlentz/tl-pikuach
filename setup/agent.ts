@@ -119,7 +119,7 @@ async function pricing(key: string, auth: string, apikey: string, info: string) 
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model: MODEL, max_tokens: 600, system: PSYSTEM, tools: PTOOLS, tool_choice: { type: "any" }, messages }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 600, system: PSYSTEM, tools: PTOOLS, tool_choice: { type: "auto" }, messages }),
     });
     const j: any = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(j?.error?.message || `anthropic ${r.status}`);
