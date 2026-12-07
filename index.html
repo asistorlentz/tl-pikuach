@@ -728,6 +728,11 @@ function subscribe(pid){
   S.db.collection(b+'reports').onSnapshot(q=>{s.rd.reports=1;s.reps=new Map(q.docs.map(d=>[d.id,{...d.data(),id:d.id}]));if(view()==='archive'||view()==='all')render()},()=>{});
   S.db.collection(b+'links').onSnapshot(q=>{s.rd.links=1;for(const d of q.docs){const v=d.data();if(v&&v.src&&/^https:\/\//.test(v.url||''))s.links.set(v.src,v)}},()=>{});
 }
+/* the tracking screen is reachable from everywhere; from the projects screen it first asks which project */
+document.addEventListener('click',async ev=>{const a=ev.target.closest('#trLink');if(!a||(view()!=='home'&&S.pid))return;ev.preventDefault();const pp=$('#userPop');if(pp)pp.hidden=true;
+  const L=[...S.plist].map(([id,x])=>({id,lab:[x.address,x.city].filter(Boolean).join(', ')||'פרויקט ללא כתובת'})).sort((a,b)=>a.lab.localeCompare(b.lab,'he'));
+  const pr=pickFrom(L.map(x=>x.lab),'','פרויקט',1);const q=$('#topQ');if(q)q.placeholder='חיפוש פרויקט…';const v=await pr;const p=v&&L.find(x=>x.lab===v);if(!p)return;
+  openProject(p.id);setTimeout(()=>{location.hash='#trends'},0)});
 function openProject(pid,pick){
   flush();S.pid=pid;S.hid='';S.monthUser=0;const s=st(pid);S.meta=s.meta;S.dbEnt=s.dbEnt;S.edit=null;S.draft={sec:'ext',apt:'',photos:[]};S.openApt=-1;
   try{localStorage.setItem('tl.pid',pid);localStorage.setItem('tl.hid','')}catch(_){}
@@ -829,14 +834,14 @@ const linkLater=(src,name,type)=>{if(S.mcp&&src&&!/^data:/.test(src))publish(src
 const view=()=>{const h=location.hash.slice(1);if(h==='design'||h==='templates'||h==='all')return h;return !S.pid||!h?'home':h};
 function drawHeader(home){
   const ho=!home&&!!S.hid;
-  $('#nav').hidden=home;$('#monthBtn').hidden=home||ho;$('#typeBtn').hidden=home;$('#archBtn').hidden=true;$('#archLink').hidden=$('#trLink').hidden=home||!S.pid;
+  $('#nav').hidden=home;$('#monthBtn').hidden=home||ho;$('#typeBtn').hidden=home;$('#archBtn').hidden=true;$('#archLink').hidden=home||!S.pid;$('#trLink').hidden=false;
   document.querySelectorAll('nav a').forEach(a=>a.hidden=!a.classList.contains('any')&&a.classList.contains('hn')!==ho);
   if(!home)$('#typeTxt').textContent=ho?hoLabel(HO()):'דוח חודשי';
   $('#hAddr').textContent=home?'ט.ל הנדסה · דוחות פיקוח':(proj().address||'פרויקט חדש');
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=65;
+const APPV=66;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
