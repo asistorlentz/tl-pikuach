@@ -114,6 +114,16 @@ main.chatv{padding:0}
 .wapill textarea{flex:1;border:0;background:none;resize:none;font:inherit;font-size:16px;line-height:1.4;padding:9px 4px;max-height:140px;min-height:0;box-shadow:none;outline:none;color:inherit}
 .wasend{width:46px;height:46px;border-radius:50%;border:0;background:#00a884;color:#fff;display:grid;place-items:center;flex:none;cursor:pointer}.wasend svg{width:22px;height:22px}.wasend.rec{background:#c8102e;animation:recp 1.2s infinite}.wasend[disabled]{opacity:.5}
 @keyframes recp{50%{box-shadow:0 0 0 8px #c8102e33}}
+.wanew{display:inline-flex;align-items:center;gap:5px;border:0;border-radius:18px;padding:7px 12px;background:#00a884;color:#fff;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;flex:none;box-shadow:0 1px 4px #00a88455}.wanew svg{width:17px;height:17px}
+.waedit{position:absolute;top:4px;inset-inline-start:-34px;width:28px;height:28px;border-radius:50%;border:0;background:light-dark(#ffffffcc,#202c33cc);color:light-dark(#54656f,#aebac1);display:grid;place-items:center;cursor:pointer;opacity:.75}.waedit svg{width:15px;height:15px}.waedit:hover{opacity:1}
+.wab.out{margin-inline-start:34px}
+.waeb{display:flex;align-items:center;gap:10px;padding:6px 12px;background:light-dark(#f0f2f5,#202c33);border-top:1px solid light-dark(#dde1e5,#2a3942)}.waeb>span{color:#00a884}.waeb>span svg{width:18px;height:18px}.waeb div{flex:1;display:flex;flex-direction:column;line-height:1.25}.waeb small{font-size:12px;color:light-dark(#667781,#8696a0)}
+.warec{display:flex;align-items:center;gap:10px;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));background:light-dark(#f0f2f5,#202c33)}
+.recdot{width:12px;height:12px;border-radius:50%;background:#e53935;animation:recb 1s infinite}@keyframes recb{50%{opacity:.25}}
+.warec b{font-variant-numeric:tabular-nums;min-width:38px}.recw{flex:1;display:flex;align-items:center;gap:3px;height:28px;overflow:hidden}.recw i{width:3px;height:4px;border-radius:2px;background:#00a884;transition:height .1s}
+.warec .wasend{font-size:22px;font-weight:800}
+.wac[hidden]{display:none}
+.wacap{padding:6px 14px;background:light-dark(#f0f2f5,#202c33);font-size:14.5px;color:light-dark(#3b4a54,#d1d7db);max-height:84px;overflow:auto}.wacap[hidden]{display:none}
 .wamenu{position:absolute;bottom:62px;inset-inline-start:10px;background:light-dark(#fff,#233138);border-radius:14px;box-shadow:0 6px 24px #0003;padding:8px;display:grid;grid-template-columns:repeat(3,76px);gap:6px;z-index:3}
 .wamenu[hidden]{display:none}.wamenu label,.wamenu button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12.5px;border:0;background:none;font-family:inherit;cursor:pointer;color:inherit;padding:4px}
 .wamenu span{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:20px}.wamenu span svg{width:22px;height:22px}
@@ -892,7 +902,7 @@ async function publish(src,name,type){
 }
 const linkLater=(src,name,type)=>{if(S.mcp&&src&&!/^data:/.test(src))publish(src,name,type).catch(()=>{})};
 /* ---------- views ---------- */
-const view=()=>{const h=location.hash.slice(1);if(h==='design'||h==='templates'||h==='all')return h;return !S.pid||!h?'home':h};
+const view=()=>{const h=location.hash.slice(1);if(h==='design'||h==='templates'||h==='all'||h==='ask'||h==='qa')return h;return !S.pid||!h?'home':h};
 function drawHeader(home){
   const ho=!home&&!!S.hid;
   $('#nav').hidden=home;$('#monthBtn').hidden=home||ho;$('#typeBtn').hidden=home;$('#archBtn').hidden=true;$('#archLink').hidden=home||!S.pid;$('#trLink').hidden=false;
@@ -902,7 +912,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=77;
+const APPV=78;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1500,10 +1510,10 @@ function vAsk(){
     stop:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
     send:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 20.5 21 12 3 3.5l2.5 7L15 12l-9.5 1.5z" transform="scale(-1 1) translate(-24 0)"/></svg>',
     bot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H9l-5 4z"/><path d="M9.5 9a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1M12 14.5h.01"/></svg>'};
-  const fmtA=t=>{const l=esc(t||'').split('\n');return `<b class="bl">${l[0]||''}</b>`+(l.length>1?'<br>'+l.slice(1).join('<br>'):'')};
+  const fmtA=t=>{const l=esc(t||'').split('\n');return `<b class="bl">${l[0]||''}</b>`+l.slice(1).join('<br>')};
   const contr=x=>/קבלני/.test(x.src||'');
   const bub=m=>m.role==='user'
-    ?`<div class="wab out">${(m.thumbs||[]).length?`<div class="athumbs">${m.thumbs.map(t=>`<img src="data:image/jpeg;base64,${t}" alt="">`).join('')}</div>`:''}${(m.files||[]).map(f=>`<div class="wafile">📎 ${esc(f)}</div>`).join('')}${m.text?`<div>${esc(m.text).replace(/\n/g,'<br>')}</div>`:''}<span class="wat">${hm(m.ts)}</span></div>`
+    ?`<div class="wab out" data-mi="${m.i}">${S.askBusy?'':`<button class="waedit" data-aedit="${m.i}" aria-label="ערוך הודעה" title="ערוך">${IC.neu}</button>`}${(m.thumbs||[]).length?`<div class="athumbs">${m.thumbs.map(t=>`<img src="data:image/jpeg;base64,${t}" alt="">`).join('')}</div>`:''}${(m.files||[]).map(f=>`<div class="wafile">📎 ${esc(f)}</div>`).join('')}${m.text?`<div>${esc(m.text).replace(/\n/g,'<br>')}</div>`:''}<span class="wat">${hm(m.ts)}</span></div>`
     :m.err?`<div class="wab in err"><div>${esc(m.err)}</div><button class="btn sm" data-aretry>נסה שוב</button><span class="wat">${hm(m.ts)}</span></div>`
     :`<div class="wab in"><div class="watxt">${fmtA(m.text)}</div>
       ${(m.prices||[]).length?`<div class="aprice"><b>💰 מחירים מהמחירון (12/2026)</b>${m.prices.map(x=>`<div>${esc(x.descr)} <span class="cmut">(סעיף ${esc(x.code)})</span> – <b>${nis(x.price)} ₪</b> ל${esc(x.unit)}${contr(x)?' <span class="wasrc">מחיר קבלני, ללא אחוזי קבלן ראשי</span>':''}</div>`).join('')}</div>`:''}
@@ -1514,26 +1524,28 @@ function vAsk(){
   const has=!!((S.askDraft||'').trim()||S.askAtt.length);
   $('#main').innerHTML=`<div class="wa" id="wa"><h2 class="sr-only">שאל שאלה</h2>
    <div class="wah"><span class="waav">${IC.bot}</span><div class="wan"><b>סוכן ט.ל הנדסה</b><small>${S.askBusy?'מקליד…':'תקנים · ספר כחול · מחירוני דקל'}</small></div>
-    <a class="waic" href="#qa" title="ארכיון שאלות סוכן" aria-label="ארכיון שאלות סוכן">${IC.arch}</a><button class="waic" id="askNew" title="שיחה חדשה" aria-label="שיחה חדשה">${IC.neu}</button></div>
-   <div class="wam" id="waM">${cur&&cur.msgs.length?cur.msgs.map(bub).join(''):welcome}${S.askBusy?'<div class="wab in"><span class="athinking"><i></i><i></i><i></i></span> <span class="cmut">בודק בתקנים ובמחירונים…</span></div>':''}</div>
+    <a class="waic" href="#qa" title="ארכיון שאלות סוכן" aria-label="ארכיון שאלות סוכן">${IC.arch}</a><button class="wanew" id="askNew" title="שאלה חדשה">${IC.neu}<span>שאלה חדשה</span></button></div>
+   <div class="wam" id="waM">${cur&&cur.msgs.length?cur.msgs.map((m,i)=>bub({...m,i})).join(''):welcome}${S.askBusy?'<div class="wab in"><span class="athinking"><i></i><i></i><i></i></span> <span class="cmut">בודק בתקנים ובמחירונים…</span></div>':''}</div>
    ${S.askAtt.length?`<div class="waatt">${S.askAtt.map((a,i)=>`<span class="achip">${a.thumb?`<img src="data:image/jpeg;base64,${a.thumb}" alt="">`:''}${esc(a.label)}<button class="x" data-arm="${i}" aria-label="הסר">×</button></span>`).join('')}</div>`:''}
+   ${S.askEdit!=null?`<div class="waeb"><span>${IC.neu}</span><div><b>עריכת הודעה</b><small>השאלה תישלח מחדש, והתשובות שאחריה יוחלפו</small></div><button class="waic" id="askEditX" aria-label="בטל עריכה">✕</button></div>`:''}
+   ${S.askRec?`<div class="wacap" id="recTxt" hidden></div><div class="warec"><button class="waic" id="askRecX" aria-label="בטל הקלטה" title="בטל">🗑️</button><span class="recdot"></span><b id="recT">0:00</b><span class="recw" id="recW">${'<i></i>'.repeat(24)}</span><button class="wasend" id="askRecStop" aria-label="סיים הקלטה" title="סיים">✓</button></div>`:''}
    <div class="wamenu" id="waMenu" hidden>
     <label><span style="background:#d3396d">${IC.cam}</span>מצלמה<input type="file" hidden accept="image/*" capture="environment" data-af="cam"></label>
     <label><span style="background:#e0662c">🎥</span>וידאו<input type="file" hidden accept="video/*" capture="environment" data-af="vid"></label>
     <label><span style="background:#7f66ff">🖼️</span>גלריה<input type="file" hidden multiple accept="image/*,video/*" data-af="gal"></label>
     <label><span style="background:#5157ae">📄</span>מסמך PDF<input type="file" hidden accept="application/pdf" data-af="pdf"></label>
     <button id="askLink"><span style="background:#0795dc">🔗</span>קישור</button></div>
-   <div class="wac"><div class="wapill"><button class="waic" id="waClip" aria-label="צירוף" title="צירוף">${IC.clip}</button>
+   <div class="wac"${S.askRec?' hidden':''}><div class="wapill"><button class="waic" id="waClip" aria-label="צירוף" title="צירוף">${IC.clip}</button>
      <textarea id="askQ" rows="1" placeholder="${S.askRec?'מקשיב… דבר עכשיו':'הקלד שאלה'}" aria-label="השאלה">${esc(S.askDraft||'')}</textarea>
      <label class="waic" title="צילום" aria-label="צילום">${IC.cam}<input type="file" hidden accept="image/*" capture="environment" data-af="cam"></label></div>
-    <button class="wasend${S.askRec?' rec':''}" id="${has&&!S.askRec?'askSend':'askMic'}" aria-label="${S.askRec?'עצור הקלטה':has?'שלח':'הקלטה'}"${S.askBusy&&has?' disabled':''}>${S.askRec?IC.stop:has?IC.send:IC.mic}</button></div>
+    <button class="wasend" id="${has?'askSend':'askMic'}" aria-label="${has?'שלח':'הקלטה קולית'}" title="${has?'שלח':'הקלטה קולית'}"${S.askBusy&&has?' disabled':''}>${has?IC.send:IC.mic}</button></div>
   </div>`;
   const M=$('#main'),q=$('#askQ'),box=$('#waM');
   const fit=()=>{const w=$('#wa');if(!w)return;const top=w.getBoundingClientRect().top,nav=document.querySelector('nav'),nb=nav&&getComputedStyle(nav).position==='fixed'&&nav.offsetHeight?nav.offsetHeight:0,vh=window.visualViewport?visualViewport.height:innerHeight;w.style.height=Math.max(320,vh-top-nb)+'px'};
   fit();if(!S.askFitOn){S.askFitOn=1;const re=()=>{if(view()==='ask'){const w=$('#wa');if(w){const top=w.getBoundingClientRect().top,nav=document.querySelector('nav'),nb=nav&&getComputedStyle(nav).position==='fixed'&&nav.offsetHeight?nav.offsetHeight:0,vh=window.visualViewport?visualViewport.height:innerHeight;w.style.height=Math.max(320,vh-top-nb)+'px';const b=$('#waM');if(b)b.scrollTop=b.scrollHeight}}};addEventListener('resize',re);if(window.visualViewport)visualViewport.addEventListener('resize',re)}
   box.scrollTop=box.scrollHeight;
   const grow=()=>{q.style.height='auto';q.style.height=Math.min(140,q.scrollHeight)+'px'};grow();
-  const sendBtn=()=>{const b=$('.wasend');if(!b||S.askRec)return;const h=!!((S.askDraft||'').trim()||S.askAtt.length);b.id=h?'askSend':'askMic';b.innerHTML=h?IC.send:IC.mic;b.setAttribute('aria-label',h?'שלח':'הקלטה');b.disabled=!!(S.askBusy&&h)};
+  const sendBtn=()=>{const b=$('.wac .wasend');if(!b||S.askRec)return;const h=!!((S.askDraft||'').trim()||S.askAtt.length);b.id=h?'askSend':'askMic';b.innerHTML=h?IC.send:IC.mic;b.setAttribute('aria-label',h?'שלח':'הקלטה');b.disabled=!!(S.askBusy&&h)};
   M.oninput=ev=>{if(ev.target.id==='askQ'){S.askDraft=ev.target.value;grow();sendBtn()}};
   M.onkeydown=ev=>{if(ev.target.id==='askQ'&&ev.key==='Enter'&&!ev.shiftKey&&matchMedia('(pointer:fine)').matches){ev.preventDefault();sendAsk()}};
   M.onchange=async ev=>{const t=ev.target;if(!t.dataset.af||!t.files.length)return;const files=[...t.files];t.value='';$('#waMenu').hidden=true;
@@ -1549,24 +1561,43 @@ function vAsk(){
     if(!t.closest('#waMenu')){const m=$('#waMenu');if(m&&!m.hidden)m.hidden=true}
     const rm=t.closest('[data-arm]');if(rm){S.askAtt.splice(+rm.dataset.arm,1);vAsk();return}
     const ex=t.closest('[data-aex]');if(ex){S.askDraft=ex.textContent;sendAsk();return}
-    if(t.closest('#askNew')){if(S.askBusy)return;stopRec();S.askCur='';try{localStorage.setItem('tl.askCur','')}catch(_){}S.askAtt=[];S.askDraft='';vAsk();return}
+    if(t.closest('#askNew')){if(S.askBusy)return;stopRec(false);S.askEdit=null;S.askCur='';try{localStorage.setItem('tl.askCur','')}catch(_){}S.askAtt=[];S.askDraft='';vAsk();return}
     if(t.closest('#askLink')){$('#waMenu').hidden=true;const u=prompt('הדבק קישור (דף, תמונה או PDF):','');if(u==null)return;const v=u.trim();if(!v)return;
       if(!/^https:\/\//i.test(v)){toast('צריך קישור שמתחיל ב-https://');return}S.askAtt=S.askAtt.filter(a=>!a.link);S.askAtt.push({label:'🔗 '+v.replace(/^https:\/\/(www\.)?/,'').slice(0,40),link:v});vAsk();return}
-    if(t.closest('#askMic')){S.askRec?stopRec():startRec();return}
+    if(t.closest('#askMic')){startRec();return}
+    if(t.closest('#askRecStop')){stopRec(true);return}
+    if(t.closest('#askRecX')){stopRec(false);return}
+    const ed=t.closest('[data-aedit]');if(ed){if(S.askBusy)return;const th=askAll().find(x=>x.id===S.askCur),m=th&&th.msgs[+ed.dataset.aedit];if(!m)return;
+      S.askEdit=+ed.dataset.aedit;S.askDraft=m.text||'';if((m.thumbs||[]).length||(m.files||[]).length)toast('הקבצים שצורפו לא יישלחו שוב – אפשר לצרף אותם מחדש');vAsk();const qq=$('#askQ');if(qq){qq.focus();qq.setSelectionRange(qq.value.length,qq.value.length)}return}
+    if(t.closest('#askEditX')){S.askEdit=null;S.askDraft='';vAsk();return}
     if(t.closest('#askSend')){sendAsk();return}
     if(t.closest('[data-aretry]')){const all=askAll(),th=all.find(x=>x.id===S.askCur);if(th&&th.msgs.length&&th.msgs[th.msgs.length-1].err){th.msgs.pop();askPut(all)}sendAsk();return}
     const cp=t.closest('[data-acopy]');if(cp){const m=cp.closest('.wab');try{await navigator.clipboard.writeText(m.querySelector('.watxt').innerText+(m.querySelector('.aprice')?'\n'+m.querySelector('.aprice').innerText:''));toast('הועתק ✓')}catch(_){toast('ההעתקה לא הצליחה')}return}
     const sh=t.closest('[data-ashare]');if(sh){const m=sh.closest('.wab');try{await navigator.share({title:'תשובת הסוכן – ט.ל הנדסה',text:m.querySelector('.watxt').innerText+(m.querySelector('.aprice')?'\n'+m.querySelector('.aprice').innerText:'')})}catch(_){}return}};
-  function stopRec(){if(S.askRecog){try{S.askRecog.stop()}catch(_){}}S.askRecog=null;if(S.askRec){S.askRec=false;if(view()==='ask')vAsk()}}
-  function startRec(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('הקלטה לא נתמכת כאן – אפשר ללחוץ על המיקרופון שבמקלדת');q.focus();return}
-    const r=new SR();r.lang='he-IL';r.continuous=true;r.interimResults=true;const base=(S.askDraft||'').trim();let fin='';
-    r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else tmp+=x[0].transcript}S.askDraft=[base,(fin+tmp).trim()].filter(Boolean).join(' ');const el=$('#askQ');if(el){el.value=S.askDraft;el.style.height='auto';el.style.height=Math.min(140,el.scrollHeight)+'px'}};
-    r.onerror=e=>{toast(e.error==='not-allowed'?'צריך לאשר גישה למיקרופון':'ההקלטה נעצרה');stopRec()};r.onend=()=>{if(S.askRec)stopRec()};
-    try{r.start();S.askRecog=r;S.askRec=true;vAsk()}catch(_){toast('ההקלטה לא התחילה')}}
-  async function sendAsk(){if(S.askBusy)return;stopRec();const text=(S.askDraft||'').trim(),att=S.askAtt;
+  function stopRec(keep){const st=S.askRecSt;S.askRecSt=null;if(S.askRecog){try{S.askRecog.stop()}catch(_){}}S.askRecog=null;
+    if(st)clearInterval(st.tm);
+    if(!S.askRec)return;S.askRec=false;
+    if(keep===false){S.askDraft=st?st.base:S.askDraft}
+    else if(st){const said=(S.askDraft||'').slice((st.base||'').length).trim();if(!said)toast('לא נקלט דיבור – נסה שוב, קרוב יותר לטלפון')}
+    if(view()==='ask'){vAsk();const qq=$('#askQ');if(qq&&keep!==false&&(S.askDraft||'').trim()){qq.focus();qq.setSelectionRange(qq.value.length,qq.value.length)}}}
+  async function startRec(){if(S.askRec)return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+    if(!SR){toast('הקלטה לא נתמכת בדפדפן הזה – אפשר ללחוץ על המיקרופון שבמקלדת');const qq=$('#askQ');if(qq)qq.focus();return}
+    const base=(S.askDraft||'').trim()?(S.askDraft||'').trim()+' ':'';const st={base,t0:Date.now(),sr:true,lvl:0};
+    // speech recognition only (opening the microphone a second time blocks it on Android); the bars follow the recognised speech
+    const r=new SR();r.lang='he-IL';r.continuous=true;r.interimResults=true;let fin='';
+    r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else tmp+=x[0].transcript}S.askDraft=base+(fin+tmp).trim();st.lvl=1;const c=$('#recTxt');if(c){c.textContent=(fin+tmp).trim();c.hidden=false}};
+    r.onspeechstart=()=>{st.lvl=1};
+    r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){toast('צריך לאשר גישה למיקרופון');stopRec(false)}else if(e.error==='audio-capture'){toast('המיקרופון לא זמין');stopRec(false)}};
+    r.onend=()=>{if(S.askRec&&S.askRecog===r){try{r.start()}catch(_){}}};  // Android stops after a pause – keep listening until the user ends
+    try{r.start();S.askRecog=r}catch(_){toast('ההקלטה לא התחילה');return}
+    S.askRecSt=st;S.askRec=true;vAsk();
+    st.tm=setInterval(()=>{const el=$('#recT');if(!el)return;const sec=Math.floor((Date.now()-st.t0)/1000);el.textContent=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
+      const w=$('#recW');if(w){st.lvl*=.82;const bars=w.children;for(let i=0;i<bars.length;i++){const v=st.lvl*(.35+.65*Math.abs(Math.sin(Date.now()/170+i*1.7)));bars[i].style.height=(4+v*22)+'px'}}
+      if(sec>=180)stopRec(true)},120)}
+  async function sendAsk(){if(S.askBusy)return;if(S.askRec)stopRec(true);const text=(S.askDraft||'').trim(),att=S.askAtt;
     if(!text&&!att.length){toast('כתוב שאלה או צרף תמונה');return}
     if(!navigator.onLine){toast('אין קליטה – השאלה נשארת כאן, שלח כשתחזור קליטה');return}
-    const all=askAll();let th=S.askCur&&all.find(x=>x.id===S.askCur);if(!th){th={id:uid(),ts:Date.now(),msgs:[]};all.unshift(th);S.askCur=th.id;try{localStorage.setItem('tl.askCur',th.id)}catch(_){}}
+    const all=askAll();let th=S.askCur&&all.find(x=>x.id===S.askCur);if(th&&S.askEdit!=null){th.msgs=th.msgs.slice(0,S.askEdit);S.askEdit=null}if(!th){th={id:uid(),ts:Date.now(),msgs:[]};all.unshift(th);S.askCur=th.id;try{localStorage.setItem('tl.askCur',th.id)}catch(_){}}
     const history=th.msgs.filter(m=>!m.err).map(m=>({role:m.role,text:m.text||''}));
     const imgs=att.flatMap(a=>a.imgs||[]),vf=att.filter(a=>a.vid).reduce((n,a)=>n+a.imgs.length,0);
     const um={role:'user',ts:Date.now(),text,thumbs:att.filter(a=>a.thumb).map(a=>a.thumb).slice(0,6),files:att.filter(a=>a.pdf||a.link).map(a=>a.name||a.link)};
