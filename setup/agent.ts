@@ -1,4 +1,5 @@
 // Supabase Edge Function "agent" – short repair recommendation for a site finding,
+// a free field question with photos / video frames / PDF / link (mode:"ask"),
 // on request (mode:"price") a cost estimate from the tenant-changes price list (table price_items),
 // plus (when one truly applies) a verbatim quote from the standards library (table std_clauses).
 // Secrets: ANTHROPIC_API_KEY (required), AGENT_MODEL (optional).
@@ -179,6 +180,104 @@ async function catalog(auth: string, apikey: string, terms: string[]) {
   return (await r.json().catch(() => [])) as { num: string; part: string; title: string; in_library: boolean }[];
 }
 
+// ---------- field question ("שאל שאלה"): free question + photos / video frames / PDF / link → reasoned opinion ----------
+const ASYSTEM = `אתה יועץ הנדסי בשטח למפקחי בנייה של חברת ט.ל הנדסה (פיקוח דיירים בתמ"א 38, פינוי-בינוי והתחדשות עירונית בישראל).
+המפקח עומד באתר ושואל שאלה מהירה – "האם מה שעשו פה תקין?", "כמה עולה להזיז נקודת חשמל?", "כמה עולה לפרק את האריחים?" וכד'. לפעמים מצורפים תמונות, פריימים מסרטון, תוכנית PDF או תוכן מקישור.
+
+כלים:
+- search_standards – ספריית התקנים של המשרד: תקנים ישראליים, תקנות התכנון והבנייה, המפרט הכללי (הספר הכחול) ומדריך דקל. חפש 3–8 מילים בעברית בצורה בסיסית (בלי ה/ו/ב/ל/מ בתחילת מילה). מותר לחפש כמה פעמים.
+- find_standard – קטלוג שמות התקנים, כשצריך לזהות איזה ת"י חל.
+- search_prices – מחירוני דקל (מחירים מעודכנים ל-12/2026). לשאלות עלות בלבד.
+
+איך לענות:
+- עברית מקצועית וקצרה – המפקח בשטח, בטלפון. טקסט רגיל, בלי markdown, בלי טבלאות וכוכביות.
+- שורה ראשונה: השורה התחתונה (למשל "נראה לא תקין – …" / "אומדן: כ-… ₪" / "צריך לבדוק …").
+- אחריה 2–5 שורות נימוק קצרות: מה רואים בתמונה/בתוכנית, מה הדרישה, מה לעשות.
+- בסוף שורה שמתחילה ב"מקורות:" – תקן וסעיף (למשל: ת"י 1555 חלק 3 סעיף 2.4) או סעיף מחירון (קוד). רק מה שבאמת הוחזר מהכלים.
+- ציטוט מתקן – רק העתקה מדויקת מתוך body שהוחזר, במירכאות, קצר. מחיר – רק כפי שהוחזר מ-search_prices, עם הקוד והיחידה; אם צריך כמות שלא ידועה – תן מחיר ליחידה ואמור מה הכמות שצריך למדוד.
+- אם לא נמצא סעיף או מחיר מתאים – אמור זאת בפשטות; אל תמציא מידות, ערכים, מספרי סעיפים או מחירים.
+- אם התמונה לא מספיקה כדי לקבוע – אמור מה צריך לצלם/למדוד/לבדוק.
+- מערכות (חשמל, גז, מים, ביוב, מעליות, כיבוי אש) – ציין שנדרשת בדיקה של בעל מקצוע מוסמך.`;
+const ATOOLS = [TOOLS[0], TOOLS[1], { ...PTOOLS[0], description: "חיפוש במחירוני דקל (מחיר מעודכן 12/2026). מחזיר עד 10 סעיפים." }];
+const privHost = (h: string) => /^(localhost|.*\.local|.*\.internal)$/i.test(h) || /^\d+\.\d+\.\d+\.\d+$/.test(h) || h.includes(":");
+async function fetchLink(url: string): Promise<any[]> {
+  let u: URL;
+  try { u = new URL(url); } catch { return [{ type: "text", text: `קישור לא תקין: ${url}` }]; }
+  if (u.protocol !== "https:" || privHost(u.hostname)) return [{ type: "text", text: `הקישור לא נפתח (רק https לאתר ציבורי): ${url}` }];
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 9000);
+    const r = await fetch(u.href, { signal: ctl.signal, redirect: "follow", headers: { "User-Agent": "Mozilla/5.0 TL-Engineering-Agent" } });
+    clearTimeout(tm);
+    if (!r.ok) return [{ type: "text", text: `הקישור החזיר שגיאה ${r.status}: ${url}` }];
+    const ct = (r.headers.get("content-type") || "").toLowerCase();
+    const buf = new Uint8Array(await r.arrayBuffer());
+    if (buf.length > 4_500_000) return [{ type: "text", text: `הקובץ בקישור גדול מדי לניתוח: ${url}` }];
+    const b64 = () => { let s = ""; for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000)); return btoa(s); };
+    if (ct.startsWith("image/") && /jpeg|png|gif|webp/.test(ct)) return [{ type: "image", source: { type: "base64", media_type: ct.split(";")[0], data: b64() } }, { type: "text", text: `(תמונה מהקישור ${url})` }];
+    if (ct.includes("pdf")) return [{ type: "document", source: { type: "base64", media_type: "application/pdf", data: b64() } }, { type: "text", text: `(PDF מהקישור ${url})` }];
+    const html = new TextDecoder().decode(buf);
+    const title = (html.match(/<title[^>]*>([^<]*)/i) || [])[1] || "";
+    const txt = html.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\s+/g, " ").trim().slice(0, 12000);
+    return [{ type: "text", text: `תוכן מהקישור ${url}${title ? ` (${title.trim()})` : ""}:\n${txt || "(אין טקסט קריא – ייתכן שהדף דורש התחברות)"}` }];
+  } catch { return [{ type: "text", text: `לא הצלחתי לפתוח את הקישור: ${url}` }]; }
+}
+async function ask(key: string, auth: string, apikey: string, b: any) {
+  const imgs = (b.images || []).filter((x: any) => typeof x === "string" && x.length < 6_000_000).slice(0, 8);
+  const pdfs = (b.pdfs || []).filter((x: any) => typeof x === "string" && x.length < 6_500_000).slice(0, 2);
+  const hist = (b.history || []).filter((h: any) => h && typeof h.text === "string").slice(-8);
+  const content: any[] = [];
+  for (const d of pdfs) content.push({ type: "document", source: { type: "base64", media_type: "application/pdf", data: d } });
+  imgs.forEach((d: string) => content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: d } }));
+  if (b.link) content.push(...await fetchLink(String(b.link).trim()));
+  const ctx = [b.ctx?.address ? `פרויקט: ${b.ctx.address}` : "", b.ctx?.ptype ? `סוג הפרויקט: ${b.ctx.ptype}` : "",
+    b.vframes ? `מתוך התמונות, ${b.vframes} הן פריימים מסרטון שצילם המפקח (לפי הסדר).` : ""].filter(Boolean).join("\n");
+  content.push({ type: "text", text: `${ctx ? ctx + "\n" : ""}שאלת המפקח: ${(b.q || "").trim() || "(בלי טקסט – התבסס על המצורף)"}` });
+  const messages: any[] = [];
+  for (const h of hist) messages.push({ role: h.role === "agent" ? "assistant" : "user", content: String(h.text).slice(0, 4000) });
+  while (messages.length && messages[0].role !== "user") messages.shift();
+  for (let i = messages.length - 1; i > 0; i--) if (messages[i].role === messages[i - 1].role) messages.splice(i, 1);
+  if (messages.length && messages[messages.length - 1].role === "user") messages.pop();
+  messages.push({ role: "user", content });
+  const seenP = new Map<string, Price>(); const seenC = new Map<string, Clause>();
+  let text = "";
+  for (let turn = 0; turn < 7; turn++) {
+    const last = turn === 6;
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json" },
+      body: JSON.stringify({ model: MODEL, max_tokens: 1400, system: ASYSTEM, ...(last ? {} : { tools: ATOOLS, tool_choice: { type: "auto" } }), messages }),
+    });
+    const j: any = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j?.error?.message || `anthropic ${r.status}`);
+    messages.push({ role: "assistant", content: j.content });
+    const results: any[] = [];
+    for (const c of j.content || []) {
+      if (c.type !== "tool_use") continue;
+      if (c.name === "search_standards") {
+        const rows = await search(auth, apikey, c.input?.terms || []);
+        rows.forEach((x) => seenC.set(x.id, x));
+        results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map((x) => ({ id: x.id, standard: stdLabel(x), clause: x.clause, title: x.title, normative: x.normative, body: (x.body || "").slice(0, 1800) })) : "לא נמצאו סעיפים") });
+      } else if (c.name === "find_standard") {
+        const rows = await catalog(auth, apikey, c.input?.terms || []);
+        results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map((x) => ({ standard: `ת"י ${x.num}${x.part ? ` חלק ${x.part}` : ""} – ${x.title}`, in_library: x.in_library })) : "לא נמצאו תקנים") });
+      } else if (c.name === "search_prices") {
+        const rows = await priceSearch(auth, apikey, c.input?.terms || []);
+        rows.forEach((x) => seenP.set(x.code, x));
+        results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map((x) => ({ code: x.code, source: "מחירון דקל לשינויי דיירים", subchapter: x.subchapter, descr: x.descr, unit: x.unit, price: x.price_now, group: x.grp })) : "לא נמצאו סעיפים") });
+      } else results.push({ type: "tool_result", tool_use_id: c.id, content: "כלי לא קיים" });
+    }
+    if (!results.length) { text = (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim(); break; }
+    messages.push({ role: "user", content: results });
+  }
+  if (!text) throw new Error("empty");
+  // verified sources for the app: price items whose code appears in the answer (values from the table), clauses whose number appears
+  const prices = [...seenP.values()].filter((x) => text.includes(x.code)).slice(0, 6)
+    .map((x) => ({ code: x.code, descr: x.descr, unit: x.unit, price: Number(x.price_now), month: x.price_month, src: "מחירון דקל לשינויי דיירים" }));
+  const clauses = [...seenC.values()].filter((x) => x.clause && text.includes(x.clause) && (text.includes(x.std) || text.includes(stdLabel(x)))).slice(0, 6)
+    .map((x) => ({ std: stdLabel(x), clause: x.clause, title: x.title || "" }));
+  return { text, prices, clauses };
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
@@ -190,8 +289,12 @@ Deno.serve(async (req) => {
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json({ error: "missing ANTHROPIC_API_KEY" }, 503);
 
-  let b: { kind?: string; loc?: string; spot?: string; text?: string; images?: string[]; nocite?: boolean; mode?: string; rec?: string };
+  let b: { kind?: string; loc?: string; spot?: string; text?: string; images?: string[]; nocite?: boolean; mode?: string; rec?: string; [k: string]: any };
   try { b = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+  if (b.mode === "ask") {
+    try { return json({ ...(await ask(key, auth, apikey, b)), model: MODEL }); }
+    catch (e) { return json({ error: String((e as Error).message || e) }, 502); }
+  }
   if (b.mode === "price") {
     const pinfo = [
       `סוג: ${KIND[b.kind || ""] || "ממצא בדוח פיקוח"}`,

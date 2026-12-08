@@ -87,6 +87,29 @@ table.t th{font-size:13px;color:var(--mute)}
 .dpg .crow{margin:0}.dpg .crow>.fhead{align-items:center}
 .aip{margin-top:6px;padding:6px 8px;border-radius:8px;background:light-dark(#eef7ee,#13301a);font-size:13.5px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}.aip span{flex:1 1 220px}
 .aibtn2{margin-top:6px;font-size:13.5px;min-height:32px;padding:4px 12px}
+.askbtn{display:inline-flex;align-items:center;gap:6px;margin-inline-start:auto;padding:7px 14px;border-radius:999px;font-weight:800;font-size:14.5px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#1c6fb5,#7a4fd0);box-shadow:0 2px 10px #5b3d9955;white-space:nowrap}
+.askbtn svg{width:19px;height:19px}.askbtn[aria-current]{outline:2px solid #fff;outline-offset:-4px}
+@media(max-width:600px){.askbtn{padding:6px 10px;font-size:13px;gap:4px}.askbtn span{display:inline}}
+.askv{display:flex;flex-direction:column;gap:10px;padding-bottom:12px}
+.askv h1{font-size:21px;margin:4px 0 0}.askv .note{margin:0}
+.amsg{border-radius:14px;padding:10px 12px;line-height:1.55;font-size:15px;word-break:break-word}
+.amsg.u{background:light-dark(#e6f0fb,#13263b);align-self:flex-end;max-width:92%}
+.amsg.a{background:var(--card);border:1px solid var(--line)}.amsg.a b.bl{display:block;font-size:15.5px;margin-bottom:4px;color:light-dark(#3c2a78,#cdbdf7)}
+.amsg.err{border-color:#c8102e;color:#8a0c1f}
+.athumbs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.athumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px}
+.achip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:10px;padding:4px 6px;background:var(--card);font-size:12.5px;max-width:100%}
+.achip img{width:44px;height:44px;object-fit:cover;border-radius:6px}.achip .x{border:0;background:none;font-size:18px;cursor:pointer;color:#c8102e;padding:0 4px}
+.aprice{margin-top:8px;padding:8px 10px;border-radius:10px;background:light-dark(#eef7ee,#13301a);font-size:13.5px;white-space:normal}
+.asrc{margin-top:6px;font-size:12.5px;color:var(--mute,#666);white-space:normal}
+.acomp{position:sticky;bottom:calc(var(--navh,64px) + 6px);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:0 4px 18px #0002;display:flex;flex-direction:column;gap:8px}
+.acomp textarea{min-height:64px;font-size:16px;resize:vertical}
+.atools{display:flex;gap:6px;flex-wrap:wrap}.atools .btn{min-height:38px;padding:4px 10px;font-size:13.5px;display:inline-flex;align-items:center;gap:5px}
+.atools .btn.rec{background:#c8102e;color:#fff;border-color:#c8102e}
+.asend{display:flex;gap:8px;align-items:center}.asend .btn.p{flex:1;min-height:44px;font-size:16px}
+.athinking{display:flex;align-items:center;gap:8px;color:var(--mute,#666)}.athinking i{width:8px;height:8px;border-radius:50%;background:#7a4fd0;animation:ab 1s infinite alternate}.athinking i:nth-child(2){animation-delay:.2s}.athinking i:nth-child(3){animation-delay:.4s}
+@keyframes ab{from{opacity:.25;transform:translateY(0)}to{opacity:1;transform:translateY(-4px)}}
+.ahist{display:flex;flex-direction:column;gap:6px}.ahist button{text-align:right;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit;font-size:14px}
+.ahist small{display:block;color:var(--mute,#777);font-size:12px}
 .nitem{display:flex;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:var(--card)}.nitem.off{opacity:.55}
 .nimg{width:104px;height:104px;flex:none;border:2px dashed var(--line);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;cursor:pointer;font-size:12px;text-align:center;overflow:hidden;color:var(--blue2)}
 .nimg img{width:100%;height:100%;object-fit:cover}.nimg svg{width:26px;height:26px}.nimg.over{border-color:var(--blue)}
@@ -418,6 +441,7 @@ dialog{border-radius:14px}
 <header>
   <a class="home" href="#home"><img src="img/logo.png" alt="ט.ל הנדסה"><div class="ttl"><b id="hAddr">ט.ל הנדסה · דוחות פיקוח</b><span id="hSub">בחר פרויקט או פתח חדש</span></div></a>
   <span class="mode" id="mode">טוען…</span>
+  <a class="askbtn" id="askBtn" href="#ask" hidden title="שאל את הסוכן – תקנים, ספר כחול, מחירוני דקל"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M9.5 9a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1M12 14.5h.01"/></svg><span>שאל שאלה</span></a>
   <button class="savebtn" id="saveBtn" hidden aria-live="polite" title="שמירה וסנכרון עכשיו"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span id="saveTxt">שמור</span></button>
   <button class="mbtn" id="archBtn" hidden aria-label="ארכיון דוחות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></svg><span>ארכיון</span></button>
   <button class="mbtn" id="typeBtn" hidden aria-label="בחירת סוג הדוח"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span id="typeTxt"></span></button>
@@ -530,7 +554,7 @@ async function token(){const s=AUTH.s;if(!s)throw Object.assign(new Error('noaut
   if(Date.now()<s.exp-60000)return s.at;
   if(!refreshing)refreshing=authReq('refresh_token',{refresh_token:s.rt}).finally(()=>{refreshing=null});
   try{return(await refreshing).at}catch(e){if(e.status===400||e.status===401){AUTH.s=null;cloud.onAuth()}throw e}}
-async function api(path,opt={}){const t=await token();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),/\/storage\//.test(path)?120000:30000);
+async function api(path,opt={}){const t=await token();const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),opt.timeout||(/\/storage\//.test(path)?120000:30000));
   let r;try{r=await fetch(SB_URL+path,{signal:ac.signal,...opt,headers:{apikey:SB_KEY,Authorization:'Bearer '+t,...(opt.headers||{})}})}finally{clearTimeout(tm)}
   if(r.status===401){AUTH.s={...AUTH.s,exp:0};}if(!r.ok)throw Object.assign(new Error('http '+r.status),{status:r.status,body:await r.text().catch(()=>'')});return r}
 const cloud={mem:new Map(),subs:new Map(),fetched:new Set(),lastSync:'',online:navigator.onLine,pending:0,busy:false,onAuth:()=>{},onState:()=>{},
@@ -850,7 +874,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=73;
+const APPV=74;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -900,11 +924,11 @@ function render(){
   const v=view(),hv=/^h(info|intro|notes|find|rep)$/.test(v);
   if(v==='apts'&&S.lastView!=='apts')S.openApt=-1;S.lastView=v;
   if(hv&&!S.hid){location.hash='#project';return}
-  if(!hv&&!['home','design','templates','archive','all','trends'].includes(v)&&S.hid){S.hid='';try{localStorage.setItem('tl.hid','')}catch(_){}}
-  drawHeader(v==='home'||v==='design'||v==='templates'||v==='all');document.querySelectorAll('nav a').forEach(x=>x.toggleAttribute('aria-current',x.hash==='#'+v));
+  if(!hv&&!['home','design','templates','archive','all','trends','ask'].includes(v)&&S.hid){S.hid='';try{localStorage.setItem('tl.hid','')}catch(_){}}
+  drawHeader(v==='home'||v==='design'||v==='templates'||v==='all'||v==='ask');{const ab=$('#askBtn');if(ab){ab.hidden=false;ab.toggleAttribute('aria-current',v==='ask')}}document.querySelectorAll('nav a').forEach(x=>x.toggleAttribute('aria-current',x.hash==='#'+v));
   const M=$('#main');M.oninput=M.onclick=M.onchange=M.onpaste=M.onkeydown=M.ondragover=M.ondragleave=M.ondrop=M.onpointerdown=M.onmousemove=null;
   if(hv&&!HO()){$('#main').innerHTML='<h1>טוען את הדוח…</h1>';return}
-  ({home:vHome,summary:vSummary,visit:vAptDoc,journal:vJournal,apts:vApts,status:vStatus,project:vProject,report:vReport,design:vDesign,templates:vTemplates,archive:vArchive,all:vAll,trends:vTrends,hinfo:vHInfo,hintro:vHIntro,hnotes:vHNotes,hfind:vHFind,hrep:vReport}[v]||vReport)();
+  ({home:vHome,summary:vSummary,visit:vAptDoc,journal:vJournal,apts:vApts,status:vStatus,project:vProject,report:vReport,design:vDesign,templates:vTemplates,archive:vArchive,all:vAll,trends:vTrends,ask:vAsk,hinfo:vHInfo,hintro:vHIntro,hnotes:vHNotes,hfind:vHFind,hrep:vReport}[v]||vReport)();
 }
 const secLabel=e=>e.sec==='aptnote'?`הערות מפקח · דירה ${e.apt}`:e.sec==='apt'?`דירה ${e.apt}`:e.sec==='ext'?'חזית המבנה':'שטחים משותפים';
 
@@ -1423,6 +1447,84 @@ function ownSync(num,old,val,from,skip,create){num=String(num||'').trim();old=ol
     names.forEach((n,i)=>{if(rows[i])rows[i].name=n;else C.tenants.push({id:uid(),apt:num,name:n,phone:'',email:'',rep:false,note:''})});
     if(!names.length&&rows.length===1&&rows[0].name===old)rows[0].name='';
     S.meta.contacts=C;later('contacts',()=>saveMeta('contacts',S.meta.contacts))}}
+/* ---------- "שאל שאלה": a quick field question to the agent – text or dictation, photos, video (sent as frames), PDF plans or a link.
+   The agent searches the standards library (Israeli standards, building regulations, blue book, Dekel guide) and the Dekel price lists.
+   Threads are kept on this device only (localStorage), with small thumbnails. ---------- */
+const ASKK='tl.asks';
+const askAll=()=>{try{return JSON.parse(localStorage.getItem(ASKK)||'[]')}catch(_){return[]}};
+const askPut=L=>{for(let n=Math.min(L.length,40);n>=0;n--){try{localStorage.setItem(ASKK,JSON.stringify(L.slice(0,n)));return}catch(_){}}};
+async function imgJpeg(src,max,q){const im=src instanceof HTMLVideoElement?src:await createImageBitmap(src);const w=im.videoWidth||im.width,h=im.videoHeight||im.height,r=Math.min(1,max/Math.max(w,h));
+  const cv=document.createElement('canvas');cv.width=Math.round(w*r);cv.height=Math.round(h*r);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',q).split(',')[1]}
+async function videoFrames(file,n=4){const url=URL.createObjectURL(file);try{const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;
+  await new Promise((ok,no)=>{v.onloadeddata=ok;v.onerror=()=>no(new Error('הסרטון לא נפתח'));setTimeout(()=>no(new Error('הסרטון לא נטען')),15000)});
+  const d=isFinite(v.duration)&&v.duration>0?v.duration:1,out=[];
+  for(let i=0;i<n;i++){v.currentTime=Math.min(d-0.05,d*(i+0.5)/n);await new Promise(r=>{v.onseeked=r;setTimeout(r,3000)});out.push(await imgJpeg(v,1280,.8))}
+  return out}finally{URL.revokeObjectURL(url)}}
+function vAsk(){
+  S.askAtt=S.askAtt||[];S.askCur=S.askCur||null;const L=askAll();const cur=S.askCur?L.find(x=>x.id===S.askCur):null;
+  const P=S.pid?proj():null,nImg=()=>S.askAtt.reduce((n,a)=>n+(a.imgs||[]).length,0);
+  const fmtA=t=>{const lines=esc(t).split('\n');return (lines.length?`<b class="bl">${lines[0]}</b>`:'')+lines.slice(1).join('<br>')};
+  const msgH=m=>m.role==='user'?`<div class="amsg u">${(m.thumbs||[]).length?`<div class="athumbs">${m.thumbs.map(t=>`<img src="data:image/jpeg;base64,${t}" alt="">`).join('')}</div>`:''}${(m.files||[]).map(f=>`<div class="note">📎 ${esc(f)}</div>`).join('')}${esc(m.text||'').replace(/\n/g,'<br>')}</div>`
+    :`<div class="amsg a${m.err?' err':''}">${m.err?esc(m.err):fmtA(m.text||'')}${(m.prices||[]).length?`<div class="aprice"><b>💰 מחירים מאומתים מהמחירון (12/2026):</b><br>${m.prices.map(x=>`${esc(x.descr)} (סעיף ${esc(x.code)}) – <b>${nis(x.price)} ₪</b> ל${esc(x.unit)}`).join('<br>')}</div>`:''}${(m.clauses||[]).length?`<div class="asrc">📘 ${m.clauses.map(c=>`${esc(c.std)} סעיף ${esc(c.clause)}${c.title?' – '+esc(c.title):''}`).join(' · ')}</div>`:''}
+      ${m.err?'':`<div class="drow" style="margin-top:6px"><button class="btn sm" data-acopy>העתק</button>${navigator.share?'<button class="btn sm" data-ashare>שתף</button>':''}</div>`}</div>`;
+  $('#main').innerHTML=`<div class="askv"><div class="drow" style="justify-content:space-between"><h1>שאל שאלה</h1>${cur?'<button class="btn sm" id="askNew">+ שאלה חדשה</button>':''}</div>
+   ${cur?'':`<p class="note">צלם, הקלט או כתוב – הסוכן יענה לפי התקנים, הספר הכחול, מדריך דקל ומחירוני דקל.${P?` ההקשר: ${esc(P.address||'')}.`:''}</p>`}
+   ${cur?cur.msgs.map(msgH).join(''):(L.length?`<div class="ahist"><div class="note">שאלות קודמות במכשיר הזה:</div>${L.slice(0,12).map(x=>`<button data-aopen="${esc(x.id)}">${esc((x.msgs[0]&&x.msgs[0].text||'שאלה עם תמונה').slice(0,90))}<small>${new Date(x.ts).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}${x.msgs.length>2?` · ${Math.floor(x.msgs.length/2)} שאלות`:''}</small></button>`).join('')}</div>`:'')}
+   ${S.askBusy?'<div class="amsg a athinking"><i></i><i></i><i></i> הסוכן בודק בתקנים ובמחירונים…</div>':''}
+   <div class="acomp">
+    ${S.askAtt.length?`<div class="drow">${S.askAtt.map((a,i)=>`<span class="achip">${a.thumb?`<img src="data:image/jpeg;base64,${a.thumb}" alt="">`:''}${esc(a.label)}<button class="x" data-arm="${i}" aria-label="הסר">×</button></span>`).join('')}</div>`:''}
+    <textarea id="askQ" placeholder="${cur?'שאלת המשך…':'למשל: האם המרווח בין המעקה לרצפה תקין? / כמה עולה להזיז נקודת חשמל?'}" aria-label="השאלה">${esc(S.askDraft||'')}</textarea>
+    <div class="atools">
+     <label class="btn">📷 צילום<input type="file" hidden accept="image/*" capture="environment" data-af="cam"></label>
+     <label class="btn">🎥 וידאו<input type="file" hidden accept="video/*" capture="environment" data-af="vid"></label>
+     <label class="btn">🖼️ גלריה / PDF<input type="file" hidden multiple accept="image/*,video/*,application/pdf" data-af="gal"></label>
+     <button class="btn${S.askRec?' rec':''}" id="askMic">${S.askRec?'⏹ עצור הקלטה':'🎤 הקלטה'}</button>
+     <button class="btn" id="askLink">🔗 קישור</button>
+    </div>
+    <div class="asend"><button class="btn p" id="askSend"${S.askBusy?' disabled':''}>${S.askBusy?'שולח…':'שלח לסוכן'}</button></div>
+   </div></div>`;
+  const M=$('#main'),q=$('#askQ');
+  if(cur&&!S.askBusy){const last=M.querySelectorAll('.amsg');if(last.length)last[last.length-1].scrollIntoView({block:'start'})}
+  M.oninput=ev=>{if(ev.target.id==='askQ')S.askDraft=ev.target.value};
+  M.onchange=async ev=>{const t=ev.target;if(!t.dataset.af||!t.files.length)return;const files=[...t.files];t.value='';
+    for(const f of files){try{
+      if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){if(f.size>4.5e6){toast(`${f.name} גדול מדי (עד 4.5MB)`);continue}if(S.askAtt.filter(a=>a.pdf).length>=2){toast('עד 2 קבצי PDF בשאלה');continue}
+        S.askAtt.push({label:'📄 '+f.name,pdf:await b64of(f),name:f.name})}
+      else if(f.type.startsWith('video/')){toast('מחלץ פריימים מהסרטון…');const fr=await videoFrames(f,4);if(nImg()+fr.length>8){toast('עד 8 תמונות בשאלה');continue}S.askAtt.push({label:'🎥 סרטון (4 פריימים)',imgs:fr,vid:1,thumb:await thumbOf(fr[0])})}
+      else if(f.type.startsWith('image/')){if(nImg()>=8){toast('עד 8 תמונות בשאלה');continue}const d=await imgJpeg(f,1600,.82);S.askAtt.push({label:'תמונה',imgs:[d],thumb:await thumbOf(d)})}
+    }catch(e){toast(e&&e.message||'הקובץ לא נקלט')}}
+    vAsk()};
+  M.onclick=async ev=>{const t=ev.target;
+    const rm=t.closest('[data-arm]');if(rm){S.askAtt.splice(+rm.dataset.arm,1);vAsk();return}
+    const op=t.closest('[data-aopen]');if(op){S.askCur=op.dataset.aopen;vAsk();return}
+    if(t.closest('#askNew')){stopRec();S.askCur=null;S.askAtt=[];S.askDraft='';vAsk();return}
+    if(t.closest('#askLink')){const u=prompt('הדבק קישור (דף, תמונה או PDF):',S.askLinkV||'');if(u==null)return;const v=u.trim();if(!v){S.askAtt=S.askAtt.filter(a=>!a.link);vAsk();return}
+      if(!/^https:\/\//i.test(v)){toast('צריך קישור שמתחיל ב-https://');return}S.askAtt=S.askAtt.filter(a=>!a.link);S.askAtt.push({label:'🔗 '+v.replace(/^https:\/\/(www\.)?/,'').slice(0,40),link:v});vAsk();return}
+    if(t.closest('#askMic')){S.askRec?stopRec():startRec();return}
+    const cp=t.closest('[data-acopy]');if(cp){const m=cp.closest('.amsg');try{await navigator.clipboard.writeText(m.innerText.replace(/\n?העתק\s*(שתף)?\s*$/,'').trim());toast('הועתק ✓')}catch(_){toast('ההעתקה לא הצליחה')}return}
+    const sh=t.closest('[data-ashare]');if(sh){const m=sh.closest('.amsg');try{await navigator.share({title:'תשובת הסוכן – ט.ל הנדסה',text:m.innerText.replace(/\n?העתק\s*(שתף)?\s*$/,'').trim()})}catch(_){}return}
+    if(t.closest('#askSend'))sendAsk()};
+  function stopRec(){if(S.askRecog){try{S.askRecog.stop()}catch(_){}}S.askRecog=null;if(S.askRec){S.askRec=false;if(view()==='ask')vAsk()}}
+  function startRec(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){toast('ההקלטה לא נתמכת בדפדפן הזה – אפשר ללחוץ על המיקרופון במקלדת');q.focus();return}
+    const r=new SR();r.lang='he-IL';r.continuous=true;r.interimResults=true;const base=(S.askDraft||'').trim();let fin='';
+    r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else tmp+=x[0].transcript}S.askDraft=[base,(fin+tmp).trim()].filter(Boolean).join(' ');const el=$('#askQ');if(el)el.value=S.askDraft};
+    r.onerror=e=>{toast(e.error==='not-allowed'?'צריך לאשר גישה למיקרופון':'ההקלטה נעצרה');stopRec()};r.onend=()=>{if(S.askRec)stopRec()};
+    try{r.start();S.askRecog=r;S.askRec=true;vAsk()}catch(_){toast('ההקלטה לא התחילה')}}
+  async function sendAsk(){if(S.askBusy)return;stopRec();const text=(S.askDraft||'').trim(),att=S.askAtt;
+    if(!text&&!att.length){toast('כתוב שאלה או צרף תמונה');q.focus();return}
+    if(!navigator.onLine){toast('אין קליטה – השאלה תישאר כאן, שלח כשתחזור קליטה');return}
+    const all=askAll();let th=S.askCur&&all.find(x=>x.id===S.askCur);if(!th){th={id:uid(),ts:Date.now(),msgs:[]};all.unshift(th);S.askCur=th.id}
+    const history=th.msgs.filter(m=>!m.err).map(m=>({role:m.role,text:m.text||''}));
+    const imgs=att.flatMap(a=>a.imgs||[]),vf=att.filter(a=>a.vid).reduce((n,a)=>n+a.imgs.length,0);
+    th.msgs.push({role:'user',text,thumbs:att.filter(a=>a.thumb).map(a=>a.thumb).slice(0,6),files:att.filter(a=>a.pdf||a.link).map(a=>a.name||a.link)});th.ts=Date.now();askPut(all);
+    S.askBusy=true;S.askAtt=[];S.askDraft='';vAsk();
+    let out;try{const r=await api('/functions/v1/agent',{timeout:150000,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'ask',q:text,history,images:imgs,vframes:vf,pdfs:att.filter(a=>a.pdf).map(a=>a.pdf),link:(att.find(a=>a.link)||{}).link||'',ctx:P?{address:[P.address,cityOf(P)].filter(Boolean).join(', '),ptype:P.ptype||''}:null})});
+      const j=await r.json().catch(()=>null);if(!j||!j.text)throw new Error(j&&j.error||'empty');out={role:'agent',text:String(j.text).trim(),prices:j.prices||[],clauses:j.clauses||[]}}
+    catch(e){out={role:'agent',err:'הסוכן לא הצליח לענות – נסה שוב. ('+String(e&&e.message||e).slice(0,80)+')'};S.askAtt=att;S.askDraft=text;th.msgs.pop()}
+    const all2=askAll(),th2=all2.find(x=>x.id===th.id)||th;if(!all2.includes(th2))all2.unshift(th2);if(out.err){th2.msgs=th.msgs}else{th2.msgs=th.msgs.concat(out)}th2.ts=Date.now();askPut(all2);
+    S.askBusy=false;if(view()==='ask'){vAsk();if(out.err)toast(out.err)}else toast(out.err?'שאלת השטח לא נענתה – נסה שוב':'הסוכן ענה לשאלה שלך ✓')}
+}
+const thumbOf=async d=>{const im=new Image();im.src='data:image/jpeg;base64,'+d;await im.decode();const cv=document.createElement('canvas'),r=160/Math.max(im.width,im.height);cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',.7).split(',')[1]};
 /* project management page. Project details/schedule/docs/inspectors live in the month-versioned project meta (they feed the reports);
    contacts and tenants are internal only – a separate, unversioned meta doc ('contacts') that no report reads */
 const PTYPES=['התחדשות עירונית','פינוי בינוי','תמ"א 38','בית פרטי','דירה בבניין'];
