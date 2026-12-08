@@ -100,9 +100,11 @@ const PTOOLS = [
     },
   },
 ];
+// the model sometimes sends the search words as one string instead of a list
+const toTerms = (t: unknown): string[] => (Array.isArray(t) ? t : String(t ?? "").split(/[\s,،;]+/)).map((x) => String(x).trim()).filter(Boolean);
 type Price = { code: string; chapter: string; subchapter: string; descr: string; unit: string; price_now: number; price_month: string; grp: string | null };
 async function priceSearch(auth: string, apikey: string, terms: string[]): Promise<Price[]> {
-  const t = (terms || []).map((x) => String(x).trim()).filter((x) => x.length >= 2).slice(0, 8);
+  const t = toTerms(terms).map((x) => String(x).trim()).filter((x) => x.length >= 2).slice(0, 8);
   if (!t.length) return [];
   const r = await fetch(`${SB}/rest/v1/rpc/price_search`, {
     method: "POST",
@@ -163,7 +165,7 @@ const GENERIC = new Set(["מינימום", "מקסימום", "אחוז", "אחו
 function excerpt(body: string, terms: string[], max = 2600): string {
   body = body || "";
   if (body.length <= max) return body;
-  const keys = [...new Set((terms || []).map((t) => stem(String(t).trim())).filter((t) => t.length >= 2))];
+  const keys = [...new Set(toTerms(terms).map((t) => stem(String(t).trim())).filter((t) => t.length >= 2))];
   const hits: [number, number][] = [];
   for (const k of keys) { let i = -1; while ((i = body.indexOf(k, i + 1)) >= 0 && hits.length < 60) hits.push([Math.max(0, i - 260), Math.min(body.length, i + k.length + 320)]); }
   if (!hits.length) return body.slice(0, max) + " …";
@@ -180,7 +182,7 @@ function excerpt(body: string, terms: string[], max = 2600): string {
 }
 
 async function search(auth: string, apikey: string, terms: string[]): Promise<Clause[]> {
-  const t0 = (terms || []).map((x) => String(x).trim()).filter((x) => x.length >= 2);
+  const t0 = toTerms(terms).map((x) => String(x).trim()).filter((x) => x.length >= 2);
   const core = t0.filter((x) => !GENERIC.has(x));
   const t = [...new Set((core.length ? core : t0).map(stem))].slice(0, 10);
   if (!t.length) return [];
@@ -194,7 +196,7 @@ async function search(auth: string, apikey: string, terms: string[]): Promise<Cl
 }
 
 async function catalog(auth: string, apikey: string, terms: string[]) {
-  const t = (terms || []).map((x) => String(x).trim()).filter((x) => x.length >= 2).slice(0, 6);
+  const t = toTerms(terms).map((x) => String(x).trim()).filter((x) => x.length >= 2).slice(0, 6);
   if (!t.length) return [];
   const r = await fetch(`${SB}/rest/v1/rpc/std_catalog_search`, {
     method: "POST",
@@ -233,7 +235,7 @@ const ATOOLS = [TOOLS[0], TOOLS[1], { ...PTOOLS[0], description: "חיפוש ב�
   { name: "search_past_answers", description: "מאגר שאלות ותשובות קודמות שמהנדסי החברה אישרו. לשימוש כרפרנס מהיר – עדיין לאמת מול התקן/המחירון.",
     input_schema: { type: "object", properties: { terms: { type: "array", items: { type: "string" } } }, required: ["terms"] } }];
 async function qaSearch(auth: string, apikey: string, terms: string[]) {
-  const t = (terms || []).map((x) => String(x).trim()).filter((x) => x.length >= 2).slice(0, 8);
+  const t = toTerms(terms).map((x) => String(x).trim()).filter((x) => x.length >= 2).slice(0, 8);
   if (!t.length) return [];
   const r = await fetch(`${SB}/rest/v1/rpc/qa_search`, { method: "POST", headers: { Authorization: auth, apikey, "Content-Type": "application/json" }, body: JSON.stringify({ terms: t, n: 5 }) });
   if (!r.ok) return [];
@@ -293,6 +295,7 @@ async function ask(key: string, auth: string, apikey: string, b: any) {
     const results: any[] = [];
     for (const c of j.content || []) {
       if (c.type !== "tool_use") continue;
+      try {
       if (c.name === "search_standards") {
         const rows = await search(auth, apikey, c.input?.terms || []);
         rows.forEach((x) => seenC.set(x.id, x));
@@ -311,6 +314,7 @@ async function ask(key: string, auth: string, apikey: string, b: any) {
         const rows = await qaSearch(auth, apikey, c.input?.terms || []);
         results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map((x) => ({ q: x.q, answer: String(x.answer || "").slice(0, 1500) })) : "אין תשובות מאושרות דומות") });
       } else results.push({ type: "tool_result", tool_use_id: c.id, content: "כלי לא קיים" });
+      } catch (e) { results.push({ type: "tool_result", tool_use_id: c.id, content: `שגיאה בכלי: ${String((e as Error).message || e)}`, is_error: true }); }
     }
     if (!results.length) { text = (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim(); break; }
     messages.push({ role: "user", content: results });
