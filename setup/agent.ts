@@ -1,6 +1,6 @@
 // Supabase Edge Function "agent" – short repair recommendation for a site finding,
 // a free field question with photos / video frames / PDF / link (mode:"ask"),
-// on request (mode:"price") a cost estimate from the tenant-changes price list (table price_items),
+// on request (mode:"price") a cost estimate from the Dekel price lists (table price_items: src 'tenant' / 'contractor'),
 // plus (when one truly applies) a verbatim quote from the standards library (table std_clauses).
 // Secrets: ANTHROPIC_API_KEY (required), AGENT_MODEL (optional).
 // Callers: the inspection app (and later the WhatsApp bot) – any signed-in user token.
@@ -79,42 +79,63 @@ const TOOLS = [
   },
 ];
 
-// ---------- pricing (only when the inspector asks): items from the tenant-changes price list (table price_items) ----------
-const PSYSTEM = `אתה עוזר למהנדס מפקח בנייה בישראל. המפקח מבקש אומדן עלות לתיקון ממצא, לפי מחירון דקל לשינויי דיירים (מחירים מעודכנים ל-12/2026).
+// ---------- pricing (only when the inspector asks): items from the Dekel price lists (table price_items) ----------
+// which price list to search first, by the kind of report the finding comes from
+const KIND_SRC: Record<string, string> = { apt: "tenant", aptnote: "tenant", bldg: "contractor", "bldg-maint": "contractor" };
+const SRC_RULES = `מחירונים (שדה source בכלי search_prices):
+- tenant – מחירון דקל לשינויי דיירים: עבודה בודדת בדירה (שינוי, תוספת, תיקון בדירה). ברירת המחדל לדירות.
+- contractor – דקל, מאגר מחירי בניה ותשתיות: מחיר קבלני לעבודה בהיקף בניין, בלי אחוזי קבלן ראשי. לשטחים משותפים, מעטפת, גגות, פיתוח, תשתיות ומערכות בניין, ולבדיקת זיכוי או עלות ביצוע של יזם. כשמשתמשים בו – לציין שהמחיר קבלני וללא אחוזי קבלן ראשי.
+- חפש קודם במחירון שמתאים לסוג הממצא; אם אין בו סעיף מתאים – חפש במחירון השני.`;
+const PSYSTEM = `אתה עוזר למהנדס מפקח בנייה בישראל. המפקח מבקש אומדן עלות לתיקון ממצא, לפי מחירוני דקל (מחירים מעודכנים ל-12/2026).
+${SRC_RULES}
 קרא לכלי search_prices עם 2–6 מילות חיפוש בעברית בצורה בסיסית (בלי ה/ו/ב/ל/מ בתחילת מילה), לפי פעולות התיקון: פירוק, ריצוף, אריחים, טיח, צבע, גבס, איטום, נקודת חשמל, ברז, דלת וכד'. מותר לחפש עד 3 פעמים.
 בחר 1–3 סעיפים שמתארים את עבודות התיקון עצמן (פירוק, ביצוע מחדש, השלמה). אל תבחר זיכויים (מחיר שלילי) או סעיפי חומרים/ספקים אלא אם הם מהות התיקון. אם אין סעיף מתאים – החזר רשימה ריקה.
-בסוף קרא לכלי price_answer עם קודי הסעיפים (code) בדיוק כפי שהוחזרו. אל תכתוב מחירים בעצמך.`;
+בסוף קרא לכלי price_answer עם ערכי ref של הסעיפים בדיוק כפי שהוחזרו (למשל tenant:04.010.0010). אל תכתוב מחירים בעצמך.`;
 const PTOOLS = [
   {
     name: "search_prices",
-    description: "חיפוש במחירון דקל לשינויי דיירים. מחזיר עד 10 סעיפים עם מחיר מעודכן.",
-    input_schema: { type: "object", properties: { terms: { type: "array", items: { type: "string" } } }, required: ["terms"] },
+    description: "חיפוש במחירוני דקל. מחזיר עד 10 סעיפים עם מחיר מעודכן. source: tenant (שינויי דיירים) או contractor (מאגר קבלני); בלי source – ברירת המחדל לסוג הממצא.",
+    input_schema: {
+      type: "object",
+      properties: { terms: { type: "array", items: { type: "string" } }, source: { type: "string", enum: ["tenant", "contractor"] } },
+      required: ["terms"],
+    },
   },
   {
     name: "price_answer",
     description: "הסעיפים שנבחרו.",
     input_schema: {
       type: "object",
-      properties: { codes: { type: "array", items: { type: "string" }, description: "1–3 קודי סעיפים, או ריק" } },
+      properties: { codes: { type: "array", items: { type: "string" }, description: "1–3 ערכי ref של הסעיפים (כפי שהוחזרו), או ריק" } },
       required: ["codes"],
     },
   },
 ];
 // the model sometimes sends the search words as one string instead of a list
 const toTerms = (t: unknown): string[] => (Array.isArray(t) ? t : String(t ?? "").split(/[\s,،;]+/)).map((x) => String(x).trim()).filter(Boolean);
-type Price = { code: string; chapter: string; subchapter: string; descr: string; unit: string; price_now: number; price_month: string; grp: string | null };
-async function priceSearch(auth: string, apikey: string, terms: string[]): Promise<Price[]> {
+type Price = { src: string; source: string; code: string; chapter: string; subchapter: string; descr: string; unit: string; price_now: number; price_month: string; grp: string | null };
+// the same code can exist in two lists, so items are identified by src:code
+const pref = (x: Price) => `${x.src}:${x.code}`;
+const SRC_NAME: Record<string, string> = { tenant: "מחירון דקל לשינויי דיירים", contractor: "דקל – מאגר מחירי בניה ותשתיות (מחיר קבלני, ללא אחוזי קבלן ראשי)" };
+const srcName = (x: Price) => SRC_NAME[x.src] || x.source || "מחירון דקל";
+const srcArg = (v: unknown, dflt?: string): string[] | null => {
+  const s = String(v ?? "").trim();
+  return s in SRC_NAME ? [s] : dflt ? [dflt] : null;
+};
+const pricePayload = (x: Price) => ({ ref: pref(x), code: x.code, source: srcName(x), subchapter: x.subchapter, descr: x.descr, unit: x.unit, price: x.price_now, group: x.grp });
+async function priceSearch(auth: string, apikey: string, terms: string[], sources: string[] | null = null): Promise<Price[]> {
   const t = toTerms(terms).map((x) => String(x).trim()).filter((x) => x.length >= 2).slice(0, 8);
   if (!t.length) return [];
   const r = await fetch(`${SB}/rest/v1/rpc/price_search`, {
     method: "POST",
     headers: { Authorization: auth, apikey, "Content-Type": "application/json" },
-    body: JSON.stringify({ terms: t, n: 10 }),
+    body: JSON.stringify({ terms: t, n: 10, sources }),
   });
   if (!r.ok) return [];
   return (await r.json().catch(() => [])) as Price[];
 }
-async function pricing(key: string, auth: string, apikey: string, info: string) {
+async function pricing(key: string, auth: string, apikey: string, info: string, kind = "") {
+  const dflt = KIND_SRC[kind] || "tenant";
   const messages: any[] = [{ role: "user", content: info }];
   const seen = new Map<string, Price>();
   let codes: string[] | null = null;
@@ -132,9 +153,9 @@ async function pricing(key: string, auth: string, apikey: string, info: string) 
       if (c.type !== "tool_use") continue;
       if (c.name === "price_answer") { codes = (c.input?.codes || []).map(String); break; }
       if (c.name === "search_prices") {
-        const rows = await priceSearch(auth, apikey, c.input?.terms || []);
-        rows.forEach((x) => seen.set(x.code, x));
-        const payload = rows.map((x) => ({ code: x.code, subchapter: x.subchapter, descr: x.descr, unit: x.unit, price: x.price_now, group: x.grp }));
+        const rows = await priceSearch(auth, apikey, c.input?.terms || [], srcArg(c.input?.source, dflt));
+        rows.forEach((x) => seen.set(pref(x), x));
+        const payload = rows.map(pricePayload);
         results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(payload.length ? payload : "לא נמצאו סעיפים") });
       }
     }
@@ -145,9 +166,12 @@ async function pricing(key: string, auth: string, apikey: string, info: string) 
     }
   }
   // only items that the search actually returned; descriptions and prices come from the table, never from the model
-  const items = [...new Set(codes || [])].map((c) => seen.get(c)).filter(Boolean).slice(0, 3)
-    .map((x) => ({ code: x!.code, descr: x!.descr, unit: x!.unit, price: Number(x!.price_now) }));
-  return { items, month: (items.length && [...seen.values()][0]?.price_month) || "2026-12", src: "מחירון דקל לשינויי דיירים" };
+  // (a bare code is accepted too, when it is unique among the returned items)
+  const find = (c: string) => seen.get(c) || [...seen.values()].filter((x) => x.code === c).reduce<Price | undefined>((a, x, _i, arr) => (arr.length === 1 ? x : a), undefined);
+  const picked = [...new Set(codes || [])].map(find).filter(Boolean).slice(0, 3) as Price[];
+  const items = picked.map((x) => ({ code: x.code, descr: x.descr, unit: x.unit, price: Number(x.price_now), src: srcName(x) }));
+  const src = [...new Set(picked.map(srcName))].join(" + ") || SRC_NAME[dflt];
+  return { items, month: (picked.length && picked[0].price_month) || "2026-12", src };
 }
 
 type Clause = { id: string; std: string; part: string | null; year: number | null; std_title: string | null; clause: string | null; title: string | null; body: string; normative: boolean };
@@ -215,7 +239,8 @@ const ASYSTEM = `אתה יועץ הנדסי בשטח למפקחי בנייה ש�
 - search_standards – ספריית התקנים של המשרד: תקנים ישראליים, תקנות התכנון והבנייה, המפרט הכללי (הספר הכחול) ומדריך דקל. חפש 2–4 מילים מרכזיות בלבד (שמות עצם של הנושא, בלי מילים כלליות כמו מינימום, מקסימום, אחוז, תקין) בעברית בצורה הבסיסית והנפוצה בתקנים (בלי ה/ו/ב/ל/מ בתחילת מילה; מקלחון→מקלחת, אריחים→אריח, מעקות→מעקה). אם לא נמצא – חפש שוב במילים נרדפות או במילה אחת מרכזית (למשל: שיפוע + מקלחת, ואז שיפוע + ניקוז). מותר לחפש כמה פעמים.
 - read_clause – הנוסח המלא של סעיף שהוחזר, כשהקטע חלקי או נקטע.
 - find_standard – קטלוג שמות התקנים, כשצריך לזהות איזה ת"י חל.
-- search_prices – מחירוני דקל (מחירים מעודכנים ל-12/2026). לשאלות עלות בלבד.
+- search_prices – מחירוני דקל (מחירים מעודכנים ל-12/2026). לשאלות עלות בלבד. בחר source לפי סוג העבודה:
+${SRC_RULES}
 - search_past_answers – תשובות קודמות שמהנדסי החברה אישרו. כדאי לבדוק כשהשאלה נשמעת שגרתית; אם יש תשובה מאושרת דומה – הישען עליה, אבל אמת את הסעיף/המחיר בכלים האחרים.
 
 איך לענות:
@@ -229,7 +254,7 @@ const ASYSTEM = `אתה יועץ הנדסי בשטח למפקחי בנייה ש�
 - אם לא נמצא סעיף או מחיר מתאים – אמור זאת בפשטות; אל תמציא מידות, ערכים, מספרי סעיפים או מחירים.
 - אם התמונה לא מספיקה כדי לקבוע – אמור מה צריך לצלם/למדוד/לבדוק.
 - מערכות (חשמל, גז, מים, ביוב, מעליות, כיבוי אש) – ציין שנדרשת בדיקה של בעל מקצוע מוסמך.`;
-const ATOOLS = [TOOLS[0], TOOLS[1], { ...PTOOLS[0], description: "חיפוש במחירוני דקל (מחיר מעודכן 12/2026). מחזיר עד 10 סעיפים." },
+const ATOOLS = [TOOLS[0], TOOLS[1], { ...PTOOLS[0], description: "חיפוש במחירוני דקל (מחיר מעודכן 12/2026). מחזיר עד 10 סעיפים. source: tenant (שינויי דיירים) או contractor (מאגר קבלני); בלי source – בשניהם." },
   { name: "read_clause", description: "קריאת הנוסח המלא של סעיף שהוחזר מ-search_standards (לפי id), כשהקטע שהוחזר חלקי.",
     input_schema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } },
   { name: "search_past_answers", description: "מאגר שאלות ותשובות קודמות שמהנדסי החברה אישרו. לשימוש כרפרנס מהיר – עדיין לאמת מול התקן/המחירון.",
@@ -304,9 +329,9 @@ async function ask(key: string, auth: string, apikey: string, b: any) {
         const rows = await catalog(auth, apikey, c.input?.terms || []);
         results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map((x) => ({ standard: `ת"י ${x.num}${x.part ? ` חלק ${x.part}` : ""} – ${x.title}`, in_library: x.in_library })) : "לא נמצאו תקנים") });
       } else if (c.name === "search_prices") {
-        const rows = await priceSearch(auth, apikey, c.input?.terms || []);
-        rows.forEach((x) => seenP.set(x.code, x));
-        results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map((x) => ({ code: x.code, source: "מחירון דקל לשינויי דיירים", subchapter: x.subchapter, descr: x.descr, unit: x.unit, price: x.price_now, group: x.grp })) : "לא נמצאו סעיפים") });
+        const rows = await priceSearch(auth, apikey, c.input?.terms || [], srcArg(c.input?.source));
+        rows.forEach((x) => seenP.set(pref(x), x));
+        results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map(pricePayload) : "לא נמצאו סעיפים") });
       } else if (c.name === "read_clause") {
         const x = seenC.get(String(c.input?.id || ""));
         results.push({ type: "tool_result", tool_use_id: c.id, content: x ? JSON.stringify({ id: x.id, standard: stdLabel(x), clause: x.clause, title: x.title, body: (x.body || "").slice(0, 9000) }) : "הסעיף לא הוחזר בחיפוש – חפש קודם" });
@@ -322,7 +347,7 @@ async function ask(key: string, auth: string, apikey: string, b: any) {
   if (!text) throw new Error("empty");
   // verified sources for the app: price items whose code appears in the answer (values from the table), clauses whose number appears
   const prices = [...seenP.values()].filter((x) => text.includes(x.code)).slice(0, 6)
-    .map((x) => ({ code: x.code, descr: x.descr, unit: x.unit, price: Number(x.price_now), month: x.price_month, src: "מחירון דקל לשינויי דיירים" }));
+    .map((x) => ({ code: x.code, descr: x.descr, unit: x.unit, price: Number(x.price_now), month: x.price_month, src: srcName(x) }));
   const clauses = [...seenC.values()].filter((x) => x.clause && text.includes(x.clause) && (text.includes(x.std) || text.includes(stdLabel(x)))).slice(0, 6)
     .map((x) => ({ std: stdLabel(x), clause: x.clause, title: x.title || "" }));
   return { text, prices, clauses };
@@ -373,7 +398,7 @@ Deno.serve(async (req) => {
       `תיאור המפקח: ${(b.text || "").trim() || "(ללא תיאור)"}`,
       (b.rec || "").trim() ? `המלצת התיקון: ${(b.rec || "").trim()}` : "",
     ].filter(Boolean).join("\n");
-    try { return json({ price: await pricing(key, auth, apikey, pinfo), model: MODEL }); }
+    try { return json({ price: await pricing(key, auth, apikey, pinfo, b.kind || ""), model: MODEL }); }
     catch (e) { return json({ error: String((e as Error).message || e) }, 502); }
   }
   const images = (b.images || []).filter((x) => typeof x === "string" && x.length < 6_000_000).slice(0, 3);
