@@ -156,8 +156,33 @@ const stdLabel = (c: Clause) => /^\d/.test(c.std || "")
   ? `ת"י ${c.std}${c.part ? ` חלק ${c.part}` : ""}${c.year ? ` (${c.year})` : ""}`
   : `${c.std}${c.part ? ` – ${c.part}` : ""}${c.year && !String(c.std).includes(String(c.year)) ? ` (${c.year})` : ""}`;
 
+// the passages of a clause around the search words (long clauses hide the relevant sentence deep inside)
+// light Hebrew normalisation: drop plural / diminutive endings so "מקלחון" → "מקלח" (matches מקלחת), "אריחים" → "אריח"
+const stem = (t: string) => t.length >= 5 ? t.replace(/(ים|ות|ון|ית)$/, "") : t;
+const GENERIC = new Set(["מינימום", "מקסימום", "אחוז", "אחוזים", "תקין", "תקינה", "תקן", "דרישה", "דרישות", "מותר", "מה", "כמה", "האם"]);
+function excerpt(body: string, terms: string[], max = 2600): string {
+  body = body || "";
+  if (body.length <= max) return body;
+  const keys = [...new Set((terms || []).map((t) => stem(String(t).trim())).filter((t) => t.length >= 2))];
+  const hits: [number, number][] = [];
+  for (const k of keys) { let i = -1; while ((i = body.indexOf(k, i + 1)) >= 0 && hits.length < 60) hits.push([Math.max(0, i - 260), Math.min(body.length, i + k.length + 320)]); }
+  if (!hits.length) return body.slice(0, max) + " …";
+  hits.sort((a, b) => a[0] - b[0]);
+  const m: [number, number][] = [];
+  for (const h of hits) { const l = m[m.length - 1]; if (l && h[0] <= l[1] + 40) l[1] = Math.max(l[1], h[1]); else m.push([...h] as [number, number]); }
+  // prefer windows that contain several different search words
+  const score = (w: [number, number]) => keys.filter((k) => body.slice(w[0], w[1]).includes(k)).length;
+  const pick = m.map((w, i) => ({ w, i, s: score(w) })).sort((a, b) => b.s - a.s || a.i - b.i);
+  const out: [number, number][] = []; let len = 0;
+  for (const p of pick) { if (len + (p.w[1] - p.w[0]) > max) continue; out.push(p.w); len += p.w[1] - p.w[0]; }
+  out.sort((a, b) => a[0] - b[0]);
+  return (out[0][0] > 0 ? "… " : "") + out.map((w) => body.slice(w[0], w[1])).join(" … ") + (out[out.length - 1][1] < body.length ? " …" : "");
+}
+
 async function search(auth: string, apikey: string, terms: string[]): Promise<Clause[]> {
-  const t = (terms || []).map((x) => String(x).trim()).filter((x) => x.length >= 2).slice(0, 10);
+  const t0 = (terms || []).map((x) => String(x).trim()).filter((x) => x.length >= 2);
+  const core = t0.filter((x) => !GENERIC.has(x));
+  const t = [...new Set((core.length ? core : t0).map(stem))].slice(0, 10);
   if (!t.length) return [];
   const r = await fetch(`${SB}/rest/v1/rpc/std_search`, {
     method: "POST",
@@ -185,21 +210,26 @@ const ASYSTEM = `אתה יועץ הנדסי בשטח למפקחי בנייה ש�
 המפקח עומד באתר ושואל שאלה מהירה – "האם מה שעשו פה תקין?", "כמה עולה להזיז נקודת חשמל?", "כמה עולה לפרק את האריחים?" וכד'. לפעמים מצורפים תמונות, פריימים מסרטון, תוכנית PDF או תוכן מקישור.
 
 כלים:
-- search_standards – ספריית התקנים של המשרד: תקנים ישראליים, תקנות התכנון והבנייה, המפרט הכללי (הספר הכחול) ומדריך דקל. חפש 3–8 מילים בעברית בצורה בסיסית (בלי ה/ו/ב/ל/מ בתחילת מילה). מותר לחפש כמה פעמים.
+- search_standards – ספריית התקנים של המשרד: תקנים ישראליים, תקנות התכנון והבנייה, המפרט הכללי (הספר הכחול) ומדריך דקל. חפש 2–4 מילים מרכזיות בלבד (שמות עצם של הנושא, בלי מילים כלליות כמו מינימום, מקסימום, אחוז, תקין) בעברית בצורה הבסיסית והנפוצה בתקנים (בלי ה/ו/ב/ל/מ בתחילת מילה; מקלחון→מקלחת, אריחים→אריח, מעקות→מעקה). אם לא נמצא – חפש שוב במילים נרדפות או במילה אחת מרכזית (למשל: שיפוע + מקלחת, ואז שיפוע + ניקוז). מותר לחפש כמה פעמים.
+- read_clause – הנוסח המלא של סעיף שהוחזר, כשהקטע חלקי או נקטע.
 - find_standard – קטלוג שמות התקנים, כשצריך לזהות איזה ת"י חל.
 - search_prices – מחירוני דקל (מחירים מעודכנים ל-12/2026). לשאלות עלות בלבד.
 - search_past_answers – תשובות קודמות שמהנדסי החברה אישרו. כדאי לבדוק כשהשאלה נשמעת שגרתית; אם יש תשובה מאושרת דומה – הישען עליה, אבל אמת את הסעיף/המחיר בכלים האחרים.
 
 איך לענות:
+- ענה על השאלה כפי שנשאלה, בפשטות. שאלה על ערך (שיפוע, גובה, מרווח, עובי) – השורה הראשונה היא הערך עצמו והמקור, למשל: "שיפוע רצפת תא המקלחת: בין 1% ל-4% לכיוון הנקז (ת"י 1205 סעיף 3.2)". אל תפנה למפרט המכר או לתוכניות אם נמצא ערך בתקן – אפשר להוסיף בסוף שמפרט מחמיר יותר גובר.
+- סדר עדיפות למקור: ת"י ותקנות התכנון והבנייה, אחריהם המפרט הכללי, ומדריך דקל רק כשאין בתקן.
 - עברית מקצועית וקצרה – המפקח בשטח, בטלפון. טקסט רגיל, בלי markdown, בלי טבלאות וכוכביות.
 - שורה ראשונה: השורה התחתונה (למשל "נראה לא תקין – …" / "אומדן: כ-… ₪" / "צריך לבדוק …").
-- אחריה 2–5 שורות נימוק קצרות: מה רואים בתמונה/בתוכנית, מה הדרישה, מה לעשות.
+- אחריה 2–4 שורות קצרות לכל היותר: מה רואים בתמונה/בתוכנית, מה הדרישה, מה לעשות. בלי תבליטים.
 - בסוף שורה שמתחילה ב"מקורות:" – תקן וסעיף (למשל: ת"י 1555 חלק 3 סעיף 2.4) או סעיף מחירון (קוד). רק מה שבאמת הוחזר מהכלים.
 - ציטוט מתקן – רק העתקה מדויקת מתוך body שהוחזר, במירכאות, קצר. מחיר – רק כפי שהוחזר מ-search_prices, עם הקוד והיחידה; אם צריך כמות שלא ידועה – תן מחיר ליחידה ואמור מה הכמות שצריך למדוד.
 - אם לא נמצא סעיף או מחיר מתאים – אמור זאת בפשטות; אל תמציא מידות, ערכים, מספרי סעיפים או מחירים.
 - אם התמונה לא מספיקה כדי לקבוע – אמור מה צריך לצלם/למדוד/לבדוק.
 - מערכות (חשמל, גז, מים, ביוב, מעליות, כיבוי אש) – ציין שנדרשת בדיקה של בעל מקצוע מוסמך.`;
 const ATOOLS = [TOOLS[0], TOOLS[1], { ...PTOOLS[0], description: "חיפוש במחירוני דקל (מחיר מעודכן 12/2026). מחזיר עד 10 סעיפים." },
+  { name: "read_clause", description: "קריאת הנוסח המלא של סעיף שהוחזר מ-search_standards (לפי id), כשהקטע שהוחזר חלקי.",
+    input_schema: { type: "object", properties: { id: { type: "string" } }, required: ["id"] } },
   { name: "search_past_answers", description: "מאגר שאלות ותשובות קודמות שמהנדסי החברה אישרו. לשימוש כרפרנס מהיר – עדיין לאמת מול התקן/המחירון.",
     input_schema: { type: "object", properties: { terms: { type: "array", items: { type: "string" } } }, required: ["terms"] } }];
 async function qaSearch(auth: string, apikey: string, terms: string[]) {
@@ -266,7 +296,7 @@ async function ask(key: string, auth: string, apikey: string, b: any) {
       if (c.name === "search_standards") {
         const rows = await search(auth, apikey, c.input?.terms || []);
         rows.forEach((x) => seenC.set(x.id, x));
-        results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map((x) => ({ id: x.id, standard: stdLabel(x), clause: x.clause, title: x.title, normative: x.normative, body: (x.body || "").slice(0, 1800) })) : "לא נמצאו סעיפים") });
+        results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map((x) => ({ id: x.id, standard: stdLabel(x), clause: x.clause, title: x.title, normative: x.normative, body: excerpt(x.body, c.input?.terms || []) })) : "לא נמצאו סעיפים") });
       } else if (c.name === "find_standard") {
         const rows = await catalog(auth, apikey, c.input?.terms || []);
         results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map((x) => ({ standard: `ת"י ${x.num}${x.part ? ` חלק ${x.part}` : ""} – ${x.title}`, in_library: x.in_library })) : "לא נמצאו תקנים") });
@@ -274,6 +304,9 @@ async function ask(key: string, auth: string, apikey: string, b: any) {
         const rows = await priceSearch(auth, apikey, c.input?.terms || []);
         rows.forEach((x) => seenP.set(x.code, x));
         results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map((x) => ({ code: x.code, source: "מחירון דקל לשינויי דיירים", subchapter: x.subchapter, descr: x.descr, unit: x.unit, price: x.price_now, group: x.grp })) : "לא נמצאו סעיפים") });
+      } else if (c.name === "read_clause") {
+        const x = seenC.get(String(c.input?.id || ""));
+        results.push({ type: "tool_result", tool_use_id: c.id, content: x ? JSON.stringify({ id: x.id, standard: stdLabel(x), clause: x.clause, title: x.title, body: (x.body || "").slice(0, 9000) }) : "הסעיף לא הוחזר בחיפוש – חפש קודם" });
       } else if (c.name === "search_past_answers") {
         const rows = await qaSearch(auth, apikey, c.input?.terms || []);
         results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map((x) => ({ q: x.q, answer: String(x.answer || "").slice(0, 1500) })) : "אין תשובות מאושרות דומות") });
@@ -375,7 +408,7 @@ Deno.serve(async (req) => {
       if (c.name === "search_standards") {
         const rows = await search(auth, apikey, c.input?.terms || []);
         rows.forEach((x) => seen.set(x.id, x));
-        const payload = rows.map((x) => ({ id: x.id, standard: stdLabel(x), clause: x.clause, title: x.title, normative: x.normative, body: (x.body || "").slice(0, 1800) }));
+        const payload = rows.map((x) => ({ id: x.id, standard: stdLabel(x), clause: x.clause, title: x.title, normative: x.normative, body: excerpt(x.body, c.input?.terms || []) }));
         results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(payload.length ? payload : "לא נמצאו סעיפים") });
       } else if (c.name === "find_standard") {
         const rows = await catalog(auth, apikey, c.input?.terms || []);
