@@ -188,6 +188,7 @@ const ASYSTEM = `אתה יועץ הנדסי בשטח למפקחי בנייה ש�
 - search_standards – ספריית התקנים של המשרד: תקנים ישראליים, תקנות התכנון והבנייה, המפרט הכללי (הספר הכחול) ומדריך דקל. חפש 3–8 מילים בעברית בצורה בסיסית (בלי ה/ו/ב/ל/מ בתחילת מילה). מותר לחפש כמה פעמים.
 - find_standard – קטלוג שמות התקנים, כשצריך לזהות איזה ת"י חל.
 - search_prices – מחירוני דקל (מחירים מעודכנים ל-12/2026). לשאלות עלות בלבד.
+- search_past_answers – תשובות קודמות שמהנדסי החברה אישרו. כדאי לבדוק כשהשאלה נשמעת שגרתית; אם יש תשובה מאושרת דומה – הישען עליה, אבל אמת את הסעיף/המחיר בכלים האחרים.
 
 איך לענות:
 - עברית מקצועית וקצרה – המפקח בשטח, בטלפון. טקסט רגיל, בלי markdown, בלי טבלאות וכוכביות.
@@ -198,7 +199,16 @@ const ASYSTEM = `אתה יועץ הנדסי בשטח למפקחי בנייה ש�
 - אם לא נמצא סעיף או מחיר מתאים – אמור זאת בפשטות; אל תמציא מידות, ערכים, מספרי סעיפים או מחירים.
 - אם התמונה לא מספיקה כדי לקבוע – אמור מה צריך לצלם/למדוד/לבדוק.
 - מערכות (חשמל, גז, מים, ביוב, מעליות, כיבוי אש) – ציין שנדרשת בדיקה של בעל מקצוע מוסמך.`;
-const ATOOLS = [TOOLS[0], TOOLS[1], { ...PTOOLS[0], description: "חיפוש במחירוני דקל (מחיר מעודכן 12/2026). מחזיר עד 10 סעיפים." }];
+const ATOOLS = [TOOLS[0], TOOLS[1], { ...PTOOLS[0], description: "חיפוש במחירוני דקל (מחיר מעודכן 12/2026). מחזיר עד 10 סעיפים." },
+  { name: "search_past_answers", description: "מאגר שאלות ותשובות קודמות שמהנדסי החברה אישרו. לשימוש כרפרנס מהיר – עדיין לאמת מול התקן/המחירון.",
+    input_schema: { type: "object", properties: { terms: { type: "array", items: { type: "string" } } }, required: ["terms"] } }];
+async function qaSearch(auth: string, apikey: string, terms: string[]) {
+  const t = (terms || []).map((x) => String(x).trim()).filter((x) => x.length >= 2).slice(0, 8);
+  if (!t.length) return [];
+  const r = await fetch(`${SB}/rest/v1/rpc/qa_search`, { method: "POST", headers: { Authorization: auth, apikey, "Content-Type": "application/json" }, body: JSON.stringify({ terms: t, n: 5 }) });
+  if (!r.ok) return [];
+  return ((await r.json().catch(() => [])) as any[]).filter((x) => x.approved);
+}
 const privHost = (h: string) => /^(localhost|.*\.local|.*\.internal)$/i.test(h) || /^\d+\.\d+\.\d+\.\d+$/.test(h) || h.includes(":");
 async function fetchLink(url: string): Promise<any[]> {
   let u: URL;
@@ -264,6 +274,9 @@ async function ask(key: string, auth: string, apikey: string, b: any) {
         const rows = await priceSearch(auth, apikey, c.input?.terms || []);
         rows.forEach((x) => seenP.set(x.code, x));
         results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map((x) => ({ code: x.code, source: "מחירון דקל לשינויי דיירים", subchapter: x.subchapter, descr: x.descr, unit: x.unit, price: x.price_now, group: x.grp })) : "לא נמצאו סעיפים") });
+      } else if (c.name === "search_past_answers") {
+        const rows = await qaSearch(auth, apikey, c.input?.terms || []);
+        results.push({ type: "tool_result", tool_use_id: c.id, content: JSON.stringify(rows.length ? rows.map((x) => ({ q: x.q, answer: String(x.answer || "").slice(0, 1500) })) : "אין תשובות מאושרות דומות") });
       } else results.push({ type: "tool_result", tool_use_id: c.id, content: "כלי לא קיים" });
     }
     if (!results.length) { text = (j.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim(); break; }
@@ -286,14 +299,35 @@ Deno.serve(async (req) => {
   const apikey = req.headers.get("apikey") || Deno.env.get("SUPABASE_ANON_KEY") || "";
   const u = await fetch(`${SB}/auth/v1/user`, { headers: { Authorization: auth, apikey } });
   if (!u.ok) return json({ error: "unauthorized" }, 401);
+  const who: any = await u.json().catch(() => ({}));
   const key = Deno.env.get("ANTHROPIC_API_KEY");
   if (!key) return json({ error: "missing ANTHROPIC_API_KEY" }, 503);
 
   let b: { kind?: string; loc?: string; spot?: string; text?: string; images?: string[]; nocite?: boolean; mode?: string; rec?: string; [k: string]: any };
   try { b = await req.json(); } catch { return json({ error: "bad json" }, 400); }
+  // central "super agent": the same mode serves the app's "שאל שאלה" and, later, other platforms (source: "app" | "whatsapp" | …).
+  // Every answer is logged to agent_qa – the Q&A bank that the archive screen shows and that approved answers feed back from.
   if (b.mode === "ask") {
-    try { return json({ ...(await ask(key, auth, apikey, b)), model: MODEL }); }
-    catch (e) { return json({ error: String((e as Error).message || e) }, 502); }
+    const t0 = Date.now();
+    try {
+      const out = await ask(key, auth, apikey, b);
+      let qa_id: string | null = null;
+      try {
+        const md = who?.user_metadata || {};
+        const row = {
+          source: String(b.source || "app").slice(0, 30), thread_id: b.thread_id ? String(b.thread_id).slice(0, 60) : null,
+          user_email: who?.email || null, user_name: md.display_name || md.name || null,
+          q: String(b.q || "").slice(0, 4000), answer: out.text, prices: out.prices, clauses: out.clauses,
+          thumbs: (b.thumbs || []).filter((x: any) => typeof x === "string" && x.length < 40000).slice(0, 6),
+          files: (b.files || []).map((x: any) => String(x).slice(0, 200)).slice(0, 6),
+          ctx: { ...(b.ctx || {}), images: (b.images || []).length, vframes: b.vframes || 0, pdfs: (b.pdfs || []).length, link: b.link || "" , followup: (b.history || []).length > 0 },
+          model: MODEL, ms: Date.now() - t0,
+        };
+        const ins = await fetch(`${SB}/rest/v1/agent_qa`, { method: "POST", headers: { Authorization: auth, apikey, "Content-Type": "application/json", Prefer: "return=representation" }, body: JSON.stringify(row) });
+        if (ins.ok) qa_id = ((await ins.json().catch(() => [])) as any[])[0]?.id || null;
+      } catch { /* logging never blocks the answer */ }
+      return json({ ...out, qa_id, model: MODEL });
+    } catch (e) { return json({ error: String((e as Error).message || e) }, 502); }
   }
   if (b.mode === "price") {
     const pinfo = [

@@ -449,6 +449,7 @@ dialog{border-radius:14px}
   <div class="umenu"><button class="ubtn" id="userBtn" hidden aria-label="תפריט" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span id="userIni"></span></button>
    <div class="upop" id="userPop" hidden role="menu"><div class="uhead"><b id="userHi">שלום</b><span id="userMail"></span></div>
     <a href="#archive" id="archLink" role="menuitem" hidden>ארכיון דוחות של הפרויקט</a>
+    <a href="#qa" id="qaLink" role="menuitem"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>ארכיון שאלות סוכן</a>
     <a href="#trends" id="trLink" role="menuitem" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>מעקב מלאכות לפי נושא</a>
     <a href="#all" id="allLink" role="menuitem">ארכיון כל הפרויקטים</a>
     <button id="dbxBtn" role="menuitem">גיבוי לדרופבוקס</button>
@@ -874,7 +875,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=74;
+const APPV=75;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -924,11 +925,11 @@ function render(){
   const v=view(),hv=/^h(info|intro|notes|find|rep)$/.test(v);
   if(v==='apts'&&S.lastView!=='apts')S.openApt=-1;S.lastView=v;
   if(hv&&!S.hid){location.hash='#project';return}
-  if(!hv&&!['home','design','templates','archive','all','trends','ask'].includes(v)&&S.hid){S.hid='';try{localStorage.setItem('tl.hid','')}catch(_){}}
-  drawHeader(v==='home'||v==='design'||v==='templates'||v==='all'||v==='ask');{const ab=$('#askBtn');if(ab){ab.hidden=false;ab.toggleAttribute('aria-current',v==='ask')}}document.querySelectorAll('nav a').forEach(x=>x.toggleAttribute('aria-current',x.hash==='#'+v));
+  if(!hv&&!['home','design','templates','archive','all','trends','ask','qa'].includes(v)&&S.hid){S.hid='';try{localStorage.setItem('tl.hid','')}catch(_){}}
+  drawHeader(v==='home'||v==='design'||v==='templates'||v==='all'||v==='ask'||v==='qa');{const ab=$('#askBtn');if(ab){ab.hidden=false;ab.toggleAttribute('aria-current',v==='ask')}}document.querySelectorAll('nav a').forEach(x=>x.toggleAttribute('aria-current',x.hash==='#'+v));
   const M=$('#main');M.oninput=M.onclick=M.onchange=M.onpaste=M.onkeydown=M.ondragover=M.ondragleave=M.ondrop=M.onpointerdown=M.onmousemove=null;
   if(hv&&!HO()){$('#main').innerHTML='<h1>טוען את הדוח…</h1>';return}
-  ({home:vHome,summary:vSummary,visit:vAptDoc,journal:vJournal,apts:vApts,status:vStatus,project:vProject,report:vReport,design:vDesign,templates:vTemplates,archive:vArchive,all:vAll,trends:vTrends,ask:vAsk,hinfo:vHInfo,hintro:vHIntro,hnotes:vHNotes,hfind:vHFind,hrep:vReport}[v]||vReport)();
+  ({home:vHome,summary:vSummary,visit:vAptDoc,journal:vJournal,apts:vApts,status:vStatus,project:vProject,report:vReport,design:vDesign,templates:vTemplates,archive:vArchive,all:vAll,trends:vTrends,ask:vAsk,qa:vQA,hinfo:vHInfo,hintro:vHIntro,hnotes:vHNotes,hfind:vHFind,hrep:vReport}[v]||vReport)();
 }
 const secLabel=e=>e.sec==='aptnote'?`הערות מפקח · דירה ${e.apt}`:e.sec==='apt'?`דירה ${e.apt}`:e.sec==='ext'?'חזית המבנה':'שטחים משותפים';
 
@@ -1518,13 +1519,41 @@ function vAsk(){
     const imgs=att.flatMap(a=>a.imgs||[]),vf=att.filter(a=>a.vid).reduce((n,a)=>n+a.imgs.length,0);
     th.msgs.push({role:'user',text,thumbs:att.filter(a=>a.thumb).map(a=>a.thumb).slice(0,6),files:att.filter(a=>a.pdf||a.link).map(a=>a.name||a.link)});th.ts=Date.now();askPut(all);
     S.askBusy=true;S.askAtt=[];S.askDraft='';vAsk();
-    let out;try{const r=await api('/functions/v1/agent',{timeout:150000,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'ask',q:text,history,images:imgs,vframes:vf,pdfs:att.filter(a=>a.pdf).map(a=>a.pdf),link:(att.find(a=>a.link)||{}).link||'',ctx:P?{address:[P.address,cityOf(P)].filter(Boolean).join(', '),ptype:P.ptype||''}:null})});
+    let out;try{const r=await api('/functions/v1/agent',{timeout:150000,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'ask',source:'app',thread_id:th.id,thumbs:att.filter(a=>a.thumb).map(a=>a.thumb).slice(0,6),files:att.filter(a=>a.pdf||a.link).map(a=>a.name||a.link),q:text,history,images:imgs,vframes:vf,pdfs:att.filter(a=>a.pdf).map(a=>a.pdf),link:(att.find(a=>a.link)||{}).link||'',ctx:P?{address:[P.address,cityOf(P)].filter(Boolean).join(', '),ptype:P.ptype||''}:null})});
       const j=await r.json().catch(()=>null);if(!j||!j.text)throw new Error(j&&j.error||'empty');out={role:'agent',text:String(j.text).trim(),prices:j.prices||[],clauses:j.clauses||[]}}
     catch(e){out={role:'agent',err:'הסוכן לא הצליח לענות – נסה שוב. ('+String(e&&e.message||e).slice(0,80)+')'};S.askAtt=att;S.askDraft=text;th.msgs.pop()}
     const all2=askAll(),th2=all2.find(x=>x.id===th.id)||th;if(!all2.includes(th2))all2.unshift(th2);if(out.err){th2.msgs=th.msgs}else{th2.msgs=th.msgs.concat(out)}th2.ts=Date.now();askPut(all2);
     S.askBusy=false;if(view()==='ask'){vAsk();if(out.err)toast(out.err)}else toast(out.err?'שאלת השטח לא נענתה – נסה שוב':'הסוכן ענה לשאלה שלך ✓')}
 }
 const thumbOf=async d=>{const im=new Image();im.src='data:image/jpeg;base64,'+d;await im.decode();const cv=document.createElement('canvas'),r=160/Math.max(im.width,im.height);cv.width=Math.round(im.width*r);cv.height=Math.round(im.height*r);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',.7).split(',')[1]};
+/* ---------- archive of agent questions (table agent_qa, all inspectors, all platforms). Approved answers are the ones the agent may reuse. ---------- */
+async function vQA(){
+  const M=$('#main');S.qaOpen=S.qaOpen||new Set();
+  M.innerHTML=`<div class="dpg"><h1>ארכיון שאלות סוכן</h1><p class="note dtop">כל השאלות שנשאלו את הסוכן, מכל המפקחים. תשובה שמסומנת "מאושרת" משמשת את הסוכן כרפרנס בשאלות דומות.</p><p class="note">טוען…</p></div>`;
+  let rows=[];try{const r=await api('/rest/v1/agent_qa?select=id,created_at,source,user_name,user_email,q,answer,prices,clauses,thumbs,files,ctx,approved,tags&order=created_at.desc&limit=400');if(!r.ok)throw new Error(r.status);rows=await r.json()}
+  catch(e){if(view()==='qa')M.innerHTML=`<div class="dpg"><h1>ארכיון שאלות סוכן</h1><p class="note">הארכיון לא נטען (${esc(String(e&&e.message||e))}). בדוק קליטה ונסה שוב.</p></div>`;return}
+  if(view()!=='qa')return;S.qaRows=rows;draw();
+  function draw(){const f=(S.qaF||'').trim(),fl=S.qaOnly||'',L=S.qaRows.filter(x=>(!f||(x.q+' '+x.answer+' '+(x.user_name||'')).includes(f))&&(fl!=='ok'||x.approved));
+    const fmtA=t=>{const l=esc(t||'').split('\n');return `<b class="bl">${l[0]||''}</b>`+l.slice(1).join('<br>')};
+    const row=x=>{const op=S.qaOpen.has(x.id),d=new Date(x.created_at);return `<div class="nitem fold crow${op?' open':''}" data-qid="${esc(x.id)}"><div class="fhead">${CHEVB(op)}<div class="fsum" data-fold>${x.approved?'<span class="repb">מאושרת</span> ':''}${esc((x.q||'שאלה עם תמונה').slice(0,110))}<small class="cmut"> · ${esc(x.user_name||(x.user_email||'').split('@')[0])} · ${d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric',year:'2-digit'})}${x.source&&x.source!=='app'?' · '+esc(x.source):''}</small></div></div>
+      <div class="fbody">${(x.thumbs||[]).length?`<div class="athumbs">${x.thumbs.map(t=>`<img src="data:image/jpeg;base64,${t}" alt="">`).join('')}</div>`:''}${(x.files||[]).map(f=>`<div class="note">📎 ${esc(f)}</div>`).join('')}
+       ${x.ctx&&x.ctx.address?`<div class="note">📍 ${esc(x.ctx.address)}${x.ctx.ptype?' · '+esc(x.ctx.ptype):''}</div>`:''}
+       <div class="amsg u">${esc(x.q||'').replace(/\n/g,'<br>')||'(בלי טקסט)'}</div><div class="amsg a">${fmtA(x.answer)}
+       ${(x.prices||[]).length?`<div class="aprice"><b>💰 מחירים מהמחירון:</b><br>${x.prices.map(p=>`${esc(p.descr)} (סעיף ${esc(p.code)}) – <b>${nis(p.price)} ₪</b> ל${esc(p.unit)}`).join('<br>')}</div>`:''}
+       ${(x.clauses||[]).length?`<div class="asrc">📘 ${x.clauses.map(c=>`${esc(c.std)} סעיף ${esc(c.clause)}`).join(' · ')}</div>`:''}</div>
+       <label class="sw"><input type="checkbox" data-qok${x.approved?' checked':''}>תשובה מאושרת – הסוכן ישתמש בה כרפרנס</label></div></div>`};
+    M.innerHTML=`<div class="dpg"><h1>ארכיון שאלות סוכן</h1><p class="note dtop">כל השאלות שנשאלו את הסוכן, מכל המפקחים. תשובה שמסומנת "מאושרת" משמשת את הסוכן כרפרנס בשאלות דומות.</p>
+     <div class="drow"><input id="qaF" type="search" placeholder="חיפוש בשאלות ובתשובות" value="${esc(S.qaF||'')}" style="flex:1;min-width:0"><label class="sw"><input type="checkbox" id="qaOk"${fl==='ok'?' checked':''}>רק מאושרות</label></div>
+     <div class="note">${L.length} שאלות${S.qaRows.length!==L.length?` מתוך ${S.qaRows.length}`:''}</div>
+     ${L.map(row).join('')||'<p class="note">עוד אין שאלות. הן יופיעו כאן אחרי שישאלו את הסוכן דרך "שאל שאלה".</p>'}</div>`;
+    const f0=$('#qaF');if(S.qaFoc){f0.focus();f0.setSelectionRange(f0.value.length,f0.value.length);S.qaFoc=0}}
+  M.oninput=ev=>{const t=ev.target;if(t.id==='qaF'){S.qaF=t.value;S.qaFoc=1;draw()}};
+  M.onchange=async ev=>{const t=ev.target;if(t.id==='qaOk'){S.qaOnly=t.checked?'ok':'';draw();return}
+    if(t.dataset.qok!=null){const id=t.closest('[data-qid]').dataset.qid,x=S.qaRows.find(r=>r.id===id);const v=t.checked;
+      try{const r=await api(`/rest/v1/agent_qa?id=eq.${encodeURIComponent(id)}`,{method:'PATCH',headers:{'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({approved:v})});if(!r.ok)throw 0;x.approved=v;toast(v?'סומנה כמאושרת ✓':'הסימון הוסר');draw()}
+      catch(_){t.checked=!v;toast('השמירה לא הצליחה – נסה שוב')}}};
+  M.onclick=ev=>{const fo=ev.target.closest('[data-fold]');if(!fo)return;const it=fo.closest('[data-qid]');const id=it.dataset.qid,op=!S.qaOpen.has(id);op?S.qaOpen.add(id):S.qaOpen.delete(id);it.classList.toggle('open',op);it.querySelector('.fchev').setAttribute('aria-expanded',op)};
+}
 /* project management page. Project details/schedule/docs/inspectors live in the month-versioned project meta (they feed the reports);
    contacts and tenants are internal only – a separate, unversioned meta doc ('contacts') that no report reads */
 const PTYPES=['התחדשות עירונית','פינוי בינוי','תמ"א 38','בית פרטי','דירה בבניין'];
