@@ -2864,21 +2864,41 @@ function layout(I){
   /* 2. building status */
   newPage();
   const stRow=r=>{const f=FILL[r.status]||[];return[{t:r.desc},{t:r.status,fill:f[0],color:f[1]},{t:dLong(r.date)}]};
+  if(I.B){/* multi-building: one status column per building (the date column is kept while it still fits) */
+    const B=I.B,sb=(r,b)=>(r.bs||{})[b.id]||(b.id===B[0].id?r.status:'')||'טרם החל',wd=B.length<=3?100:0,cw=Math.max(64,Math.min(112,Math.floor((XR-XL-190-wd)/B.length)));
+    const cols=t=>[{t,w:0},...B.map(b=>({t:b.name,w:cw})),...(wd?[{t:'תאריך',w:wd}]:[])];
+    const rowB=r=>[{t:r.desc},...B.map(b=>{const v=sb(r,b),f=FILL[v]||[];return{t:v,fill:f[0],color:f[1]}}),...(wd?[{t:dLong(r.date)}]:[])];
+    table(cols('שלב בבניין'),I.status.map(rowB),{title:T('status'),hc:'#1c6fb5',hink:'#fff'});
+    if(I.statusApt&&I.statusApt.length){if(y>TOP+1)newPage();table(cols('עבודות בדירות'),I.statusApt.map(rowB),{title:T('statusApt'),hc:'#4c9a2a',hink:'#fff'});}
+  }else{
   table([{t:'שלב בבניין',w:0},{t:'סטטוס',w:112},{t:'תאריך',w:112}],I.status.map(stRow),{title:T('status'),hc:'#1c6fb5',hink:'#fff'});
   if(I.statusApt&&I.statusApt.length){if(y>TOP+1)newPage();table([{t:'עבודות בדירות',w:0},{t:'סטטוס',w:112},{t:'תאריך',w:112}],I.statusApt.map(stRow),{title:T('statusApt'),hc:'#4c9a2a',hink:'#fff'});}
+  }
   /* 3. summary + exterior */
   newPage();
-  table([{t:'תאריך',w:110},{t:'תיאור',w:0}],[[{t:'חודש '+MONTHS[+I.m.split('-')[1]-1]},{t:I.summary||''}]],{title:T('summary')});
+  table([{t:'תאריך',w:110},{t:'תיאור',w:0}],[[{t:'חודש '+MONTHS[+I.m.split('-')[1]-1]},{t:I.summary||''}],
+    ...(I.B?I.B.filter(b=>((I.bsum||{})[b.id]||'').trim()).map(b=>[{t:b.name,b:1},{t:I.bsum[b.id].trim()}]):[])],{title:T('summary')});
   if(I.msgs&&I.msgs.length)table([{t:'הודעה',w:0}],I.msgs.map(t=>[{t}]),{title:T('msgs'),hc:'#1c6fb5',hink:'#fff'});
+  if(I.site){/* multi-building: a chapter per building (front + shared areas), then the shared areas of the whole complex */
+    const tt=(k,n)=>({...T(k),text:`${T(k).text||''} – ${n}`});let first=1;
+    for(const g of I.site){if(!g.ext.length&&!g.com.length)continue;
+      if(!first||y>TOP+1)newPage();first=0;
+      if(g.ext.length)workTable(tt('ext',g.b.name),g.ext,102,136,0,`חזית המבנה – ${g.b.name}`,0,(I.P.noDate||{}).ext,1);
+      if(g.com.length){if(g.ext.length)newPage();workTable(tt('common',g.b.name),g.com,102,136,0,`שטחים משותפים – ${g.b.name}`,0,(I.P.noDate||{}).common)}}
+  }else{
   if(I.ext.length)workTable(T('ext'),I.ext,102,136,0,'חזית המבנה',0,(I.P.noDate||{}).ext,1);
   /* 4. common areas */
   if(I.com.length){newPage();workTable(T('common'),I.com,102,136,0,'שטחים משותפים',0,(I.P.noDate||{}).common)}
+  }
   /* 5. owners' apartments */
   I.apts.forEach((a,k)=>{
     newPage();
     if(!k){head(T('apts'));
       if(I.map){const w=430,h=w*I.map.naturalHeight/I.map.naturalWidth;pic(I.map,PW/2-w/2,y,w,h);y+=h+10}}
-    y+=4;head({...T('aptHead'),text:[`דירה מס' ${a.num}`+(a.floor?` · קומה ${a.floor}`:''),a.area?`${a.area} מ"ר`:'',a.owners].filter(Boolean).join(' · ')});y+=4;
+    const bn=I.B?bldName(a.bld,I.P):'';
+    if(I.B&&(!k||I.apts[k-1].bld!==a.bld)){/* a band at the start of each building's apartments */
+      const yy=y,txt=`דירות – ${bn}`;ops.push(c=>{c.fillStyle='#0d2a3f';c.fillRect(XL,yy,XR-XL,34);c.font=fnt(17,800);c.fillStyle='#fff';c.direction='rtl';c.textAlign='right';c.fillText(txt,XR-14,yy+23)});y+=46}
+    y+=4;head({...T('aptHead'),text:[`דירה מס' ${a.num}`+(bn?` · ${bn}`:'')+(a.floor?` · קומה ${a.floor}`:''),a.area?`${a.area} מ"ר`:'',a.owners].filter(Boolean).join(' · ')});y+=4;
     table([{t:'תוכנית',w:0},{t:'קבצים',w:170},{t:'סטטוס',w:120}],
       a.plans.map(p=>{const f=FILL[p.status]||[];
         const fl=[...(p.img?[{src:safeSrc(p.img),name:'תמונה',type:'image'}]:[]),...(p.files||[]).map(fileObj)];
@@ -2886,7 +2906,7 @@ function layout(I){
         return[{t:p.name},{lk},{t:p.status,fill:f[0],color:f[1]}]}),{title:T('plans')});
     /* the apartment's work documentation always starts on its own page, right after the plans table */
     if(y>TOP+1)newPage();
-    workTable(T('aptwork'),a.ents,124,166,0,`דירה ${a.num}`,1);
+    workTable(T('aptwork'),a.ents,124,166,0,`דירה ${a.num}`+(I.B?` · ${bldName(a.bld,I.P)}`:''),1);
     if(a.notes&&a.notes.length)table([{t:'נושא / מיקום',w:110},{t:'הערה – נדרש תיקון',w:150},{t:'תמונות',w:0}],a.notes.map(e=>[{t:(e.loc||'')+([e.room,e.spot].filter(Boolean).length?`\n${[e.room,e.spot].filter(Boolean).join(' – ')}`:'')+(carried(e,I.m)?`\n(פתוחה מ${mName(e.date.slice(0,7))})`:''),b:1},{t:(e.work||'')+(e.ai&&!e.ai.off&&(e.ai.text||'').trim()?`\n\nהמלצת סוכן: ${e.ai.text.trim()}`+(e.ai.q?`\n\nציטוט מהתקן: ${aiCite(e.ai.q)}`:'')+(aiPriceT(e.ai.p)?`\n\n${aiPriceT(e.ai.p)}`:''):'')},{imgs:e.imgs.map(im=>({im,uc:im._uc,cap:[`דירה ${a.num}`,'הערת מפקח',e.loc,im._uc||e.work].filter(Boolean).join(' · ')})),auto:1}]),{title:T('aptnotes'),hc:'#c8102e',hink:'#fff'});
   });
   /* 6. company news: on the last page when it has room, otherwise on a page of its own (kept light on purpose) */
@@ -2916,14 +2936,16 @@ async function reportInput(){
   await Promise.race([fontsOk,new Promise(r=>setTimeout(r,4000))]);
   const [render,map,hd,sched]=await Promise.all([loadImg(P.render),loadImg(P.map),loadImg(des().header),P.schedule&&P.schedule.type==='image'?loadImg(P.schedule.src):null]);
   const docs=[];for(const d of P.docs||[]){if(d.off||!(d.file||(d.note||'').trim()||(d.name||'').trim()))continue;docs.push({d,im:d.file&&d.file.type==='image'?await loadImg(d.file.src):null})}
-  const apts2=await Promise.all(apts().filter(a=>!a.off).map(async a=>({...a,plans:a.plans,ents:await withImgs(es.filter(e=>e.sec==='apt'&&e.apt===a.num)),notes:await withImgs(es.filter(e=>e.sec==='aptnote'&&e.apt===a.num))})));
+  const B=blds(P),bord=a=>B?Math.max(0,B.findIndex(b=>b.id===ebld(a,B))):0;
+  const apts2=await Promise.all(apts().filter(a=>!a.off).map((a,i)=>[a,i]).sort((x,y)=>bord(x[0])-bord(y[0])||x[1]-y[1]).map(async([a])=>({...a,plans:a.plans,bld:B?ebld(a,B):'',ents:await withImgs(es.filter(e=>e.sec==='apt'&&sameApt(e,a))),notes:await withImgs(es.filter(e=>e.sec==='aptnote'&&sameApt(e,a)))})));
   const ext=await withImgs(es.filter(e=>e.sec==='ext')),com=await withImgs(es.filter(e=>e.sec==='common'));
   const miss=[];if(P.render&&!render)miss.push('הדמיית הפרויקט');if(P.map&&!map)miss.push('מפת הדירות');if(P.schedule&&P.schedule.type==='image'&&!sched)miss.push('לוח הזמנים');
   for(const x of docs)if(x.d.file&&x.d.file.type==='image'&&!x.im)miss.push(x.d.name||'מסמך מצורף');
   let want=0,got=0;for(const e of[...ext,...com,...apts2.flatMap(a=>[...a.ents,...a.notes])]){want+=(e.photos||[]).filter(p=>!isVid(p)).length;got+=e.imgs.length}
   if(want>got)miss.push(`${want-got} תמונות`);S.repMiss=miss;
   const news=newsOn(P,m)?await newsLoad(newsOf(m)):[];
-  return {P,m,render,map,hd,sched,docs,news,status:status(),statusApt:aptDocStarted(m)?statusApt():[],summary:summ()[m],msgs:(msgs()[m]||'').split('\n').map(x=>x.trim()).filter(Boolean),ext,com,apts:apts2};
+  const site=B?[...B.map(b=>({b,ext:ext.filter(e=>ebld(e,B)===b.id),com:com.filter(e=>ebld(e,B)===b.id)})),{b:{id:'all',name:'כלל המתחם'},ext:[],com:com.filter(e=>e.bld==='all')}]:null;
+  return {P,m,render,map,hd,sched,docs,news,B,site,bsum:B?(bsumm()[m]||{}):null,status:status(),statusApt:aptDocStarted(m)?statusApt():[],summary:summ()[m],msgs:(msgs()[m]||'').split('\n').map(x=>x.trim()).filter(Boolean),ext,com,apts:apts2};
 }
 const footerText=(c,i,N,issue,yy)=>{const D=des();c.fillStyle=D.fcolor;c.font=fnt(11,600);c.direction='rtl';c.textAlign='right';if(D.fpage)c.fillText(`עמוד ${i} מתוך ${N}`,770,yy);
   c.textAlign='center';c.fillText(clip(D.foot||'',D.fpage||D.fdate?560:740,11),PW/2,yy);
@@ -3024,7 +3046,7 @@ async function pdfBlob(R,onProg,max,appendix,linkFor){
   add(x);add(`trailer\n<< /Size ${next} /Root ${cat} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts,{type:'application/pdf'});
 }
-const repKey=()=>JSON.stringify(S.design||0)+(S.hid?'':JSON.stringify(newsOf(S.month)))+(S.hid?JSON.stringify(['h',HO(),hof()]):JSON.stringify([S.month,proj(),status(),statusApt(),apts(),summ()[S.month]||'',msgs()[S.month]||'',entries().filter(e=>inMon(e,S.month)&&!e.off)]));
+const repKey=()=>JSON.stringify(S.design||0)+(S.hid?'':JSON.stringify(newsOf(S.month)))+(S.hid?JSON.stringify(['h',HO(),hof()]):JSON.stringify([S.month,proj(),status(),statusApt(),apts(),summ()[S.month]||'',bsumm()[S.month]||0,msgs()[S.month]||'',entries().filter(e=>inMon(e,S.month)&&!e.off)]));
 let repJob=null;
 function getPages(onProg){
   const key=repKey();
