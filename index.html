@@ -912,7 +912,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=78;
+const APPV=79;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -3071,10 +3071,13 @@ document.addEventListener('focusout',()=>{flush();setTimeout(()=>{const a=docume
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){flush();cloud.kick()}});
 addEventListener('pagehide',()=>flush());
 async function startApp(){
-  S.ready=true;userUI();if(navigator.onLine)loadMe();let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
+  S.ready=true;userUI();if(navigator.onLine)loadMe();
+  /* ask the browser to keep this app's offline data (reports waiting to sync, photos) even when the device runs low on space.
+     Chrome grants it silently to an installed app; Safari decides by itself. Asked once per session, never blocks. */
+  try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persisted().then(p=>p||navigator.storage.persist()).then(p=>{S.persist=!!p}).catch(()=>{})}catch(_){}let last='';try{last=localStorage.getItem('tl.pid')||''}catch(_){}
   const h=location.hash.slice(1);
   if(last&&h&&h!=='home'){S.pid=last;const s=st(last);S.meta=s.meta;S.dbEnt=s.dbEnt;S.month=defaultMonth();if(/^h(info|intro|notes|find|rep)$/.test(h)){try{S.hid=localStorage.getItem('tl.hid')||''}catch(_){}}}
-  window.__tlDiag=()=>({busy:cloud.busy,stage:cloud.stage,again:cloud.again,pending:cloud.pending,online:cloud.online,subs:[...cloud.subs.keys()].length,fetched:cloud.fetched.size,lastSync:cloud.lastSync,timers:Object.keys(timers)});
+  window.__tlDiag=async()=>({persist:navigator.storage&&navigator.storage.persisted?await navigator.storage.persisted():'n/a',storage:navigator.storage&&navigator.storage.estimate?await navigator.storage.estimate().then(e=>Math.round(e.usage/1e6)+'MB / '+Math.round(e.quota/1e6)+'MB'):'n/a',busy:cloud.busy,stage:cloud.stage,again:cloud.again,pending:cloud.pending,online:cloud.online,subs:[...cloud.subs.keys()].length,fetched:cloud.fetched.size,lastSync:cloud.lastSync,timers:Object.keys(timers)});
   if(location.hostname==='localhost'){window.__S=S;window.__T={cloud,idb,FIX1,runFix1,render:()=>render(),reportInput,saveEntry,saveMeta,aptDocStarted,migrateStatus,loadThumb,buildPages,repKey,layout:(I)=>layout(I)}}
   connect();render();
   setTimeout(()=>cloud.repair().catch(()=>{}),1500);
