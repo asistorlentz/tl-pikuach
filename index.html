@@ -79,6 +79,12 @@ table.t th{font-size:13px;color:var(--mute)}
 .dpg .nmon{display:flex;gap:8px;align-items:center}.dpg .nmon b{min-width:96px;text-align:center}.dpg .nmon input{flex:1;max-width:170px;min-height:34px}
 .dpg .btn.ic{width:34px;height:34px;min-height:34px;padding:0;display:inline-grid;place-items:center}.dpg .btn.ic svg{width:18px;height:18px}
 @media(max-width:600px){.dpg .trow{grid-template-columns:repeat(3,minmax(0,1fr))}.dpg .trow>input,.dpg .trow>.tfx{grid-column:1/-1}.dpg .nmon input{display:none}}
+.bbar{display:flex;gap:6px;flex-wrap:wrap;padding:2px 0 10px}.bbar::-webkit-scrollbar{display:none}
+.bchip{flex:none;border:1.5px solid var(--line);background:var(--card);border-radius:999px;padding:7px 14px;font:inherit;font-weight:700;font-size:14.5px;cursor:pointer;color:inherit;display:inline-flex;gap:6px;align-items:center}
+.bchip small{font-weight:600;font-size:11.5px;background:light-dark(#eef2f6,#1d2a36);border-radius:9px;padding:0 6px;min-width:18px;text-align:center}
+.bchip.on{background:#1c6fb5;border-color:#1c6fb5;color:#fff}.bchip.on small{background:#ffffff33;color:#fff}
+.bdots{display:inline-flex;gap:3px;margin-inline-start:6px;vertical-align:middle}.bdots i{width:8px;height:8px;border-radius:50%;background:#c9ced4}.bdots i.ok{background:#2e9d4a}.bdots i.wip{background:#e6a21a}
+.blist{display:flex;flex-direction:column;gap:6px}.brow{display:flex;gap:8px;align-items:center}.brow input{flex:1}.bnum{width:26px;height:26px;border-radius:50%;background:light-dark(#e8f1fa,#16283a);color:#1c6fb5;font-weight:800;display:grid;place-items:center;font-size:13px;flex:none}
 .plead2{padding:10px 12px;margin-bottom:8px}.plead2 .f{font-weight:700}
 .crow .fsum i{font-style:normal;font-weight:700;color:var(--blue2);margin-inline-end:6px}.cmut{color:var(--mute,#777);font-weight:400}
 .repb{display:inline-block;font-size:11.5px;font-weight:700;background:light-dark(#e3f4e7,#16351f);color:light-dark(#1e7a35,#8fd6a3);border-radius:10px;padding:1px 8px;margin-inline-start:4px}
@@ -760,6 +766,7 @@ const statusApt=()=>((metaAt('status')||{}).apt)||APT_TEMPLATE();
 const apts=()=>(metaAt('apts')||{list:isSeed()?S.seed.apts:[]}).list;
 const summ=()=>(S.meta.summ||{map:isSeed()?S.seed.summaries:{}}).map;
 const msgs=()=>(S.meta.msgs||{map:{}}).map||{};
+const bsumm=()=>(S.meta.bsumm||{map:{}}).map||{};   // per-building progress paragraphs: {month:{buildingId:text}}
 function entries(){
   const m=new Map();
   for(const[id,e]of S.dbEnt)m.set(id,{...e,id});
@@ -912,7 +919,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=79;
+const APPV=80;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -928,6 +935,7 @@ function vHome(){
     <label class="f">קבלן מבצע<input id="nC"></label>
     <label class="f">תחילת העבודות<input type="date" id="nS"></label>
     <label class="f">משך לפי ההסכם (חודשים)<input id="nM" inputmode="numeric"></label>
+    <label class="f">מבנה הפרויקט<select id="nMul"><option value="1">בניין אחד</option><option value="2">2 בניינים</option><option value="3">3 בניינים</option><option value="4">4 בניינים</option><option value="5">5 בניינים</option><option value="6">6 בניינים</option><option value="8">8 בניינים</option><option value="10">10 בניינים</option></select></label>
     ${tplList('m').length?`<label class="f">תבנית לדוח החודשי<select id="nT"><option value="">ללא תבנית (שלבי ברירת מחדל)</option>${tplOpts('m')}</select></label>`:''}
    </div>
    <p class="note">טבלת הסטטוס תיפתח עם שלבי הבנייה הרגילים במצב "טרם החל". דירות ותמונות מוסיפים אחר כך.</p>
@@ -948,6 +956,7 @@ function vHome(){
     if(ev.target.closest('#nGo')){
       const v=id=>$('#'+id).value.trim();if(!v('nA')){toast('צריך כתובת לפרויקט');$('#nA').focus();return}
       const pid='p'+uid().slice(1);const P={...blankProject(),address:v('nA'),city:normCity(v('nCity')),lead:v('nL'),developer:v('nD'),contractor:v('nC'),start:$('#nS').value,duration:v('nM')};
+      {const nb=+(($('#nMul')||{}).value||1);if(nb>1){P.multi=true;P.blds=Array.from({length:nb},(_,i)=>({id:'b'+uid()+i,name:'בניין '+(BLETTERS[i]||i+1)}))}}
       const tp=S.tpls&&S.tpls.get(($('#nT')||{}).value||'');if(tp&&tp.data.planNames)P.planNames=clone(tp.data.planNames);
       const s=st(pid);s.meta.project=P;s.meta.status={rows:tp&&tp.data.status?clone(tp.data.status):TEMPLATE(),apt:tp&&tp.data.statusApt?clone(tp.data.statusApt):APT_TEMPLATE()};S.plist.set(pid,listInfo(P));
       openProject(pid,true);saveMeta('project',P,'base');saveMeta('status',s.meta.status,'base');toast('הפרויקט נפתח ✓');
@@ -1013,23 +1022,39 @@ function ephs(e){return `
     ${addTiles(`ent:${esc(e.id)}`)}
    </div>`}
 const vJournal=()=>docView('site'),vAptDoc=()=>docView('apt');
+/* ---------- multi-building projects (urban renewal with several towers): P.multi + P.blds=[{id,name}].
+   Entries, apartments and handover reports carry bld = building id ('all' = כלל המתחם, for shared areas of the whole complex).
+   Rows from before a project became multi-building have no bld and belong to the first building. Single-building projects are untouched. ---------- */
+const blds=P=>{P=P||proj();return P&&P.multi&&Array.isArray(P.blds)&&P.blds.length?P.blds:null};
+const bldName=(id,P)=>id==='all'?'כלל המתחם':((blds(P)||[]).find(x=>x.id===id)||{}).name||'';
+const ebld=(x,B)=>{B=B||blds();return B?(x.bld||B[0].id):''};
+const curBld=withAll=>{const B=blds();if(!B)return '';S.bldSel=S.bldSel||{};let v=S.bldSel[S.pid];if(!v||(v==='all'&&!withAll)||(v!=='all'&&!B.some(b=>b.id===v)))v=B[0].id;return v};
+const bldBar=(withAll,cnt)=>{const B=blds();if(!B)return '';const v=curBld(withAll);
+  return `<div class="bbar" role="tablist" aria-label="בחירת בניין">${[...B.map(b=>[b.id,b.name]),...(withAll?[['all','כלל המתחם']]:[])].map(([id,n])=>`<button role="tab" class="bchip${id===v?' on':''}" data-bld="${esc(id)}" aria-selected="${id===v}">${esc(n)}${cnt&&cnt(id)?`<small>${cnt(id)}</small>`:''}</button>`).join('')}</div>`};
+const sameApt=(e,a)=>String(e.apt).trim()===String(a.num).trim()&&ebld(e)===ebld(a);
+const BLETTERS='ABCDEFGHIJKLMNOP';
+addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('.bbar [data-bld]');if(!b)return;S.bldSel=S.bldSel||{};S.bldSel[S.pid]=b.dataset.bld;
+  const fa=document.activeElement;if(fa&&$('#main').contains(fa)&&/INPUT|TEXTAREA|SELECT/.test(fa.tagName))fa.blur();flush();render();scrollTo(0,0)});
 function docView(mode){
   const again=()=>docView(mode),isA=mode==='apt';
   const es=entries().filter(e=>inMon(e,S.month));
-  const A=apts(),on=es.filter(e=>!e.off).length;
+  const B=blds(),bsel=B?curBld(!isA):'',inB=x=>!B||ebld(x,B)===bsel;
+  const A=apts().filter(inB),on=es.filter(e=>!e.off).length;
   const cur=isA?(A.find(a=>String(a.num)===String(S.docApt))||A[0]):null;if(cur)S.docApt=String(cur.num);
-  const cnt=n=>es.filter(e=>isAptSec(e.sec)&&e.apt===n).length;
+  const cnt=n=>es.filter(e=>isAptSec(e.sec)&&e.apt===n&&inB(e)).length;
   const ix=cur?A.indexOf(cur):-1;
   const tabs=isA&&A.length?`<div class="atabs-wrap apick"><button class="btn" data-step="-1" aria-label="דירה קודמת"${ix<=0?' disabled':''}>›</button>
    <select id="aptSel" aria-label="בחירת דירה">${A.map(a=>`<option value="${esc(a.num)}"${a===cur?' selected':''}>דירה ${esc(a.num)}${a.owners?' · '+esc(a.owners):''}${cnt(a.num)?` (${cnt(a.num)} שורות)`:''}</option>`).join('')}</select>
    <button class="btn" data-step="1" aria-label="דירה הבאה"${ix>=A.length-1?' disabled':''}>‹</button><span class="note">${ix+1}/${A.length}</span></div>`:'';
-  const grp=isA?(cur?[['apt',cur.num,`דירה ${cur.num}${cur.owners?' · '+cur.owners:''}${cur.floor?' · קומה '+cur.floor:''}`],['aptnote',cur.num,'הערות מפקח – לטיפול']]:[]):[['ext','','חזית המבנה'],['common','','שטחים משותפים']];
-  const mine=es.filter(e=>isA?isAptSec(e.sec):!isAptSec(e.sec)),on2=mine.filter(e=>!e.off).length;
+  const grp=isA?(cur?[['apt',cur.num,`דירה ${cur.num}${cur.owners?' · '+cur.owners:''}${cur.floor?' · קומה '+cur.floor:''}`],['aptnote',cur.num,'הערות מפקח – לטיפול']]:[]):(B?(bsel==='all'?[['common','','שטחים משותפים – כלל המתחם']]:[['ext','',`חזית המבנה – ${bldName(bsel)}`],['common','',`שטחים משותפים – ${bldName(bsel)}`]]):[['ext','','חזית המבנה'],['common','','שטחים משותפים']]);
+  const mine=es.filter(e=>(isA?isAptSec(e.sec):!isAptSec(e.sec))&&inB(e)),on2=mine.filter(e=>!e.off).length;
+  const bcnt=B?(id=>es.filter(e=>(isA?isAptSec(e.sec):!isAptSec(e.sec))&&ebld(e,B)===id).length||''):null;
   $('#main').innerHTML=`<h1>${isA?'דירות - תיעוד':'תיעוד אתר'} – ${esc(mName(S.month))}</h1>
   <p class="note">${mine.length} שורות · ${on2} ייכנסו לדוח. כל שינוי נשמר מיד. לחיצה על תמונה פותחת סימון (עיגול, חץ, טקסט).${isA?' אפשר כמה שורות לכל דירה – למשל חשמל, אינסטלציה ומחיצות.':''}</p>
+  ${B?bldBar(!isA,bcnt):''}
   ${tabs}
   ${isA&&!A.length?`<div class="card">עדיין אין דירות. מוסיפים אותן בלשונית <a href="#apts">דירות - פרטים</a>.</div>`:''}
-  ${grp.map(([sec,apt,t])=>{const g=es.filter(e=>e.sec===sec&&(!isAptSec(sec)||e.apt===apt));
+  ${grp.map(([sec,apt,t])=>{const g=es.filter(e=>e.sec===sec&&(!isAptSec(sec)||e.apt===apt)&&inB(e));
     const nd=!isA&&(proj().noDate||{})[sec];
     return `<section class="esec${nd?' nodate':''}${sec==='aptnote'?' anote':''}"><div class="sec"><h2>${esc(t)}</h2><span>${g.length}</span>${sec==='aptnote'?'<p class="note">ליקויים שהמפקח הבחין בהם בדירה – מופיעים בדוח בטבלה נפרדת ובולטת, כדי שמנהל העבודה יטפל. הערה ממשיכה לכל הדוחות החודשיים הבאים עד שסוגרים אותה (כפתור "סגור הערה").</p>':''}${isA?'':`<label class="sw dsw" title="הצגת עמודת התאריך באפליקציה ובדוח"><input type="checkbox" data-nodate="${sec}"${nd?'':' checked'}>תאריך</label>`}</div>${g.map(e=>erow(e,isA)).join('')}
     <button class="btn addrow" data-add="${sec}" data-apt="${esc(apt)}">${sec==='aptnote'?'+ הוסף הערת מפקח':'+ הוסף שורה'}</button></section>`}).join('')}
@@ -1058,10 +1083,10 @@ function docView(mode){
       const v=pk.dataset.pk==='place'?await pickFrom([...new Set([...PL,...entries().filter(x=>x.sec===e.sec&&x[fld]).map(x=>String(x[fld]).trim())])],e[fld]||'','מיקום'):await pickTopic(e[fld]||'');
       if(v==null)return;await saveEntry({...get(pk),[fld]:v});pk.querySelector('b').innerHTML=v?esc(v):'<em>בחר</em>';const c=pk.closest('.erow');c.querySelector('.fsum').innerHTML=asum(get(pk));return}
     if(await aiClick(ev,get,saveEntry,again))return;
-    const sp=t.closest('[data-step]');if(sp){flush();const A2=apts(),i=A2.findIndex(a=>String(a.num)===String(S.docApt))+ +sp.dataset.step;if(A2[i]){S.docApt=String(A2[i].num);again();scrollTo(0,0)}return}
+    const sp=t.closest('[data-step]');if(sp){flush();const A2=apts().filter(inB),i=A2.findIndex(a=>String(a.num)===String(S.docApt))+ +sp.dataset.step;if(A2[i]){S.docApt=String(A2[i].num);again();scrollTo(0,0)}return}
     const ad=t.closest('[data-add]');
     if(ad){flush();const apt=isAptSec(ad.dataset.add)?ad.dataset.apt:'';
-      const lastD=es.reduce((m,x)=>x.date>m?x.date:m,defDate());const e={id:uid(),date:lastD,sec:ad.dataset.add,apt,loc:isA?'':'כללי',work:'',photos:[],off:false,ts:Date.now()};
+      const lastD=es.reduce((m,x)=>x.date>m?x.date:m,defDate());const e={id:uid(),date:lastD,sec:ad.dataset.add,apt,loc:isA?'':'כללי',work:'',photos:[],off:false,ts:Date.now(),...(B?{bld:bsel}:{})};
       if(isAptSec(e.sec)){S.aopen=S.aopen||new Set();S.aopen.add(e.id)}
       await saveEntry(e);again();const ta=M.querySelector(`.erow[data-id="${e.id}"] textarea`);if(ta){ta.scrollIntoView({block:'center'});ta.focus()}return}
     const a=t.closest('[data-act]');
@@ -1349,11 +1374,11 @@ const PLANS=['אדריכלות','חשמל','אינסטלציה','ספרינקל�
 /* ---------- apartments ---------- */
 function vApts(){
   try{syncAptsFromHo()}catch(_){}
-  const L=JSON.parse(JSON.stringify(apts())),P=proj();
+  const L=JSON.parse(JSON.stringify(apts())),P=proj(),B=blds(),bsel=B?curBld(false):'',inB=a=>!B||ebld(a,B)===bsel;
   const save=()=>saveMeta('apts',{list:L});
-  $('#main').innerHTML=`<h1>דירות - פרטים</h1>${verBar('apts')}
+  $('#main').innerHTML=`<h1>דירות - פרטים</h1>${verBar('apts')}${B?bldBar(false,id=>L.filter(a=>ebld(a,B)===id).length):''}
   <div class="card">${dropZone('map','מפת דירות (מודפסת בראש פרק הדירות בדוח)',P.map?{src:P.map,type:'image',name:'מפת דירות'}:null,'image/*')}</div>
-  ${L.map((a,i)=>`<details class="card" data-i="${i}"${i===S.openApt?' open':''}><summary>${grip}דירה ${esc(a.num)}${a.off?' <span class="aoff">לא בדוח</span>':''} <span>· קומה ${esc(a.floor)} · ${esc(a.owners||'ללא פרטי דיירים')} · ${a.plans.filter(p=>p.status==='התקבל').length}/${a.plans.length} תוכניות</span></summary>
+  ${L.map((a,i)=>inB(a)?`<details class="card" data-i="${i}"${i===S.openApt?' open':''}><summary>${grip}דירה ${esc(a.num)}${a.off?' <span class="aoff">לא בדוח</span>':''} <span>· קומה ${esc(a.floor)} · ${esc(a.owners||'ללא פרטי דיירים')} · ${a.plans.filter(p=>p.status==='התקבל').length}/${a.plans.length} תוכניות</span></summary>
    <label class="sw" style="margin-bottom:8px"><input type="checkbox" data-aon${a.off?'':' checked'}>מופיעה בדוח החודשי</label>
    <div class="grid">
     <label class="f">מס' דירה<input data-k="num" value="${esc(a.num)}"></label>
@@ -1371,7 +1396,7 @@ function vApts(){
       <span class="fadd">+ תמונה / PDF</span><input type="file" hidden multiple accept="image/*,application/pdf"></div>
      <div class="acts"><button class="btn" data-pact="dup">שכפל</button><button class="btn x" data-pact="del">מחק</button></div></div>`}).join('')}</div>
    <div class="drow" style="justify-content:space-between;margin-top:8px"><button class="btn" data-addplan="${i}">+ הוסף תוכנית</button><button class="btn x" data-delapt="${i}">מחק דירה</button></div>
-  </details>`).join('')}
+  </details>`:'').join('')}
   <datalist id="planNames">${[...PLANS,'קונסטרוקציה','גז','חבילת תוכניות מלאה'].map(n=>`<option>${n}</option>`).join('')}</datalist>
   <button class="btn p" id="addApt">+ הוסף דירה</button>`;
   const M=$('#main');
@@ -1383,15 +1408,15 @@ function vApts(){
     const t=ev.target;
     if(t.closest('.grip')){ev.preventDefault();return}
     const rm=t.closest('[data-rm]');if(rm){const Q={...proj(),map:''};await saveMeta('project',Q);vApts();return}
-    if(t.closest('#addApt')){flush();L.push({num:String(L.length?(+L[L.length-1].num||L.length)+1:1),floor:'',area:'',owners:'',plans:(proj().planNames||PLANS).map(n=>({name:n,status:'',note:'',files:[]}))});S.openApt=L.length-1;save();vApts();return}
+    if(t.closest('#addApt')){flush();const LB=L.filter(inB),last=LB[LB.length-1];L.push({num:String(last?(+last.num||LB.length)+1:1),floor:'',area:'',owners:'',...(B?{bld:bsel}:{}),plans:(proj().planNames||PLANS).map(n=>({name:n,status:'',note:'',files:[]}))});S.openApt=L.length-1;save();vApts();return}
     const c=t.closest('[data-i]');if(!c){zoneClick(ev);return}const a=L[+c.dataset.i];
     const dA=t.closest('[data-delapt]');if(dA){const num=String(a.num).trim();
       if(hoList().some(r=>r.kind==='apt'&&!r.deleted&&String(r.apt||'').trim()===num)){toast(`לדירה ${num} יש דוח טרום מסירה / מסירה – מוחקים אותו קודם, אחרת הדירה תחזור`);return}
-      const full=(a.plans||[]).some(p=>(p.files||[]).length||p.img||p.status)||entries().some(e=>(e.sec==='apt'||e.sec==='aptnote')&&String(e.apt||'').trim()===num);
+      const full=(a.plans||[]).some(p=>(p.files||[]).length||p.img||p.status)||entries().some(e=>(e.sec==='apt'||e.sec==='aptnote')&&sameApt(e,a));
       const msg=`למחוק את דירה ${num||'ללא מספר'}${a.owners?' ('+a.owners+')':''} מ${mName(S.month)} ואילך? דוחות של חודשים קודמים לא משתנים.`;
       if(!(full?await askDel(msg+' לדירה יש תוכניות או תיעוד – הקלד "מחיקה" לאישור.'):await ask(msg,'מחק')))return;
       flush();L.splice(+c.dataset.i,1);await save();
-      for(const m of laterVers('apts')){const o=clone(S.meta[vkey('apts',m)]||{});o.list=(o.list||[]).filter(x=>String(x.num).trim()!==num);await saveMeta('apts',o,m)}
+      for(const m of laterVers('apts')){const o=clone(S.meta[vkey('apts',m)]||{});o.list=(o.list||[]).filter(x=>!(String(x.num).trim()===num&&ebld(x,B)===ebld(a,B)));await saveMeta('apts',o,m)}
       const ten=((S.meta.contacts||{}).tenants||[]).filter(x=>String(x.apt||'').trim()===num).length;
       S.openApt=-1;vApts();toast(`דירה ${num} נמחקה`+(ten?` · ברשימת הדיירים (ניהול פרויקט) נשארו ${ten} שורות של הדירה`:''));return}
     const ap=t.closest('[data-addplan]');if(ap){flush();a.plans.push({name:'',status:'',note:'',files:[]});save();vApts();return}
@@ -1425,31 +1450,36 @@ function vStatus(){
   /* compact row: select box, open arrow, stage name, status (changeable right here); the arrow opens name, date, duplicate and delete */
   S.stOpen=S.stOpen||new Set();S.stSel=S.stSel||new Set();
   const stc=st=>st==='בוצע'?'ok':st==='בתהליך'?'wip':'no';
+  const B=blds(),bsel=B?curBld(false):'';
+  /* multi-building: r.bs = {buildingId: status}; the head selector edits the building chosen in the tabs, dots show the others */
+  const sg=r=>B?((r.bs||{})[bsel]||(bsel===B[0].id?r.status:'')||'טרם החל'):r.status;
+  const ss=(r,v)=>{if(B){r.bs={...(r.bs||{}),[bsel]:v}}else r.status=v};
+  const dots=r=>B?`<span class="bdots">${B.map(b=>{const v=(r.bs||{})[b.id]||(b.id===B[0].id?r.status:'')||'טרם החל';return `<i class="${stc(v)}" title="${esc(b.name)}: ${esc(v)}"></i>`}).join('')}</span>`:'';
   const rowH=(k,r,i)=>{const id=r.id||(r.id=uid()),op=S.stOpen.has(id);return `<div class="srow2 fold${op?' open':''}${S.stSel.has(id)?' sel':''}" data-i="${i}" data-id="${esc(id)}">
-   <div class="fhead"><label class="stck" aria-label="סמן שורה"><input type="checkbox" data-sel${S.stSel.has(id)?' checked':''}></label>${CHEVB(op)}${grip}<span class="fsum" data-fold>${r.desc?esc(r.desc):'<em>שלב חדש</em>'}${r.date?` <small>${esc(dShort(r.date))}</small>`:''}</span>
-    <select data-k="status" class="stchip ${stc(r.status)}" aria-label="סטטוס">${STAT.map(s=>`<option${s===r.status?' selected':''}>${s}</option>`).join('')}</select></div>
+   <div class="fhead"><label class="stck" aria-label="סמן שורה"><input type="checkbox" data-sel${S.stSel.has(id)?' checked':''}></label>${CHEVB(op)}${grip}<span class="fsum" data-fold>${r.desc?esc(r.desc):'<em>שלב חדש</em>'}${r.date?` <small>${esc(dShort(r.date))}</small>`:''}${dots(r)}</span>
+    <select data-k="status" class="stchip ${stc(sg(r))}" aria-label="סטטוס${B?' – '+esc(bldName(bsel)):''}">${STAT.map(s=>`<option${s===sg(r)?' selected':''}>${s}</option>`).join('')}</select></div>
    <div class="fbody"><input data-k="desc" aria-label="תיאור השלב" placeholder="תיאור השלב" value="${esc(r.desc)}">
     <div class="strow"><label class="fdate"><span>תאריך</span><input type="date" data-k="date" aria-label="תאריך" value="${esc(r.date)}"></label>
     <span class="hacts"><button class="btn ic" data-act="dup" aria-label="שכפל שורה" title="שכפל"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg></button><button class="btn ic x" data-act="del" aria-label="מחק שורה" title="מחק"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button></span></div></div></div>`};
   const bulk=k=>{const n=D[k].filter(r=>S.stSel.has(r.id)).length;return `<div class="stbulk${n?'':' off'}" data-bulk="${k}"><b>${n?`${n} נבחרו`:'סמן שורות כדי לשנות כמה יחד'}</b>${n?`${STAT.map(s=>`<button class="btn stchip ${stc(s)}" data-bset="${s}">${s}</button>`).join('')}<label class="fdate"><span>תאריך</span><input type="date" data-bdate></label><button class="btn" data-bclr>נקה סימון</button>`:`<button class="btn" data-ball>סמן הכול</button>`}</div>`};
-  const cnt=L=>{const d=L.filter(r=>r.status==='בוצע').length,w=L.filter(r=>r.status==='בתהליך').length;return `${d} בוצעו · ${w} בתהליך · ${L.length-d-w} טרם החלו`};
-  $('#main').innerHTML=`<h1>טבלת סטטוס בנייה</h1>${verBar('status')}<p class="note">שתי טבלאות: הבניין והדירות. מעדכנים רק מה שהשתנה – הטבלאות עוברות אוטומטית לדוחות של החודשים הבאים. גוררים בידית ⋮⋮ לשינוי סדר.</p>
+  const cnt=L=>{const d=L.filter(r=>sg(r)==='בוצע').length,w=L.filter(r=>sg(r)==='בתהליך').length;return `${B?esc(bldName(bsel))+': ':''}${d} בוצעו · ${w} בתהליך · ${L.length-d-w} טרם החלו`};
+  $('#main').innerHTML=`<h1>טבלת סטטוס בנייה</h1>${verBar('status')}${B?`<p class="note" style="margin:0 0 4px">בוחרים בניין – הסטטוס שמשנים בשורות הוא של הבניין הזה. הנקודות הקטנות מראות את שאר הבניינים. בדוח: עמודה לכל בניין.</p>${bldBar(false)}`:''}<p class="note">שתי טבלאות: הבניין והדירות. מעדכנים רק מה שהשתנה – הטבלאות עוברות אוטומטית לדוחות של החודשים הבאים. גוררים בידית ⋮⋮ לשינוי סדר.</p>
   <div class="stjump">${STB.map(T=>`<button class="btn" data-jump="${T.k}" style="--tc:${T.c};--tb:${T.bg}">${T.k==='rows'?'🏗 הבניין':'🏠 הדירות'}</button>`).join('')}</div>
   ${STB.map(T=>`<div class="card stab" data-tb="${T.k}" style="--tc:${T.c};--tb:${T.bg}"><div class="sthead"><div><h2>${T.t}</h2><span>${T.sub}</span>${T.k==='apt'&&!aptDocStarted(S.month)?'<small class="stnote">תופיע בדוח רק אחרי שיצולמו דירות בלשונית "דירות – תיעוד"</small>':''}</div><b class="stc">${cnt(D[T.k])}</b></div>
    ${bulk(T.k)}<div class="slist">${D[T.k].map((r,i)=>rowH(T.k,r,i)).join('')}</div><button class="btn p" data-add="${T.k}" style="margin-top:10px">+ הוסף שלב</button></div>`).join('')}`;
   const M=$('#main');
-  M.oninput=ev=>{const t=ev.target,tr=t.closest('.srow2');if(!tr||!t.dataset.k)return;const k=t.closest('[data-tb]').dataset.tb;D[k][+tr.dataset.i][t.dataset.k]=t.value;S.meta[vkey('status')]={rows:D.rows,apt:D.apt};later('status',save)};
+  M.oninput=ev=>{const t=ev.target,tr=t.closest('.srow2');if(!tr||!t.dataset.k)return;const k=t.closest('[data-tb]').dataset.tb,row=D[k][+tr.dataset.i];if(t.dataset.k==='status')ss(row,t.value);else row[t.dataset.k]=t.value;S.meta[vkey('status')]={rows:D.rows,apt:D.apt};later('status',save)};
   M.onchange=ev=>{const t=ev.target;
-    if(t.dataset.k==='status'){const c=t.closest('.stab');c.querySelector('.stc').textContent=cnt(D[c.dataset.tb]);t.className='stchip '+stc(t.value);flush()}
+    if(t.dataset.k==='status'){const c=t.closest('.stab');c.querySelector('.stc').textContent=cnt(D[c.dataset.tb]);t.className='stchip '+stc(t.value);flush();if(B){const tr=t.closest('.srow2'),r=D[c.dataset.tb][+tr.dataset.i],d=tr.querySelector('.bdots');if(d)d.outerHTML=dots(r)}}
     if(t.dataset.sel!=null){const id=t.closest('.srow2').dataset.id;t.checked?S.stSel.add(id):S.stSel.delete(id);flush();vStatus()}
     if(t.dataset.bdate!=null&&t.value){const k=t.closest('[data-bulk]').dataset.bulk;for(const r of D[k])if(S.stSel.has(r.id))r.date=t.value;save();vStatus();toast('התאריך עודכן לשורות שסומנו ✓')}};
   M.onclick=async ev=>{
     const fo=ev.target.closest('[data-fold]');if(fo){flush();const c=fo.closest('.srow2');foldToggle(fo,S.stOpen,c.dataset.id,()=>{const r=D[c.closest('[data-tb]').dataset.tb][+c.dataset.i];return (r.desc?esc(r.desc):'<em>שלב חדש</em>')+(r.date?` <small>${esc(dShort(r.date))}</small>`:'')});return}
-    const bs=ev.target.closest('[data-bset]');if(bs){flush();const k=bs.closest('[data-bulk]').dataset.bulk;let n=0;for(const r of D[k])if(S.stSel.has(r.id)){r.status=bs.dataset.bset;n++}save();S.stSel.clear();vStatus();toast(`${n} שורות עודכנו ל"${bs.dataset.bset}" ✓`);return}
+    const bs=ev.target.closest('[data-bset]');if(bs){flush();const k=bs.closest('[data-bulk]').dataset.bulk;let n=0;for(const r of D[k])if(S.stSel.has(r.id)){ss(r,bs.dataset.bset);n++}save();S.stSel.clear();vStatus();toast(`${n} שורות עודכנו ל"${bs.dataset.bset}" ✓`);return}
     if(ev.target.closest('[data-bclr]')){S.stSel.clear();vStatus();return}
     const ba=ev.target.closest('[data-ball]');if(ba){for(const r of D[ba.closest('[data-bulk]').dataset.bulk])S.stSel.add(r.id);vStatus();return}
     const j=ev.target.closest('[data-jump]');if(j){const c=M.querySelector(`[data-tb="${j.dataset.jump}"]`);scrollTo({top:c.getBoundingClientRect().top+scrollY-118,behavior:'smooth'});return}
-    const ad=ev.target.closest('[data-add]');if(ad){flush();const k=ad.dataset.add,id=uid();D[k].push({id,desc:'',status:'בתהליך',date:''});S.stOpen.add(id);save();vStatus();const q=M.querySelectorAll(`[data-tb="${k}"] .srow2 input[data-k=desc]`);q[q.length-1].focus();return}
+    const ad=ev.target.closest('[data-add]');if(ad){flush();const k=ad.dataset.add,id=uid();D[k].push({id,desc:'',status:'בתהליך',date:'',...(B?{bs:Object.fromEntries(B.map(b=>[b.id,b.id===bsel?'בתהליך':'טרם החל']))}:{})});S.stOpen.add(id);save();vStatus();const q=M.querySelectorAll(`[data-tb="${k}"] .srow2 input[data-k=desc]`);q[q.length-1].focus();return}
     const b=ev.target.closest('[data-act]');if(!b)return;const k=b.closest('[data-tb]').dataset.tb,L=D[k],i=+b.closest('.srow2').dataset.i;flush();
     if(b.dataset.act==='dup'){const id=uid();L.splice(i+1,0,{...L[i],id});S.stOpen.add(id)}
     else{if(!await ask(`למחוק את השלב "${L[i].desc||'ללא תיאור'}"?`))return;L.splice(i,1)}
@@ -1673,6 +1703,11 @@ function vProject(){
     <label class="f">עיר<input data-k="city" list="cityL" placeholder="${esc(cityOf(P)||'למשל: תל אביב')}" value="${esc(P.city||'')}"></label></div>
    <datalist id="cityL">${CITIES.map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
    <label class="f">סוג הפרויקט${sel('data-k="ptype"',PTYPES,P.ptype||'','סוג הפרויקט','בחר…')}</label>
+   <h3 class="dsub">מבנה הפרויקט</h3>
+   <div class="drow"><label class="sw"><input type="radio" name="pmulti" data-pm="0"${P.multi?'':' checked'}>בניין אחד</label><label class="sw"><input type="radio" name="pmulti" data-pm="1"${P.multi?' checked':''}>2 בניינים ומעלה</label></div>
+   ${P.multi?`<p class="note" style="margin:0">לכל בניין לשונית משלו בתיעוד האתר, בדירות ובסטטוס. בדוח – עמודה לכל בניין בסטטוס ופרק לכל בניין.</p>
+    <div class="blist">${(P.blds||[]).map((b,i)=>`<div class="brow" data-bi="${i}"><span class="bnum">${i+1}</span><input data-bn aria-label="שם בניין ${i+1}" placeholder="שם הבניין" value="${esc(b.name)}">${(P.blds||[]).length>2?`<button class="btn ic x" data-bdel="${i}" aria-label="הסר בניין" title="הסר">✕</button>`:''}</div>`).join('')}</div>
+    <button class="btn sm" id="addBld">+ בניין</button>`:''}
    <div class="grid2"><label class="f">יזם<input data-k="developer" value="${esc(P.developer)}"></label><label class="f">קבלן מבצע<input data-k="contractor" value="${esc(P.contractor||'')}"></label></div>
    <label class="sw"><input type="checkbox" data-nonews${P.noNews?'':' checked'}>עמוד "מה חדש בט.ל" בסוף הדוח החודשי</label>`)}
   ${SEC('sched','🗓️','לוחות זמנים',[P.start?'התחלה '+dShort(P.start):'',P.endPlanned?'סיום '+dShort(P.endPlanned):'',P.schedule?'יש קובץ':''].filter(Boolean).join(' · '),`
@@ -1702,6 +1737,11 @@ function vProject(){
       if(c.k==='t'&&(f==='name'||f==='apt')){const na=String(x.apt||'').trim();for(const n of new Set([oa,na]))if(n)ownSync(n,aptOwners(n),tenOwners(C,n),'tenants')}
       const sm=c.r.querySelector('.fsum');if(sm&&t.dataset.cf!=='note'){const tmp=document.createElement('div');tmp.innerHTML=(c.k==='p'?pRow:tRow)(x,c.i);c.r.querySelector('.fhead').innerHTML=tmp.querySelector('.fhead').innerHTML}
       saveC();return}
+    if(t.dataset.pm!=null){const m=t.dataset.pm==='1';
+      if(!m&&P.multi&&(entries().some(e=>e.bld)||apts().some(a=>a.bld))){t.checked=false;M.querySelector('[data-pm="1"]').checked=true;toast('יש בפרויקט תיעוד שמשויך לבניינים – אי אפשר לחזור לבניין אחד');return}
+      P.multi=m;if(m&&!(P.blds||[]).length)P.blds=[{id:'b'+uid(),name:'בניין A'},{id:'b'+uid(),name:'בניין B'}];
+      S.meta[vkey('project')]=P;flush();saveMeta('project',P);S.plist.set(S.pid,listInfo(P));vProject();return}
+    if(t.dataset.bn!=null){const i=+t.closest('[data-bi]').dataset.bi;P.blds[i].name=t.value;saveP();return}
     if(t.dataset.nonews!=null){P.noNews=!t.checked;S.meta[vkey('project')]=P;flush();saveMeta('project',P);toast(t.checked?'העמוד יופיע בדוחות של הפרויקט':'העמוד לא יופיע בדוחות של הפרויקט');return}
     if(t.dataset.k)P[t.dataset.k]=t.value;
     if(t.dataset.n)P.inspectors[+t.closest('tr').dataset.i][t.dataset.n]=t.value;
@@ -1714,6 +1754,10 @@ function vProject(){
       const sec=fo.closest('.dsec');if(sec){const k=sec.dataset.ps;S.pjOpen[S.pid]=OPk()===k?null:k;
         M.querySelectorAll('.dsec').forEach(x=>{const op=x.dataset.ps===S.pjOpen[S.pid];x.classList.toggle('open',op);const b=x.querySelector('.fchev');b.setAttribute('aria-expanded',op);b.setAttribute('aria-label',op?'סגור':'פתח')});
         if(S.pjOpen[S.pid]){const top=sec.getBoundingClientRect().top;if(top<70||top>innerHeight*.6)sec.scrollIntoView({block:'start',behavior:'smooth'})}return}}
+    if(t.closest('#addBld')){flush();const n=(P.blds||[]).length;P.blds=[...(P.blds||[]),{id:'b'+uid(),name:'בניין '+(BLETTERS[n]||n+1)}];await saveMeta('project',P);vProject();const q=M.querySelectorAll('[data-bn]');if(q.length){q[q.length-1].focus();q[q.length-1].select()}return}
+    const bd=t.closest('[data-bdel]');if(bd){const i=+bd.dataset.bdel,b=P.blds[i];
+      if(entries().some(e=>e.bld===b.id)||apts().some(a=>a.bld===b.id)||hoList().some(r=>r.bld===b.id&&!r.deleted)){toast(`ב${b.name} כבר יש תיעוד או דירות – אי אפשר להסיר אותו`);return}
+      if(!await ask(`להסיר את ${b.name||'הבניין'} מהפרויקט?`,'הסר'))return;flush();P.blds.splice(i,1);await saveMeta('project',P);vProject();return}
     if(t.closest('#addPerson')){const id=uid();C.people.push({id,side:'מטעם היזם',name:'',role:'',phone:'',email:'',note:''});S.cOpen.add(id);saveC(1);focusLast('[data-ci^="p:"] [data-cf=name]');return}
     if(t.closest('#addTenant')){const id=uid();C.tenants.push({id,apt:'',name:'',phone:'',email:'',rep:false,note:''});S.cOpen.add(id);saveC(1);focusIn(id,'[data-cf=apt]');return}
     if(t.closest('#impTen')){const have=new Set(C.tenants.map(x=>String(x.apt||'').trim()));let n=0;
@@ -1752,11 +1796,13 @@ function vSummary(){
   const sm=summ();const others=Object.keys(sm).filter(k=>k!==S.month&&sm[k]).sort().reverse();
   $('#main').innerHTML=`<h1>סיכום חודשי – ${esc(mName(S.month))}</h1>
   <p class="note">הטקסט נכנס לדוח תחת "סיכום התקדמות חודשי". לחודש אחר – בחר אותו בבורר שלמעלה.</p>
-  <div class="card"><textarea id="sum" style="min-height:200px" placeholder="סיכום קצר של מה שהתקדם החודש באתר">${esc(sm[S.month]||'')}</textarea></div>
+  <div class="card"><textarea id="sum" style="min-height:${blds()?120:200}px" placeholder="${blds()?'סיכום כללי לכל המתחם':'סיכום קצר של מה שהתקדם החודש באתר'}">${esc(sm[S.month]||'')}</textarea></div>
+  ${blds()?`<h2 style="margin-top:18px">התקדמות לפי בניין</h2><p class="note">פסקה לכל בניין – בדוח היא מופיעה מתחת לסיכום הכללי, עם שם הבניין.</p>${blds().map(b=>`<div class="card"><label class="f"><b>${esc(b.name)}</b><textarea data-bs="${esc(b.id)}" style="min-height:90px" placeholder="מה התקדם החודש ב${esc(b.name)}">${esc(((bsumm()[S.month]||{})[b.id])||'')}</textarea></label></div>`).join('')}`:''}
   <h2 style="margin-top:18px">תיבת הודעות</h2><p class="note">הודעות כלליות לדיירים, למשל "בחודש הבא תיערך הגרלת חניות". כל שורה – הודעה נפרדת. נכנס לדוח רק אם נכתב כאן משהו.</p>
   <div class="card msgbox"><textarea id="msg" style="min-height:110px" placeholder="אין הודעות החודש (התיבה לא תופיע בדוח)">${esc(msgs()[S.month]||'')}</textarea></div>
   ${others.length?`<h2>חודשים קודמים</h2>${others.map(k=>`<div class="card"><b>${esc(mName(k))}</b><p style="margin:6px 0 0">${esc(sm[k])}</p></div>`).join('')}`:''}`;
-  $('#main').oninput=ev=>{if(ev.target.id==='msg'){const m={...msgs(),[S.month]:ev.target.value};saveMeta('msgs',{map:m});saveState();return}
+  $('#main').oninput=ev=>{const bb=ev.target.dataset&&ev.target.dataset.bs;if(bb){const all=clone(bsumm());all[S.month]={...(all[S.month]||{}),[bb]:ev.target.value};S.meta.bsumm={map:all};later('bsumm',()=>saveMeta('bsumm',{map:bsumm()}));saveState();return}
+    if(ev.target.id==='msg'){const m={...msgs(),[S.month]:ev.target.value};saveMeta('msgs',{map:m});saveState();return}
     if(ev.target.id!=='sum')return;const m={...summ(),[S.month]:ev.target.value};saveMeta('summ',{map:m});saveState()};
 }
 
