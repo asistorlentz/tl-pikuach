@@ -919,7 +919,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=80;
+const APPV=81;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1402,7 +1402,7 @@ function vApts(){
   const M=$('#main');
   M.oninput=ev=>{const t=ev.target,c=t.closest('[data-i]');if(!c)return;const a=L[+c.dataset.i];
     if(t.dataset.aon!=null){a.off=!t.checked;if(!a.off)delete a.off;const sm=c.querySelector('summary'),b=sm.querySelector('.aoff');if(a.off&&!b)sm.insertBefore(Object.assign(document.createElement('span'),{className:'aoff',textContent:'לא בדוח'}),sm.childNodes[2]||null);if(!a.off&&b)b.remove();toast(a.off?`דירה ${a.num} לא תופיע בדוח החודשי`:`דירה ${a.num} תופיע בדוח החודשי`)}
-    if(t.dataset.k==='owners')ownSync(a.num,a.owners,t.value,'apts');
+    if(t.dataset.k==='owners')ownSync(a.num,a.owners,t.value,'apts',null,false,a.bld);
     if(t.dataset.k)a[t.dataset.k]=t.value;if(t.dataset.p)a.plans[+t.closest('[data-j]').dataset.j][t.dataset.p]=t.value;S.meta[vkey('apts')]={list:L};later('apts',save)};
   M.onclick=async ev=>{
     const t=ev.target;
@@ -1500,19 +1500,20 @@ const docsUI=L=>{const n=L.filter(d=>d.file).length;
 /* tenant names are one fact kept in three places: the tenants list (project management, internal), the apartment details (monthly report)
    and each apartment's pre-handover/handover report. An edit in any of them updates the other two.
    Apartments: this month's version and later ones. Handover reports: only where the name was still the synced one (or empty). */
-const tenOwners=(C,num)=>(C.tenants||[]).filter(x=>String(x.apt||'').trim()===num).map(x=>(x.name||'').trim()).filter(Boolean).join(', ');
-const aptOwners=num=>((((metaAt('apts')||{}).list||[]).find(a=>String(a.num).trim()===num))||{}).owners||'';
-function ownSync(num,old,val,from,skip,create){num=String(num||'').trim();old=old||'';val=val||'';if(!num||old===val)return;
+const tenOwners=(C,num,bld)=>(C.tenants||[]).filter(x=>String(x.apt||'').trim()===num&&ebld(x)===ebld({bld})).map(x=>(x.name||'').trim()).filter(Boolean).join(', ');
+const aptOwners=(num,bld)=>((((metaAt('apts')||{}).list||[]).find(a=>String(a.num).trim()===num&&ebld(a)===ebld({bld})))||{}).owners||'';
+function ownSync(num,old,val,from,skip,create,bld){num=String(num||'').trim();old=old||'';val=val||'';if(!num||old===val)return;
+  const B=blds(),bk=B?ebld({bld},B):'',hit=x=>String(x.num!=null?x.num:x.apt||'').trim()===num&&(!B||ebld(x,B)===bk);
   for(const m of [S.month,...laterVers('apts')]){if(from==='apts'&&m===S.month)continue;const k=vkey('apts',m),src=S.meta[k]||(m===S.month?metaAt('apts'):null);if(!src)continue;
-    const o=clone(src);o.list=o.list||[];let a=o.list.find(x=>String(x.num).trim()===num);
-    if(!a){if(from!=='tenants'||!create||!val.trim())continue;a={num,floor:'',area:'',owners:'',plans:(proj().planNames||PLANS).map(n=>({name:n,status:'',note:'',files:[]}))};o.list.push(a)}
+    const o=clone(src);o.list=o.list||[];let a=o.list.find(hit);
+    if(!a){if(from!=='tenants'||!create||!val.trim())continue;a={num,floor:'',area:'',owners:'',...(B?{bld:bk}:{}),plans:(proj().planNames||PLANS).map(n=>({name:n,status:'',note:'',files:[]}))};o.list.push(a)}
     if(m!==S.month&&a.owners&&a.owners!==old)continue;if(a.owners===val)continue;a.owners=val;S.meta[k]=o;later('own-apts-'+m,()=>saveMeta('apts',S.meta[k],m))}
-  const H=st(S.pid).ho;for(const R0 of H.values()){if(R0.deleted||R0.kind!=='apt'||R0.id===skip||String(R0.apt||'').trim()!==num)continue;const R=clone(R0);let ch=0;
+  const H=st(S.pid).ho;for(const R0 of H.values()){if(R0.deleted||R0.kind!=='apt'||R0.id===skip||String(R0.apt||'').trim()!==num||(B&&ebld(R0,B)!==bk))continue;const R=clone(R0);let ch=0;
     if(!R.owners||R.owners===old){R.owners=val;ch=1}
     for(const t of R.tours||[])for(const q of t.people||[])if(q.role==='בעלי הדירה'&&(!q.name||q.name===old)&&q.name!==val){q.name=val;ch=1}
     if(ch){H.set(R.id,R);later('own-ho-'+R.id,()=>saveHo(H.get(R.id)))}}
-  if(from!=='tenants'){const C=clone(S.meta.contacts||{});C.people=C.people||[];C.tenants=C.tenants||[];const rows=C.tenants.filter(x=>String(x.apt||'').trim()===num),names=val.split(/\s*[,،;]\s*/).map(x=>x.trim()).filter(Boolean);
-    names.forEach((n,i)=>{if(rows[i])rows[i].name=n;else C.tenants.push({id:uid(),apt:num,name:n,phone:'',email:'',rep:false,note:''})});
+  if(from!=='tenants'){const C=clone(S.meta.contacts||{});C.people=C.people||[];C.tenants=C.tenants||[];const rows=C.tenants.filter(x=>String(x.apt||'').trim()===num&&(!B||ebld(x,B)===bk)),names=val.split(/\s*[,،;]\s*/).map(x=>x.trim()).filter(Boolean);
+    names.forEach((n,i)=>{if(rows[i])rows[i].name=n;else C.tenants.push({id:uid(),apt:num,...(B?{bld:bk}:{}),name:n,phone:'',email:'',rep:false,note:''})});
     if(!names.length&&rows.length===1&&rows[0].name===old)rows[0].name='';
     S.meta.contacts=C;later('contacts',()=>saveMeta('contacts',S.meta.contacts))}}
 /* ---------- "שאל שאלה": a quick field question to the agent – text or dictation, photos, video (sent as frames), PDF plans or a link.
@@ -1686,11 +1687,13 @@ function vProject(){
    <div class="fbody"><div class="grid2">${sel('data-cf="side"',CSIDES,x.side,'מטעם')}<input data-cf="name" aria-label="שם" placeholder="שם" value="${esc(x.name||'')}"></div>
     <div class="grid2"><input data-cf="role" aria-label="תפקיד" placeholder="תפקיד (מנהל פרויקט, מהנדס ביצוע…)" value="${esc(x.role||'')}"><input data-cf="phone" type="tel" dir="ltr" aria-label="טלפון" placeholder="טלפון" value="${esc(x.phone||'')}"></div>
     <input data-cf="email" type="email" dir="ltr" aria-label="מייל" placeholder="מייל" value="${esc(x.email||'')}"><input data-cf="note" aria-label="הערה" placeholder="הערה" value="${esc(x.note||'')}"></div></div>`};
-  const tRow=(x,i)=>{const op=S.cOpen.has(x.id);return `<div class="nitem fold crow${op?' open':''}" data-ci="t:${i}" data-cid="${esc(x.id)}"><div class="fhead">${CHEVB(op)}<div class="fsum" data-fold><i>${x.apt?'דירה '+esc(x.apt):'דירה ?'}</i>${esc(x.name||'ללא שם')}${x.rep?' <span class="repb">נציגות</span>':''}</div>${LNK(x)}${ACT('t',i)}</div>
-   <div class="fbody"><div class="grid2"><input data-cf="apt" aria-label="דירה" placeholder="מס' דירה" value="${esc(x.apt||'')}"><input data-cf="name" aria-label="שם" placeholder="שם הדייר / בעלים" value="${esc(x.name||'')}"></div>
+  const PB=blds(P);
+  const tRow=(x,i)=>{const op=S.cOpen.has(x.id);return `<div class="nitem fold crow${op?' open':''}" data-ci="t:${i}" data-cid="${esc(x.id)}"><div class="fhead">${CHEVB(op)}<div class="fsum" data-fold><i>${x.apt?'דירה '+esc(x.apt):'דירה ?'}${PB?' · '+esc(bldName(ebld(x,PB),P)):''}</i>${esc(x.name||'ללא שם')}${x.rep?' <span class="repb">נציגות</span>':''}</div>${LNK(x)}${ACT('t',i)}</div>
+   <div class="fbody">${PB?`<select data-cf="bld" aria-label="בניין">${PB.map(b=>`<option value="${esc(b.id)}"${ebld(x,PB)===b.id?' selected':''}>${esc(b.name)}</option>`).join('')}</select>`:''}<div class="grid2"><input data-cf="apt" aria-label="דירה" placeholder="מס' דירה" value="${esc(x.apt||'')}"><input data-cf="name" aria-label="שם" placeholder="שם הדייר / בעלים" value="${esc(x.name||'')}"></div>
     <div class="grid2"><input data-cf="phone" type="tel" dir="ltr" aria-label="טלפון" placeholder="טלפון" value="${esc(x.phone||'')}"><input data-cf="email" type="email" dir="ltr" aria-label="מייל" placeholder="מייל" value="${esc(x.email||'')}"></div>
     <label class="sw"><input type="checkbox" data-cf="rep"${x.rep?' checked':''}>חבר/ת נציגות</label><input data-cf="note" aria-label="הערה" placeholder="הערה" value="${esc(x.note||'')}"></div></div>`};
-  const tSort=L=>L.map((x,i)=>[x,i]).sort((a,b)=>(parseInt(a[0].apt)||1e9)-(parseInt(b[0].apt)||1e9)||String(a[0].apt||'').localeCompare(String(b[0].apt||''),'he',{numeric:true})||String(a[0].name||'').localeCompare(String(b[0].name||''),'he'));
+  const bo=x=>PB?Math.max(0,PB.findIndex(b=>b.id===ebld(x,PB))):0;
+  const tSort=L=>L.map((x,i)=>[x,i]).sort((a,b)=>bo(a[0])-bo(b[0])||(parseInt(a[0].apt)||1e9)-(parseInt(b[0].apt)||1e9)||String(a[0].apt||'').localeCompare(String(b[0].apt||''),'he',{numeric:true})||String(a[0].name||'').localeCompare(String(b[0].name||''),'he'));
   const reps=C.tenants.filter(x=>x.rep).length,aL=apts().filter(a=>a.num);
   const leads=[...new Set([AUTH.s&&AUTH.s.name,...projects().map(x=>x.lead),...P.inspectors.map(x=>x.name)].filter(Boolean))];
   $('#main').innerHTML=`<div class="dpg"><h1>ניהול פרויקט</h1>
@@ -1734,7 +1737,7 @@ function vProject(){
   const cOf=t=>{const r=t.closest('[data-ci]');if(!r)return null;const[k,i]=r.dataset.ci.split(':');return{r,L:k==='p'?C.people:C.tenants,i:+i,k}};
   M.oninput=ev=>{const t=ev.target;
     if(t.dataset.cf){const c=cOf(t);if(!c)return;const x=c.L[c.i],f=t.dataset.cf,oa=String(x.apt||'').trim();x[f]=t.type==='checkbox'?t.checked:t.value;
-      if(c.k==='t'&&(f==='name'||f==='apt')){const na=String(x.apt||'').trim();for(const n of new Set([oa,na]))if(n)ownSync(n,aptOwners(n),tenOwners(C,n),'tenants')}
+      if(c.k==='t'&&(f==='name'||f==='apt'||f==='bld')){const na=String(x.apt||'').trim();for(const n of new Set([oa,na]))if(n)ownSync(n,aptOwners(n,x.bld),tenOwners(C,n,x.bld),'tenants',null,false,x.bld)}
       const sm=c.r.querySelector('.fsum');if(sm&&t.dataset.cf!=='note'){const tmp=document.createElement('div');tmp.innerHTML=(c.k==='p'?pRow:tRow)(x,c.i);c.r.querySelector('.fhead').innerHTML=tmp.querySelector('.fhead').innerHTML}
       saveC();return}
     if(t.dataset.pm!=null){const m=t.dataset.pm==='1';
@@ -1760,8 +1763,8 @@ function vProject(){
       if(!await ask(`להסיר את ${b.name||'הבניין'} מהפרויקט?`,'הסר'))return;flush();P.blds.splice(i,1);await saveMeta('project',P);vProject();return}
     if(t.closest('#addPerson')){const id=uid();C.people.push({id,side:'מטעם היזם',name:'',role:'',phone:'',email:'',note:''});S.cOpen.add(id);saveC(1);focusLast('[data-ci^="p:"] [data-cf=name]');return}
     if(t.closest('#addTenant')){const id=uid();C.tenants.push({id,apt:'',name:'',phone:'',email:'',rep:false,note:''});S.cOpen.add(id);saveC(1);focusIn(id,'[data-cf=apt]');return}
-    if(t.closest('#impTen')){const have=new Set(C.tenants.map(x=>String(x.apt||'').trim()));let n=0;
-      for(const a of aL){const k=String(a.num).trim();if(have.has(k))continue;C.tenants.push({id:uid(),apt:k,name:a.owners||'',phone:'',email:'',rep:false,note:''});n++}
+    if(t.closest('#impTen')){const kk=x=>(PB?ebld(x,PB)+'|':'')+String(x.apt!=null?x.apt:x.num).trim(),have=new Set(C.tenants.map(kk));let n=0;
+      for(const a of aL){const k=String(a.num).trim();if(have.has(kk(a)))continue;C.tenants.push({id:uid(),apt:k,...(PB?{bld:ebld(a,PB)}:{}),name:a.owners||'',phone:'',email:'',rep:false,note:''});n++}
       saveC(1);toast(n?`נוספו ${n} דירות ✓`:'לכל הדירות כבר יש שורה');return}
     const cd=t.closest('[data-cdel]');if(cd){const[k,i]=cd.dataset.cdel.split(':'),L=k==='p'?C.people:C.tenants,x=L[+i];
       if(!await ask(`למחוק את ${x.name||(k==='t'&&x.apt?'דירה '+x.apt:'השורה')}?`,'מחק'))return;L.splice(+i,1);saveC(1);return}
@@ -1780,7 +1783,7 @@ function vProject(){
   function focusLast(q){const L=$('#main').querySelectorAll(q);if(L.length)L[L.length-1].focus()}
   function focusIn(id,q){const r=$('#main').querySelector(`[data-cid="${id}"] ${q}`);if(r){r.focus();r.scrollIntoView({block:'center'})}}
   const zOn=()=>{const zc=M.onchange;M.onchange=ev=>{const t=ev.target;if(t.type==='file')return zc(ev);
-    if(t.dataset.cf==='apt'||t.dataset.cf==='name'){const c=cOf(t);if(c&&c.k==='t'){const n=String(c.L[c.i].apt||'').trim();if(n&&c.L[c.i].name&&!aptOwners(n)&&!(((metaAt('apts')||{}).list||[]).some(a=>String(a.num).trim()===n))){ownSync(n,'',tenOwners(C,n),'tenants',null,true);toast(`דירה ${n} נוספה ל"דירות – פרטים"`)}}}}};
+    if(t.dataset.cf==='apt'||t.dataset.cf==='name'){const c=cOf(t);if(c&&c.k==='t'){const n=String(c.L[c.i].apt||'').trim();const xb=c.L[c.i].bld;if(n&&c.L[c.i].name&&!aptOwners(n,xb)&&!(((metaAt('apts')||{}).list||[]).some(a=>String(a.num).trim()===n&&ebld(a)===ebld({bld:xb})))){ownSync(n,'',tenOwners(C,n,xb),'tenants',null,true,xb);toast(`דירה ${n} נוספה ל"דירות – פרטים"`)}}}}};
   setTimeout(zOn,0);
   zones(M,async(z,files)=>{
     toast('מעלה…');
@@ -1876,18 +1879,18 @@ const LOC_BLDG=['כלל הבניין','גג עליון','חדר מדרגות','�
 const NSTAT=['לטיפול','הערה','לא תקין'];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const HO=()=>S.hid?st(S.pid).ho.get(S.hid):null;
-const hoLabel=r=>r?(r.kind==='apt'?`דירה ${r.apt}`:'בניין ושטחים משותפים'):'דוח חודשי';
+const hoLabel=r=>{if(!r)return 'דוח חודשי';const bn=blds()&&r.bld?bldName(r.bld):'';return r.kind==='apt'?`דירה ${r.apt}${bn?' · '+bn:''}`:(bn?`שטחים משותפים – ${bn}`:'בניין ושטחים משותפים')};
 const hoList=()=>[...st(S.pid).ho.values()].filter(r=>!r.deleted).sort((a,b)=>(b.ts||0)-(a.ts||0));
 const hofAll=(hid)=>[...st(S.pid).hof].map(([id,v])=>({...v,id})).filter(f=>f.hid===(hid||S.hid)&&!f.deleted);
 const hof=()=>hofAll().sort((a,b)=>(a.ord||0)-(b.ord||0)||(a.ts||0)-(b.ts||0));
 function saveHo(r){r={...r,ts:Date.now()};st(S.pid).ho.set(r.id,r);const{id,...rest}=r;return put(base(S.pid)+'ho/'+id,rest)}
 function saveF(f){const{id,...r}=f;st(S.pid).hof.set(id,r);return put(base(S.pid)+'hof/'+id,r)}
 const locOrder=(R,F)=>{const o=[...(R.locs||[])];for(const f of F)if(f.loc&&!o.includes(f.loc))o.push(f.loc);return o};
-function newHo(kind,apt){
-  const P=proj(),a=apts().find(x=>String(x.num)===String(apt))||{};
-  return {id:'h'+uid().slice(1),kind,apt:kind==='apt'?String(apt):'',ts:Date.now(),
-    title:kind==='apt'?'פרוטוקול טרום מסירה / מסירה':'פרוטוקול מסירת שטחים משותפים',
-    address:P.address||'',developer:P.developer||'',contractor:P.contractor||'',render:'',
+function newHo(kind,apt,bld){
+  const P=proj(),B=blds(P),bk=B?(bld||B[0].id):'',a=apts().find(x=>String(x.num)===String(apt)&&(!B||ebld(x,B)===bk))||{},bn=B?bldName(bk,P):'';
+  return {id:'h'+uid().slice(1),kind,apt:kind==='apt'?String(apt):'',ts:Date.now(),...(B?{bld:bk}:{}),
+    title:(kind==='apt'?'פרוטוקול טרום מסירה / מסירה':'פרוטוקול מסירת שטחים משותפים')+(bn&&kind!=='apt'?` – ${bn}`:''),
+    address:[P.address||'',bn].filter(Boolean).join(', '),developer:P.developer||'',contractor:P.contractor||'',render:'',
     floor:a.floor||'',area:a.area||'',owners:a.owners||'',parking:a.parking||'',storage:a.storage||'',
     tours:[{name:'סיור טרום מסירה',date:'',time:'',people:kind==='apt'?[{name:a.owners||'',role:'בעלי הדירה'},{name:'',role:'מפקח הדיירים'},{name:'',role:'נציג הקבלן'}]:[{name:'',role:'מפקח הדיירים'},{name:'',role:'נציגות הדיירים'},{name:'',role:'נציג הקבלן'}]},
       {name:kind==='apt'?'מסירת הדירה':'סיור מסירה סופי',date:'',time:'',people:[]}],
@@ -1899,10 +1902,10 @@ function newHo(kind,apt){
 }
 const hoRender=R=>safeSrc(proj().render)||safeSrc(R&&R.render)||'';
 /* an apartment that has a handover report but was never set up in the monthly "apartments" list is added there automatically (shown in the monthly report; it can be switched off) */
-function syncAptsFromHo(){if(!S.pid)return 0;const A=apts(),have=new Set(A.map(a=>String(a.num).trim()));
-  const add=hoList().filter(r=>r.kind==='apt'&&String(r.apt||'').trim()&&!have.has(String(r.apt).trim()));if(!add.length)return 0;
-  const L=clone(A);for(const r of add){const k=String(r.apt).trim();if(have.has(k))continue;have.add(k);
-    const a={num:k,floor:r.floor||'',area:r.area||'',owners:r.owners||'',plans:(proj().planNames||PLANS).map(n=>({name:n,status:'',note:'',files:[]}))};
+function syncAptsFromHo(){if(!S.pid)return 0;const A=apts(),B=blds(),key=(n,b)=>(B?b+'|':'')+String(n).trim(),have=new Set(A.map(a=>key(a.num,ebld(a,B))));
+  const add=hoList().filter(r=>r.kind==='apt'&&String(r.apt||'').trim()&&!have.has(key(r.apt,ebld(r,B))));if(!add.length)return 0;
+  const L=clone(A);for(const r of add){const k=String(r.apt).trim(),kk=key(k,ebld(r,B));if(have.has(kk))continue;have.add(kk);
+    const a={num:k,floor:r.floor||'',area:r.area||'',owners:r.owners||'',...(B?{bld:ebld(r,B)}:{}),plans:(proj().planNames||PLANS).map(n=>({name:n,status:'',note:'',files:[]}))};
     const n=+k;let i=isNaN(n)?-1:L.findIndex(x=>+x.num>n);if(i<0)i=L.length;L.splice(i,0,a)}
   saveMeta('apts',{list:L});return add.length}
 function openHo(hid,to){
@@ -1913,33 +1916,38 @@ function openMonthly(){flush();S.hid='';try{localStorage.setItem('tl.hid','')}ca
 function openPick(){drawPick();const d=$('#pick');if(!d.open)d.showModal()}
 function drawPick(){
   try{syncAptsFromHo()}catch(_){}
-  const A=apts(),L=hoList(),P=proj(),hasHo=n=>L.some(r=>r.kind==='apt'&&String(r.apt)===String(n));
+  const A=apts(),L=hoList(),P=proj(),B=blds(P),hasHo=a=>L.some(r=>r.kind==='apt'&&String(r.apt)===String(a.num)&&(!B||ebld(r,B)===ebld(a,B)));
+  const aval=a=>B?ebld(a,B)+'|'+a.num:a.num,bopts=all=>B?`<select id="pkBld" aria-label="בניין">${B.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}${all?'<option value="all">כלל המתחם</option>':''}</select>`:'';
   $('#pickP').textContent=(P.address||'פרויקט')+' · בחר את סוג הדוח';
   $('#pickB').innerHTML=`<button class="rt" data-pk="m"><b>דוח פיקוח חודשי</b><span>סטטוס בנייה, סיכום, תיעוד אתר ודירות בעלים – לפי חודש</span></button>
   <div class="rt"><b>טרום מסירה / מסירה – דירה</b><span>פרטי הדירה, הערות כלליות וליקויים לפי מיקום</span>
-   <div class="row"><select id="pkApt" aria-label="בחירת דירה">${A.map(a=>`<option value="${esc(a.num)}">דירה ${esc(a.num)}${a.owners?' · '+esc(a.owners):''}${hasHo(a.num)?' · יש דוח':''}</option>`).join('')}<option value="">דירה אחרת…</option></select>
-   <input id="pkNum" placeholder="מס' דירה" aria-label="מספר דירה"${A.length?' hidden':''}><button class="btn p" data-pk="apt">פתח</button></div>
+   <div class="row"><select id="pkApt" aria-label="בחירת דירה">${A.map(a=>`<option value="${esc(aval(a))}">דירה ${esc(a.num)}${B?' · '+esc(bldName(ebld(a,B),P)):''}${a.owners?' · '+esc(a.owners):''}${hasHo(a)?' · יש דוח':''}</option>`).join('')}<option value="">דירה אחרת…</option></select>
+   <input id="pkNum" placeholder="מס' דירה" aria-label="מספר דירה"${A.length?' hidden':''}>${B?`<span id="pkNB"${A.length?' hidden':''}>${bopts(false)}</span>`:''}<button class="btn p" data-pk="apt">פתח</button></div>
    ${tplList('apt').length?`<div class="row"><label class="f" style="flex:1">תבנית לדוח חדש<select id="pkTa"><option value="">ללא תבנית</option>${tplOpts('apt')}</select></label></div>`:''}</div>
-  ${tplList('bldg').length?`<div class="rt"><b>טרום מסירה / מסירה – בניין ושטחים משותפים</b><span>גג, חדר מדרגות, לובאים, חניון…</span>
-   <div class="row"><select id="pkTb" aria-label="תבנית לדוח חדש"><option value="">ללא תבנית</option>${tplOpts('bldg')}</select><button class="btn p" data-pk="bldg">פתח</button></div></div>`:
+  ${tplList('bldg').length||B?`<div class="rt"><b>טרום מסירה / מסירה – ${B?'שטחים משותפים':'בניין ושטחים משותפים'}</b><span>${B?'לבניין מסוים או לכלל המתחם':'גג, חדר מדרגות, לובאים, חניון…'}</span>
+   <div class="row">${B?`<span id="pkBB">${bopts(true)}</span>`:''}${tplList('bldg').length?`<select id="pkTb" aria-label="תבנית לדוח חדש"><option value="">ללא תבנית</option>${tplOpts('bldg')}</select>`:''}<button class="btn p" data-pk="bldg">פתח</button></div></div>`:
   `<button class="rt" data-pk="bldg"><b>טרום מסירה / מסירה – בניין ושטחים משותפים</b><span>גג, חדר מדרגות, לובאים, חניון…</span></button>`}
 `;
 }
 $('#pickX').onclick=()=>$('#pick').close();
 $('#typeBtn').onclick=openPick;$('#archBtn').onclick=()=>{location.hash='#archive'};
-$('#pickB').onchange=ev=>{if(ev.target.id==='pkApt')$('#pkNum').hidden=!!ev.target.value};
+$('#pickB').onchange=ev=>{if(ev.target.id==='pkApt'){$('#pkNum').hidden=!!ev.target.value;const nb=$('#pkNB');if(nb)nb.hidden=!!ev.target.value}};
 $('#pickB').onclick=async ev=>{
   const t=ev.target,pk=t.closest('[data-pk]');
   if(pk){const k=pk.dataset.pk;
     if(k==='m'){$('#pick').close();openMonthly();return}
-    let apt='';if(k==='apt'){apt=($('#pkApt')||{}).value||($('#pkNum')||{}).value.trim();if(!apt){toast('בחר דירה או כתוב מספר');$('#pkNum').hidden=false;$('#pkNum').focus();return}}
+    const B=blds();let apt='',bld='';
+    if(k==='apt'){const sv=($('#pkApt')||{}).value||'';if(sv){if(B){[bld,apt]=[sv.slice(0,sv.indexOf('|')),sv.slice(sv.indexOf('|')+1)]}else apt=sv}
+      else{apt=($('#pkNum')||{}).value.trim();bld=B?(($('#pkNB select')||{}).value||B[0].id):''}
+      if(!apt){toast('בחר דירה או כתוב מספר');$('#pkNum').hidden=false;const nb=$('#pkNB');if(nb)nb.hidden=false;$('#pkNum').focus();return}}
+    else if(B)bld=($('#pkBB select')||{}).value||B[0].id;
     const kind=k==='apt'?'apt':'bldg';
-    const ex=hoList().find(r=>r.kind===kind&&(kind!=='apt'||String(r.apt)===String(apt)));
+    const ex=hoList().find(r=>r.kind===kind&&(kind!=='apt'||String(r.apt)===String(apt))&&(!B||ebld(r,B)===bld));
     if(ex&&($(kind==='apt'?'#pkTa':'#pkTb')||{}).value)toast('לדוח הזה כבר יש דוח פתוח – התבנית לא הוחלה. לדוח נוסף: שכפל אותו בארכיון');
     $('#pick').close();
     if(ex){openHo(ex.id);return}
     const tp=S.tpls&&S.tpls.get(($(kind==='apt'?'#pkTa':'#pkTb')||{}).value||'');
-    const r=applyHoTpl(newHo(kind,apt),tp);await saveHo(r);openHo(r.id,'hinfo');toast(tp?`הדוח נפתח מהתבנית "${tp.name}" ✓`:'הדוח נפתח ✓');return}
+    const r=applyHoTpl(newHo(kind,apt,bld),tp);await saveHo(r);openHo(r.id,'hinfo');toast(tp?`הדוח נפתח מהתבנית "${tp.name}" ✓`:'הדוח נפתח ✓');return}
   const o=t.closest('[data-open]');if(o){$('#pick').close();openHo(o.dataset.open);return}
   const du=t.closest('[data-dupho]');if(du){const r=st(S.pid).ho.get(du.dataset.dupho);if(!r)return;
     const n={...clone(r),id:'h'+uid().slice(1),title:r.title};await saveHo(n);
@@ -2001,7 +2009,7 @@ function vHInfo(){
   </div>`;
   const M=$('#main');
   M.oninput=ev=>{const t=ev.target;
-    if(t.dataset.k==='owners'&&R.kind==='apt')ownSync(R.apt,R.owners,t.value,'ho',R.id);
+    if(t.dataset.k==='owners'&&R.kind==='apt')ownSync(R.apt,R.owners,t.value,'ho',R.id,false,R.bld);
     if(t.dataset.k)R[t.dataset.k]=t.value;
     else if(t.dataset.tf)TS[+t.closest('[data-ti]').dataset.ti][t.dataset.tf]=t.value;
     else if(t.dataset.n){list(t.closest('[data-l]').dataset.l)[+t.closest('[data-i]').dataset.i][t.dataset.n]=t.value}else return;
