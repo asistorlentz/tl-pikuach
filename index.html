@@ -927,7 +927,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=82;
+const APPV=83;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2738,9 +2738,10 @@ const FILL={'לטיפול':['#c8102e','#fff'],'לא תקין':['#e3241b','#fff']
 /* ---------- isometric apartment model ("דירות – פרטים"): walls, electrical and plumbing points, in metres.
    Built from the architect's plans (offline for now) and imported as JSON; drawn on a canvas for the report page and the viewer.
    Stored in the unversioned meta doc "iso": {map:{"building|apt":model}}; model.ok = approved by the inspector for the report. */
-const ISOC={light:'#f0a020',sock:'#d8452f',sw:'#7b4fd6',panel:'#1d2a33',dr:'#2f6fd8',wa:'#14a3c7',gas:'#e3b500'};
-const ISOV={arch:{lay:{names:1},ff:'#f3eee6',fb:'#e7e1d6',wa:1},elec:{lay:{light:1,sock:1},ff:'#fbf3e2',fb:'#f2e8d4',wa:.55},plmb:{lay:{plumb:1},ff:'#e9f3f8',fb:'#dbe9f0',wa:.55}};
-const ISOT=[['arch','אדריכלות','#8a7b62'],['elec','חשמל','#d9820c'],['plmb','אינסטלציה','#2f6fd8']];
+/* colours from the T.L logo: navy ink, royal blue, sky blue and the green square */
+const ISOC={light:'#6abf45',sock:'#1090e0',sw:'#0d2a3f',panel:'#0d2a3f',dr:'#0a5fb0',wa:'#38b8e8',gas:'#6abf45'};
+const ISOV={arch:{lay:{names:1},ff:'#f1f4f7',fb:'#e2e8ee',wa:1},elec:{lay:{light:1,sock:1},ff:'#edf5fc',fb:'#dde9f4',wa:.55},plmb:{lay:{plumb:1},ff:'#eaf7fc',fb:'#d9eef7',wa:.55}};
+const ISOT=[['arch','אדריכלות','#0d2a3f'],['elec','חשמל','#1090e0'],['plmb','אינסטלציה','#38b8e8']];
 const isoAll=()=>(S.meta.iso||{map:{}}).map||{};
 const isoKey=a=>(ebld(a)||'')+'|'+String(a.num).trim();
 const isoOf=a=>isoAll()[isoKey(a)]||null;
@@ -2783,7 +2784,7 @@ function isoDraw(c,W,H,M,o){
     if(z>.05){c.beginPath();c.moveTo(f[0],f[1]);c.lineTo(q[0],q[1]);c.strokeStyle='rgba(60,70,80,.3)';c.setLineDash([2,3]);c.lineWidth=1;c.stroke();c.setLineDash([])}
     const r=k==='panel'?R*1.3:k==='light'?R*1.1:R*.9;c.beginPath();if(k==='sw'||k==='panel')c.rect(q[0]-r,q[1]-r,2*r,2*r);else c.arc(q[0],q[1],r,0,7);
     c.fillStyle=ISOC[k];c.fill();c.strokeStyle='#fff';c.lineWidth=1.4;c.stroke();
-    if(k==='light'){c.beginPath();c.arc(q[0],q[1],r+R*.6,0,7);c.strokeStyle='rgba(240,160,32,.35)';c.lineWidth=R*.45;c.stroke()}
+    if(k==='light'){c.beginPath();c.arc(q[0],q[1],r+R*.6,0,7);c.strokeStyle='rgba(106,191,69,.35)';c.lineWidth=R*.45;c.stroke()}
     hits.push({x:q[0],y:q[1],t,k})}})};
   for(const[x,y,h,k,t]of M.pts)if(k==='light'?lay.light:lay.sock)mk(x,y,k==='light'?lz(h):h,k,t);
   if(lay.plumb)for(const[x,y,k,t]of M.plb)mk(x,y,k==='wa'&&/דוד/.test(t)?1.6:k==='wa'&&/H=1/.test(t)?1:.06,k,t);
@@ -2805,7 +2806,7 @@ function isoOpen(M,title){const d=$('#isoD'),cv=$('#isoC'),tip=$('#isoTip');$('#
   const st={az:isoAz(M),el:38,zoom:1,panX:0,panY:0,wall:'cut',lay:{light:1,sock:1,plumb:1,names:1}};let hits=[],W=0,H=0;
   const VW={ne:[isoAz(M),38],ne2:[isoAz(M)+180,38],top:[0,90]};
   const draw=()=>{const dpr=devicePixelRatio||1,r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
-    hits=isoDraw(c,W,H,M,{...st,ff:'#f3eee6',fb:'#e7e1d6',bg:'#f7f9fa',margin:20})};
+    hits=isoDraw(c,W,H,M,{...st,ff:'#f1f4f7',fb:'#e2e8ee',bg:'#f7f9fa',margin:20})};
   const sync=()=>{d.querySelectorAll('[data-il]').forEach(b=>b.classList.toggle('on',!!st.lay[b.dataset.il]));d.querySelectorAll('[data-iw]').forEach(b=>b.classList.toggle('on',b.dataset.iw===st.wall));draw()};
   d.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
     if(b.id==='isoX'){d.close();return}
