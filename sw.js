@@ -1,7 +1,7 @@
 /* T.L Engineering field app – works without signal.
    app shell: network first, cached copy when offline; cloud photos: cache first;
    pend/<id>: photos taken offline, served from the phone until they are uploaded. */
-const V='tl-v109',SHELL=['./','index.html','manifest.webmanifest','img/header.jpg','img/logo.png','icon-v2-192.png','icon-v2-512.png'];
+const V='tl-v110',SHELL=['./','index.html','manifest.webmanifest','img/header.jpg','img/logo.png','icon-v2-192.png','icon-v2-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==V&&k!=='tl-img'&&k!=='tl-share').map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 const blob=id=>new Promise(res=>{const r=indexedDB.open('tl-pikuach',1);r.onupgradeneeded=()=>{const d=r.result;for(const s of['docs','outbox','blobs','kv'])if(!d.objectStoreNames.contains(s))d.createObjectStore(s)};

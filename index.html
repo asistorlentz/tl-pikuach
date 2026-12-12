@@ -257,7 +257,7 @@ details.fx[open]>summary::before{transform:rotate(-45deg)}
 .toast{position:fixed;bottom:84px;inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:#0d2a3f;color:#fff;padding:10px 18px;border-radius:10px;font-weight:600;z-index:9;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
 .mode{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--blue2);white-space:nowrap}
-.undobtn{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;border:1.5px solid #9fb3c4;background:#fff;color:#1d3b55;cursor:pointer;white-space:nowrap;flex:none}.undobtn[hidden]{display:none}
+.undobtn{display:inline-flex;align-items:center;gap:4px;font:inherit;font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;border:1.5px solid #9fb3c4;background:#fff;color:#1d3b55;cursor:pointer;white-space:nowrap;flex:none}.undobtn[hidden]{display:none}.undobtn:disabled{opacity:.4;cursor:default}
 .savebtn{display:inline-flex;align-items:center;gap:5px;font:inherit;font-size:13px;font-weight:700;padding:6px 11px;border-radius:999px;border:1.5px solid #4c9a2a;background:#dff1cf;color:#2f6b12;cursor:pointer;white-space:nowrap;flex:none}
 .savebtn.wait{border-color:#d08a1a;background:#fde7c8;color:#8a4b00}.savebtn.busy{opacity:.8}.savebtn.bad{border-color:#c8102e;background:#fbd5d0;color:#8a0c1f}
 dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);max-width:340px}
@@ -844,7 +844,7 @@ function undoRec(path,prev){if(UNDO.off||!S.pid)return;const now=Date.now(),top=
   if(top&&top.pid===S.pid&&now-top.t<900){if(!top.w.some(w=>w.path===path))top.w.push({path,prev});top.t=now}
   else{UNDO.L.push({t:now,pid:S.pid,w:[{path,prev}]});if(UNDO.L.length>40)UNDO.L.shift()}undoUI()}
 const undoN=()=>UNDO.L.filter(u=>u.pid===S.pid).length;
-function undoUI(){const b=$('#undoBtn');if(!b)return;const n=undoN();b.hidden=!n||!S.pid;b.title=n?`ביטול הפעולה האחרונה (${n} צעדים אחורה)`:''}
+function undoUI(){const b=$('#undoBtn');if(!b)return;const n=undoN();b.hidden=!S.pid||!AUTH.s;b.disabled=!n;b.title=n?`ביטול הפעולה האחרונה (${n} צעדים אחורה)`:'ביטול – יופעל אחרי שינוי ראשון'}
 async function undo(){flush();await new Promise(r=>setTimeout(r,60));let i=UNDO.L.length-1;while(i>=0&&UNDO.L[i].pid!==S.pid)i--;
   if(i<0){toast('אין מה לבטל');undoUI();return}const u=UNDO.L.splice(i,1)[0];UNDO.off++;
   try{const P=[];for(const w of[...u.w].reverse())P.push(put(w.path,w.prev==null?{deleted:true}:w.prev));UNDO.off--;await Promise.all(P);toast('בוטל ✓')}
@@ -991,7 +991,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=109;
+const APPV=110;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
