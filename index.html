@@ -377,6 +377,12 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 @media(max-width:600px){#topD{margin:auto 0 0;width:100vw;height:86dvh;border-radius:16px 16px 0 0}}
 .cf{font-size:12px;font-weight:700;color:#fff;background:#c8102e;border-radius:6px;padding:3px 7px;white-space:nowrap;align-self:center}
 .mloc{grid-column:1/-1;font-size:14px}
+.fgrid2{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.45fr);gap:6px;margin-bottom:6px}.fgrid2 .fl{display:flex;flex-direction:column;gap:1px;min-width:0}.fgrid2 .fl>span{font-size:11.5px;color:var(--mute);font-weight:600}
+.fgrid2 select,.fgrid2 input{min-height:38px;height:38px;padding:4px 8px;font-size:15px}
+.frow2{display:flex;gap:5px;align-items:center;margin-bottom:6px}.frow2 .ftopic{flex:1;min-width:0;min-height:38px;padding:4px 10px}.frow2 .ftopic b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.fic{flex:none;width:38px;height:38px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;color:var(--blue2);background:var(--soft);cursor:pointer}.fic svg{width:20px;height:20px}.fic[data-cam]{background:#7fb236;border-color:#7fb236;color:#fff}
+.frow .fbody textarea[data-ff=text]{min-height:40px!important;padding:8px 10px}.frow .fbody .mloc{margin:4px 0}
+.frow .fhead .btn.ic,.frow .fhead .btn.eye{width:32px;height:32px;min-height:32px;padding:0}.frow .fhead .btn svg{width:17px;height:17px}.frow .fhead .fchev{width:30px;height:30px}.frow .fhead{gap:6px}.frow{padding:8px 10px}
 #locMgr{padding:8px 12px}#locMgr>summary{font-size:15px}#locMgr>summary span{color:var(--mute);font-weight:400}
 .llist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.lrow2{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:999px;padding:1px 2px 1px 6px;background:var(--card);min-height:0}
 .lrow2 .grip{width:14px;min-width:14px;min-height:0;padding:0;opacity:.45}.lrow2 input{border:0;background:none;padding:2px 2px;min-height:0;height:28px;font-size:14px;min-width:0;max-width:12em;box-shadow:none;field-sizing:content}.lrow2 input:focus{outline:2px solid var(--blue,#1090e0);border-radius:6px}
@@ -963,7 +969,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=100;
+const APPV=101;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2147,12 +2153,13 @@ function vHFind(){
   const fcard=(f,fi,gi,fno)=>{const op=S.fopen.has(f.id);return `<div class="card frow fold${f.off?' off':''}${op?' open':''}" data-id="${esc(f.id)}">
    <div class="fhead">${CHEVB(op)}${grip}<b>${f.off?'כבוי':(gi<0?'':gi+1+'.')+fno[fi]}</b><span class="fsum" data-fold>${fsum(f)}</span>${hActs(f.off,'fact')}</div>
    <div class="fbody">
-    <div class="fgrid">
+    <div class="fgrid2">
      <label class="fl"><span>מיקום</span><select data-ff="loc" aria-label="מיקום">${order.map(l=>`<option${l===f.loc?' selected':''}>${esc(l)}</option>`).join('')}<option value="__new">+ מיקום חדש…</option></select></label>
-     <label class="fl"><span>מיקום מדויק</span><input data-ff="spot" placeholder="לדוגמה: קיר מזרחי" aria-label="מיקום מדויק" value="${esc(f.spot)}"></label>
-     <button class="ftopic fl2" data-topic><span>מלאכה</span><b>${f.topic?esc(f.topic):'<em>בחר מלאכה</em>'}</b><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
-     <details class="mloc"><summary>${(f.locs2||[]).length?`גם ב: ${esc(f.locs2.join(', '))}`:'+ מיקומים נוספים'}</summary><div class="mlist">${order.filter(l=>l!==f.loc).map(l=>`<label><input type="checkbox" data-loc2="${esc(l)}"${(f.locs2||[]).includes(l)?' checked':''}>${esc(l)}</label>`).join('')}</div></details></div>
-    <textarea data-ff="text" rows="2" placeholder="תיאור הליקוי" aria-label="תיאור הליקוי">${esc(f.text)}</textarea>${phStrip(f.photos,'f:'+f.id)}${aiBox(f,R.kind+(f.src==='maint'?'-maint':''))}</div></div>`};
+     <label class="fl"><span>מיקום מדויק</span><input data-ff="spot" placeholder="לדוגמה: קיר מזרחי" aria-label="מיקום מדויק" value="${esc(f.spot)}"></label></div>
+    <div class="frow2"><button class="ftopic" data-topic aria-label="מלאכה"><b>${f.topic?esc(f.topic):'<em>בחר מלאכה</em>'}</b><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
+     <div class="fic" tabindex="0" role="button" data-cam="1" data-z="f:${esc(f.id)}" aria-label="צילום" title="צילום">${CAMI}<input type="file" hidden accept="image/*" capture="environment"></div><div class="fic" tabindex="0" role="button" data-z="f:${esc(f.id)}" aria-label="גלריה" title="גלריה">${GALI}<input type="file" hidden multiple data-gal="1" ${galAcc()}></div><div class="fic" tabindex="0" role="button" data-z="f:${esc(f.id)}" aria-label="קבצים" title="קבצים">${FILI}<input type="file" hidden multiple data-gal="1" data-any="1"></div></div>
+    <textarea data-ff="text" rows="1" placeholder="תיאור הליקוי" aria-label="תיאור הליקוי">${esc(f.text)}</textarea>
+    <details class="mloc"><summary>${(f.locs2||[]).length?`גם ב: ${esc(f.locs2.join(', '))}`:'+ מיקומים נוספים'}</summary><div class="mlist">${order.filter(l=>l!==f.loc).map(l=>`<label><input type="checkbox" data-loc2="${esc(l)}"${(f.locs2||[]).includes(l)?' checked':''}>${esc(l)}</label>`).join('')}</div></details>${(f.photos||[]).length?phStrip(f.photos,'f:'+f.id).replace(addTiles('f:'+f.id),''):''}${aiBox(f,R.kind+(f.src==='maint'?'-maint':''))}</div></div>`};
   S.fall=S.fall||{};const all=!!S.fall[R.id];
   S.fview=S.fview||{};const tv=false;
   /* every finding of the report, grouped by trade (adding new ones stays by location) */
