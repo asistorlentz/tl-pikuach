@@ -976,7 +976,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=107;
+const APPV=108;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2129,6 +2129,7 @@ function vHText(which){
   <div class="card"><label class="f">כותרת הפסקה<input data-k="introTitle" value="${esc(R.introTitle)}"></label>
    <label class="f" style="margin-top:8px">מידע כללי (נכנס לדוח כפסקה. שורה שמסתיימת בנקודתיים תודגש)<textarea data-k="intro" style="min-height:420px">${esc(R.intro)}</textarea></label></div>`:
   `<h1>ממצאים כלליים – ${esc(hoLabel(R))}</h1>
+  ${hpCard(R)}
   <div class="card"><label class="f">כותרת הטבלה בדוח<input data-k="notesTitle" value="${esc(R.notesTitle)}"></label></div>
   <div class="nlist">${R.notes.map((n,i)=>{if(!n.nid)n.nid=uid();const op=S.nopen.has(n.nid);return `<div class="card nrow fold${n.off?' off':''}${op?' open':''}" data-i="${i}" data-nid="${n.nid}">
     <div class="fhead">${CHEVB(op)}${grip}<b>${i+1}.</b><span class="fsum" data-fold>${nsum(n)}</span>${hActs(n.off,'nact')}</div>
@@ -2138,6 +2139,7 @@ function vHText(which){
     ${(n.photos||[]).length?phStrip(n.photos,'note:'+i).replace(addTiles('note:'+i),''):''}</div></div>`}).join('')}</div>
   ${R.notes.length?'':'<p class="note">עדיין אין ממצאים כלליים.</p>'}<button class="btn p" id="addN">+ הוסף הערה</button>`;
   const M=$('#main');
+  if(which==='notes')hpWire(clone(R),again);
   M.oninput=ev=>{const t=ev.target;
     if(t.dataset.k)R[t.dataset.k]=t.value;
     else if(t.dataset.nf)R.notes[+t.closest('[data-i]').dataset.i][t.dataset.nf]=t.value;
@@ -2151,9 +2153,10 @@ function vHText(which){
       else if(na.dataset.nact==='dup'){const c={...clone(R.notes[i]),nid:uid()};S.nopen.add(c.nid);R.notes.splice(i+1,0,c)}else{if(!await ask('למחוק את ההערה?'))return;R.notes.splice(i,1)}
       await save();again();return}
     const a=t.closest('[data-act]');if(a){flush();const n=R.notes[+a.closest('.nrow').dataset.i];const P=await photoAct(a,n.photos||[]);if(P){n.photos=P;await save();again()}return}
+    if(t.closest('#hpCard')&&!t.closest('[data-z]'))return;
     zoneClick(ev)};
   sortable(M,'.nrow',(item,from,to)=>{flush();move(R.notes,from,to);save();again()});
-  zones(M,async(z,files)=>{const i=+z.split(':')[1];flush();const nid=R.notes[i]&&R.notes[i].nid;
+  zones(M,async(z,files)=>{if(z==='plan')return hpFile(clone(HO()),files,again);const i=+z.split(':')[1];flush();const nid=R.notes[i]&&R.notes[i].nid;
     await addMedia(files,null,async it=>{const H=clone(HO());H.notes=H.notes||[];const j=nid?H.notes.findIndex(n=>n.nid===nid):i;if(j<0||!H.notes[j])return;H.notes[j].photos=mergePh(H.notes[j].photos,it);await saveHo(H);R.notes=H.notes;soft(again)})});
   const zc=M.onchange;M.onchange=ev=>{if(ev.target.type==='file')return zc(ev);if(ev.target.dataset.nf==='status'){flush();save()}};
 }
@@ -2171,6 +2174,7 @@ function hpCard(R){const P=hoPlan(R),apt=R.kind==='apt',what=apt?'הדמיית �
   const view=P.img||P.m3?`<div class="hpV" role="group" aria-label="תצוגה"><button class="chip${P.t==='m'?' on':''}" data-hpv="m">🧊 תלת-ממד</button><button class="chip${P.t==='img'?' on':''}" data-hpv="img">🖼 התמונה עצמה</button></div>`
     :P.t==='img'?`<button class="btn p" id="hp3d" style="margin:8px 0 0">🧊 הפוך להדמיה תלת-ממדית</button>`:'';
   return`<details class="card hpc" id="hpCard"${op?' open':''}>${head}
+  <p class="note" style="margin:6px 0 0">מופיעה בדוח מעל רשימת הממצאים. בקובץ ה-PDF לחיצה על נקודה מובילה לממצא שלה.</p>
   ${view}<div class="isoc" style="margin-top:8px"><canvas id="hpCv" width="694" height="300" aria-label="${what} – הקשה מסמנת את המיקום הנבחר" style="cursor:crosshair"></canvas></div>
   ${used.length?`<p class="note" style="margin:8px 0 4px">${S.hpLoc?`בוחרים מיקום ומקישים על ${apt?'ההדמיה':'התוכנית'} במקום שלו:`:'כל המיקומים מסומנים ✓ – אפשר לבחור מיקום ולהקיש שוב כדי להזיז אותו.'}</p>
   <div class="hpL">${used.map(l=>{const n=hof().filter(f=>f.loc===l&&!f.off).length;return`<button class="chip${l===S.hpLoc?' on':''}${pts[l]?' ok':''}" data-hploc="${esc(l)}">${pts[l]?'✓ ':''}${esc(l)} <small>(${n})</small></button>${pts[l]?`<button class="hpx" data-hpx="${esc(l)}" aria-label="הסרת הסימון של ${esc(l)}" title="הסרת הסימון">×</button>`:''}`}).join('')}</div>`
@@ -2247,7 +2251,6 @@ function vHFind(){
   $('#main').innerHTML=`<h1>${src?Q2.title:'ליקויים'} – ${esc(hoLabel(R))}</h1>
   <div class="fsrc" role="tablist"><button role="tab" data-fsrc="" aria-selected="${!src}">ליקויי מפקח <span>${nI}</span></button><button role="tab" data-fsrc="${Q2.k}" aria-selected="${!!src}">${Q2.tab} <span>${nM}</span></button></div>
   <p class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים. בוחרים מיקום ומתעדים בו. לחיצה על תמונה פותחת סימון.</p>
-  ${src?'':hpCard(R)}
   ${tv?byTrade():order.length?`<div class="atabs-wrap apick"><label class="lmode" title="כבוי – כל הליקויים בדירה. דלוק – לפי מיקום"><input type="checkbox" id="locMode"${all?'':' checked'}><span class="tg"></span><b>${all?'כל הליקויים':'לפי מיקום'}</b></label>
    ${all?`<span class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים</span>`:`<button class="ftopic locpick" id="locPick"><span>מיקום</span><b>${esc(num(cur)+cur)}</b><small>${F.filter(f=>f.loc===cur).length||''}</small><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>`}</div>
   ${all?(used.length?used.map(secH).join(''):secH(cur)):secH(cur)}`:'<div class="card">אין עדיין מיקומים – הוסף מיקום למטה.</div>'}
@@ -2269,7 +2272,6 @@ function vHFind(){
     if(t.dataset.ff==='text'||t.dataset.ff==='spot'||t.dataset.ff==='topic'){const f=get(t);if(f)touch({...f,[t.dataset.ff]:t.value});return}
     if(t.dataset.cap!=null){const f=get(t);if(!f)return;const P=(f.photos||[]).slice();P[+t.dataset.cap]=withCap(P[+t.dataset.cap],t.value);touch({...f,photos:P})}};
   M.onclick=async ev=>{const t=ev.target;
-    if(t.closest('#hpCard')&&!t.closest('[data-z]'))return;
     if(t.closest('#locPick')){flush();const v=await locPick(cur);if(!v)return;if(!order.includes(v))await saveLocs([...order,v]);go(v);return}
     const fo=t.closest('[data-fold]');if(fo){flush();const c=fo.closest('.frow');foldToggle(fo,S.fopen,c.dataset.id,()=>fsum(get(c)||{}));return}
     const tp=t.closest('[data-topic]');if(tp){const f=get(tp);if(!f)return;flush();const v=await pickTopic(f.topic||'');if(v==null)return;const nf={...hof().find(x=>x.id===f.id),id:f.id,topic:v||undefined};await saveF(nf);tp.querySelector('b').innerHTML=v?esc(v):'<em>בחר נושא</em>';const sm=tp.closest('.frow').querySelector('.fsum');if(sm)sm.innerHTML=fsum({...nf,text:tp.closest('.frow').querySelector('[data-ff=text]').value});return}
@@ -2294,8 +2296,7 @@ function vHFind(){
     if(item.classList.contains('lrow2')){const o=order.slice();move(o,from,to);await saveLocs(o)}
     else{const L=item.closest('.lsec').dataset.loc,list=FS().filter(x=>x.loc===L);move(list,from,to);await reord(list)}
     vHFind()});
-  if(!src)hpWire(clone(R),vHFind);
-  zones(M,async(z,files)=>{flush();if(z==='plan')return hpFile(clone(HO()),files,vHFind);
+  zones(M,async(z,files)=>{flush();
     if(z.startsWith('newf:')){const P=await upPhotos(files,[]);if(P&&P.length){await addF(z.slice(5),P);toast('הליקוי נוסף – כתוב תיאור')}return}
     const id=z.slice(2);if(!hof().find(x=>x.id===id))return;
     await addMedia(files,null,async it=>{const cur=hof().find(x=>x.id===id);if(!cur)return;await saveF({...cur,photos:mergePh(cur.photos,it)});soft(vHFind)})});
@@ -3331,9 +3332,10 @@ function layout(I){
       table(cols,notes.map((n,i)=>{const f=FILL[n.status]||[];const r=[{t:String(i+1)},{t:n.text},{t:n.status,fill:f[0],color:f[1]}];
         if(hasP)r.push(n.ims.length?{imgs:n.ims.map(x=>({im:x.im,cap:x.cap||n.text})),auto:1,contain:1}:{});return r}),{title:TT('hoNotes',R.notesTitle||'הערות כלליות')})}
     /* findings: summary, then one chapter per location; photos laid out automatically */
+    const isoLks=[],fpg={};
     const finds=(G,mt)=>{const N=G.reduce((a,g)=>a+g.fs.length,0);
     if(N){newPage();
-      if(!mt&&I.iso){const ih=Math.round((XR-XL-2)*I.iso.height/I.iso.width);if(y+ih+50>BOT)newPage();y+=8;const yy=y;ops.push(c=>{c.strokeStyle='#dfe4e8';c.lineWidth=1;c.strokeRect(XL+.5,yy,XR-XL-1,ih+2)});pic(I.iso,XL+1,yy+1,XR-XL-2,ih,true);y+=ih+8;
+      if(!mt&&I.iso){const ih=Math.round((XR-XL-2)*I.iso.height/I.iso.width);if(y+ih+50>BOT)newPage();y+=8;const yy=y;ops.push(c=>{c.strokeStyle='#dfe4e8';c.lineWidth=1;c.strokeRect(XL+.5,yy,XR-XL-1,ih+2)});pic(I.iso,XL+1,yy+1,XR-XL-2,ih,true);{const k=(XR-XL-2)/(I.iso.lw||694),r=9.5*k+3;for(const p of I.iso.pts||[]){const L={x:XL+1+p.x*k-r,y:yy+1+p.y*k-r,w:2*r,h:2*r,n:p.n,to:pages.length-1};ops.lk.push(L);isoLks.push(L)}}y+=ih+8;
       text(`${R.kind==='apt'?'הדמיית הדירה':'תוכנית'} – להמחשה בלבד, הקובע הוא התוכנית החתומה${I.isoN?'. המספר בכל נקודה הוא מספר הממצא בדוח, הצבע – המלאכה':''}`,XR,y+12,11,400,{color:'#6b7a85'});y+=26}
       if(mt){head(mt.k==='maint'?TT('hoMaint',mt.title):{...TT('hoMaint',mt.title),text:mt.title});const ln=wrap(mt.rep(src2Name(I.ho)||I.ho.maintName),XR-XL,13);for(const l of ln){y+=19;text(l,XR,y,13,400,{color:'#7a4a00'})}y+=14}
       table([{t:'',w:50},{t:G.byT?'מלאכה':'מיקום',w:0},{t:'סה"כ ממצאים',w:140}],G.map((g,i)=>[{t:String(i+1),b:1},{t:g.loc,b:1},{t:String(g.fs.length),b:1}]),{title:mt?{...T('hoSum'),text:`רשימת ${mt?mt.title:''} (${N})`}:{...T('hoSum'),text:`${T('hoSum').text||'רשימת ממצאים'} (${N})`},...(mt?{hc:'#f6e2c4'}:{})});
@@ -3347,7 +3349,7 @@ function layout(I){
           const aiP=aiT?aiPriceT(f.ai.p):'',lp=aiP?wrap(aiP,XR-XL-LW-16,12.5):[],h5=lp.length?lp.length*18+12:0;
           const capH=ims=>Math.max(0,...ims.map(x=>x.cap?wrap(x.cap,pw-4,CS).length*CL+6:0));
           const row0=f.ims.slice(0,per),need=h1+h2+hT+h3+h4+h5+12+(row0.length?phh+capH(row0):0);
-          if(y+need>BOT&&y>TOP+60)newPage();
+          if(y+need>BOT&&y>TOP+60)newPage();if(!mt)fpg[`${gi+1}.${fi+1}`]=pages.length-1;
           rect(XL,y,XR-XL,h2);text('מיקום',XR-10,y+20,14,800,{u:1});text(clip([(G.byT?f.loc:g.loc)+(f.spot?' – '+f.spot:''),...(f.locs2||[])].join(', '),XR-XL-LW-16,14),XR-LW-8,y+20,14,400);y+=h2;
           if(hT){rect(XL,y,XR-XL,hT);text('מלאכה',XR-10,y+20,14,800,{u:1});text(clip(f.topic.trim(),XR-XL-LW-16,14),XR-LW-8,y+20,14,400);y+=hT}
           rect(XL,y,XR-XL,h1,'#f0f0f0');text(`${gi+1}.${fi+1} ${mt?'הערה':'ממצא'}`,XR-10,y+21,14,800,{u:1});
@@ -3364,7 +3366,7 @@ function layout(I){
             y+=rh+14}
           y+=8})})}};
     if(I.flt){newPage();text('הדוח כולל רק: '+I.flt,XR,y+16,13,700,{color:'#0a47a9'});y+=24}
-    finds(I.groups,0);if(I.mgroups&&I.mgroups.length)finds(I.mgroups,SRC2(I.ho.kind));
+    finds(I.groups,0);for(const l of isoLks)if(fpg[l.n]!=null)l.to=fpg[l.n];if(I.mgroups&&I.mgroups.length)finds(I.mgroups,SRC2(I.ho.kind));
     return pages}
   /* 1. cover – a friendly banner at the very top that jumps to the company news at the end of the report */
   if(I.news&&I.news.length&&newsD().cover){const A=newsD().accent,h=38,yy=y;
@@ -3470,15 +3472,15 @@ function hoMarks(R,groups){const pts=R.isoPts||{},all=[];
   const ts=[...new Set(marks.map(m=>m.t))];return{marks,miss,leg:ts.map(t=>[C[t],t,marks.filter(m=>m.t===t).length])}}
 /* draws the plan with its dots; returns the inverse map of a tap (model metres, or 0..1 of the picture) */
 function hoPlanDraw(c,W,H,P,marks,o){o=o||{};
-  if(P.t==='m'){const V=ISOV.arch,h=isoDraw(c,W,H,P.M,{az:isoAz(P.M),el:38,wall:'cut',lay:V.lay,ff:V.ff,fb:V.fb,margin:o.margin==null?10:o.margin,marks:(marks||[]).map(m=>({...m,p:hpToM(P,m.p)})),mr:o.mr});return(X,Y)=>hpFromM(P,h.inv(X,Y))}
+  if(P.t==='m'){const V=ISOV.arch,h=isoDraw(c,W,H,P.M,{az:isoAz(P.M),el:38,wall:'cut',lay:V.lay,ff:V.ff,fb:V.fb,margin:o.margin==null?10:o.margin,marks:(marks||[]).map(m=>({...m,p:hpToM(P,m.p)})),mr:o.mr});const fn=(X,Y)=>hpFromM(P,h.inv(X,Y));fn.pts=h.filter(q=>q.k==='mark').map(q=>({x:q.x,y:q.y,n:q.t}));return fn}
   c.fillStyle='#fff';c.fillRect(0,0,W,H);const im=P.im;if(!im)return null;const r=Math.min((W-8)/im.naturalWidth,(H-8)/im.naturalHeight),dw=im.naturalWidth*r,dh=im.naturalHeight*r,dx=(W-dw)/2,dy=(H-dh)/2;
-  c.drawImage(im,dx,dy,dw,dh);const r0=o.mr||8.5;
-  for(const m of marks||[]){const k=m.k||1,rr=k>1?Math.max(r0*1.6,r0*1.6*k/5):0,an=-Math.PI/2+2*Math.PI*(m.i||0)/k;isoDot(c,dx+m.p[0]*dw+rr*Math.cos(an),dy+m.p[1]*dh+rr*Math.sin(an),r0,m.col,m.n)}
-  return(X,Y)=>[(X-dx)/dw,(Y-dy)/dh]}
+  c.drawImage(im,dx,dy,dw,dh);const r0=o.mr||8.5,pts=[];
+  for(const m of marks||[]){const k=m.k||1,rr=k>1?Math.max(r0*1.6,r0*1.6*k/5):0,an=-Math.PI/2+2*Math.PI*(m.i||0)/k,x=dx+m.p[0]*dw+rr*Math.cos(an),y=dy+m.p[1]*dh+rr*Math.sin(an);isoDot(c,x,y,r0,m.col,m.n);pts.push({x,y,n:m.n})}
+  const fn=(X,Y)=>[(X-dx)/dw,(Y-dy)/dh];fn.pts=pts;return fn}
 /* the report picture: the plan with its dots, and the trades' legend under it */
 async function hoPlanShot(P,mk,w,h){if(P.t==='img'&&!P.im)P.im=await loadImg(ph(P.it));if(P.t==='img'&&!P.im)return null;
   const leg=mk.leg,LH=leg.length?22*Math.ceil(leg.length/4)+8:0,sc=2,cv=document.createElement('canvas');cv.width=w*sc;cv.height=(h+LH)*sc;const c=cv.getContext('2d');c.scale(sc,sc);
-  hoPlanDraw(c,w,h,P,mk.marks,{mr:9.5});c.fillStyle='#fff';c.fillRect(0,h,w,LH);
+  const fn=hoPlanDraw(c,w,h,P,mk.marks,{mr:9.5});cv.pts=(fn&&fn.pts)||[];cv.lw=w;c.fillStyle='#fff';c.fillRect(0,h,w,LH);
   leg.forEach(([col,t,n],i)=>{const cw=w/4,x=w-8-(i%4)*cw,y=h+16+22*Math.floor(i/4);isoDot(c,x-7,y-4,6.5,col,'');c.fillStyle='#1d2b36';c.font=`600 11.5px ${FONT}`;c.textAlign='right';c.direction='rtl';
     let s=`${t} (${n})`;while(c.measureText(s).width>cw-24&&t.length>3){t=t.slice(0,-1);s=`${t}… (${n})`}c.fillText(s,x-18,y)});
   cv.naturalWidth=cv.width;cv.naturalHeight=cv.height;return cv}
