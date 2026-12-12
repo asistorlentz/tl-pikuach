@@ -283,6 +283,7 @@ header .askbtn{margin-inline-start:4px}.hsp{flex:1;order:0}
 .isoh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.isob{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}.isob .on{background:var(--ink);color:#fff;border-color:var(--ink)}.isos{width:1px;background:var(--line);margin:0 2px}
 .isow{position:relative;flex:1;min-height:0}#isoC{width:100%;height:100%;display:block;touch-action:none;border-radius:10px}
 #isoTip{position:absolute;transform:translate(-50%,-135%);background:#1d2a33ee;color:#fff;font-size:13px;padding:5px 9px;border-radius:8px;white-space:nowrap;pointer-events:none}
+.hpc>summary{cursor:pointer;list-style-position:inside}.hpV{display:flex;gap:6px;margin-top:8px}.hpV .chip.on{background:var(--accent,#0a47a9);color:#fff;border-color:transparent}
 .hpL{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.hpL .chip.ok{border-color:#6abf45}.hpL .chip.on{background:var(--accent,#0a47a9);color:#fff;border-color:transparent}
 .hpx{border:0;background:none;color:#b3261e;font-size:18px;line-height:1;padding:0 4px 0 2px;margin-inline-start:-4px;cursor:pointer}
 .isoc canvas{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
@@ -564,7 +565,7 @@ dialog{border-radius:14px}
   <a href="#report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6"/></svg>דוח</a>
   <a href="#hinfo" class="hn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16h.01"/></svg>פרטים</a>
   <a href="#hintro" class="hn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 6h14M5 10h14M5 14h14M5 18h9"/></svg>פסקת טקסט</a>
-  <a href="#hnotes" class="hn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg>הערות כלליות</a>
+  <a href="#hnotes" class="hn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4zM8 9h8M8 12h5"/></svg>ממצאים כלליים</a>
   <a href="#hfind" class="hn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>ליקויים</a>
   <a href="#hrep" class="hn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6"/></svg>דוח</a>
 </nav>
@@ -975,7 +976,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=106;
+const APPV=107;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2004,7 +2005,7 @@ function drawPick(){
   const aval=a=>B?ebld(a,B)+'|'+a.num:a.num,bopts=all=>B?`<select id="pkBld" aria-label="בניין">${B.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join('')}${all?'<option value="all">כלל המתחם</option>':''}</select>`:'';
   $('#pickP').textContent=(P.address||'פרויקט')+' · בחר את סוג הדוח';
   $('#pickB').innerHTML=`<button class="rt" data-pk="m"><b>דוח פיקוח חודשי</b><span>סטטוס בנייה, סיכום, תיעוד אתר ודירות בעלים – לפי חודש</span></button>
-  <div class="rt"><b>טרום מסירה / מסירה – דירה</b><span>פרטי הדירה, הערות כלליות וליקויים לפי מיקום</span>
+  <div class="rt"><b>טרום מסירה / מסירה – דירה</b><span>פרטי הדירה, ממצאים כלליים וליקויים לפי מיקום</span>
    <div class="row"><select id="pkApt" aria-label="בחירת דירה">${A.map(a=>`<option value="${esc(aval(a))}">דירה ${esc(a.num)}${B?' · '+esc(bldName(ebld(a,B),P)):''}${a.owners?' · '+esc(a.owners):''}${hasHo(a)?' · יש דוח':''}</option>`).join('')}<option value="">דירה אחרת…</option></select>
    <input id="pkNum" placeholder="מס' דירה" aria-label="מספר דירה"${A.length?' hidden':''}>${B?`<span id="pkNB"${A.length?' hidden':''}>${bopts(false)}</span>`:''}<button class="btn p" data-pk="apt">פתח</button></div>
    ${tplList('apt').length?`<div class="row"><label class="f" style="flex:1">תבנית לדוח חדש<select id="pkTa"><option value="">ללא תבנית</option>${tplOpts('apt')}</select></label></div>`:''}</div>
@@ -2127,8 +2128,7 @@ function vHText(which){
   $('#main').innerHTML=which==='intro'?`<h1>פסקת טקסט – ${esc(hoLabel(R))}</h1>
   <div class="card"><label class="f">כותרת הפסקה<input data-k="introTitle" value="${esc(R.introTitle)}"></label>
    <label class="f" style="margin-top:8px">מידע כללי (נכנס לדוח כפסקה. שורה שמסתיימת בנקודתיים תודגש)<textarea data-k="intro" style="min-height:420px">${esc(R.intro)}</textarea></label></div>`:
-  `<h1>הערות כלליות – ${esc(hoLabel(R))}</h1>
-  ${hpCard(R)}
+  `<h1>ממצאים כלליים – ${esc(hoLabel(R))}</h1>
   <div class="card"><label class="f">כותרת הטבלה בדוח<input data-k="notesTitle" value="${esc(R.notesTitle)}"></label></div>
   <div class="nlist">${R.notes.map((n,i)=>{if(!n.nid)n.nid=uid();const op=S.nopen.has(n.nid);return `<div class="card nrow fold${n.off?' off':''}${op?' open':''}" data-i="${i}" data-nid="${n.nid}">
     <div class="fhead">${CHEVB(op)}${grip}<b>${i+1}.</b><span class="fsum" data-fold>${nsum(n)}</span>${hActs(n.off,'nact')}</div>
@@ -2136,9 +2136,8 @@ function vHText(which){
      <select data-nf="status" aria-label="סטטוס"><option value="">סטטוס</option>${[...NSTAT,...(n.status&&!NSTAT.includes(n.status)?[n.status]:[])].map(s=>`<option${s===n.status?' selected':''}>${s}</option>`).join('')}</select>
      <div class="fic" tabindex="0" role="button" data-cam="1" data-z="note:${i}" aria-label="צילום" title="צילום">${CAMI}<input type="file" hidden accept="image/*" capture="environment"></div><div class="fic" tabindex="0" role="button" data-z="note:${i}" aria-label="גלריה" title="גלריה">${GALI}<input type="file" hidden multiple data-gal="1" ${galAcc()}></div><div class="fic" tabindex="0" role="button" data-z="note:${i}" aria-label="קבצים" title="קבצים">${FILI}<input type="file" hidden multiple data-gal="1" data-any="1"></div></div>
     ${(n.photos||[]).length?phStrip(n.photos,'note:'+i).replace(addTiles('note:'+i),''):''}</div></div>`}).join('')}</div>
-  ${R.notes.length?'':'<p class="note">עדיין אין הערות כלליות.</p>'}<button class="btn p" id="addN">+ הוסף הערה</button>`;
+  ${R.notes.length?'':'<p class="note">עדיין אין ממצאים כלליים.</p>'}<button class="btn p" id="addN">+ הוסף הערה</button>`;
   const M=$('#main');
-  if(which==='notes')hpWire(R,again);
   M.oninput=ev=>{const t=ev.target;
     if(t.dataset.k)R[t.dataset.k]=t.value;
     else if(t.dataset.nf)R.notes[+t.closest('[data-i]').dataset.i][t.dataset.nf]=t.value;
@@ -2152,38 +2151,45 @@ function vHText(which){
       else if(na.dataset.nact==='dup'){const c={...clone(R.notes[i]),nid:uid()};S.nopen.add(c.nid);R.notes.splice(i+1,0,c)}else{if(!await ask('למחוק את ההערה?'))return;R.notes.splice(i,1)}
       await save();again();return}
     const a=t.closest('[data-act]');if(a){flush();const n=R.notes[+a.closest('.nrow').dataset.i];const P=await photoAct(a,n.photos||[]);if(P){n.photos=P;await save();again()}return}
-    if(t.closest('#hpCard'))return;
     zoneClick(ev)};
   sortable(M,'.nrow',(item,from,to)=>{flush();move(R.notes,from,to);save();again()});
-  zones(M,async(z,files)=>{if(z==='plan')return hpFile(R,files,again);const i=+z.split(':')[1];flush();const nid=R.notes[i]&&R.notes[i].nid;
+  zones(M,async(z,files)=>{const i=+z.split(':')[1];flush();const nid=R.notes[i]&&R.notes[i].nid;
     await addMedia(files,null,async it=>{const H=clone(HO());H.notes=H.notes||[];const j=nid?H.notes.findIndex(n=>n.nid===nid):i;if(j<0||!H.notes[j])return;H.notes[j].photos=mergePh(H.notes[j].photos,it);await saveHo(H);R.notes=H.notes;soft(again)})});
   const zc=M.onchange;M.onchange=ev=>{if(ev.target.type==='file')return zc(ev);if(ev.target.dataset.nf==='status'){flush();save()}};
 }
 const vHIntro=()=>vHText('intro'),vHNotes=()=>vHText('notes');
 /* the plan card of the general notes: upload a plan (signed architecture PDF → model, or a drawing / photo),
    then tap a location and its place on the picture – the findings appear there as numbered dots coloured by trade */
-function hpCard(R){const P=hoPlan(R),apt=R.kind==='apt',what=apt?'הדמיית הדירה':'תוכנית';
+function hpCard(R){const P=hoPlan(R),apt=R.kind==='apt',what=apt?'הדמיית הדירה':'תוכנית';S.hpOpen=S.hpOpen||{};const op=S.hpOpen[R.id]!=null?S.hpOpen[R.id]:!P||!Object.keys(R.isoPts||{}).length;
   const zone=lbl=>`<div class="fz" tabindex="0" role="button" data-z="plan" style="margin-top:8px"><span class="fadd">${lbl}</span><input type="file" hidden accept=".pdf,application/pdf,image/*"></div>`;
-  if(!P)return`<div class="card" id="hpCard"><h3 style="margin:0 0 4px">${what} עם נקודות הממצאים</h3>
-    <p class="note" style="margin:0">${apt?'מעלים את תוכנית האדריכלות החתומה (PDF בקנ"מ 1:50) והיא הופכת להדמיה של הדירה, או שרטוט / צילום של התוכנית.':'מעלים תוכנית (PDF חתום או שרטוט / צילום).'} אחר כך מסמנים בהקשה איפה כל מיקום, והממצאים יופיעו עליה כנקודות צבעוניות – מעל טבלת ההערות בדוח.</p>
-    ${zone(apt?'העלאת תוכנית אדריכלות או שרטוט':'העלאת תוכנית')}<p class="note" id="hpBusy" hidden style="margin:6px 0 0"></p></div>`;
+  const head=`<summary><b>${what} עם נקודות הממצאים</b>${P?` <small class="note">${Object.keys(R.isoPts||{}).length} מיקומים מסומנים · ${hoPlanOn(R,P)?'בדוח':'לא בדוח'}</small>`:''}</summary>`;
+  if(!P)return`<details class="card hpc" id="hpCard"${op?' open':''}>${head}
+    <p class="note" style="margin:6px 0 0">${apt?'מעלים את תוכנית האדריכלות החתומה (PDF) או שרטוט / צילום שלה – והיא הופכת להדמיה תלת-ממדית של הדירה.':'מעלים תוכנית (PDF חתום או שרטוט / צילום).'} אחר כך מסמנים בהקשה איפה כל מיקום, והממצאים יופיעו עליה כנקודות צבעוניות – בדוח, מעל רשימת הממצאים.</p>
+    ${zone(apt?'העלאת תוכנית אדריכלות או שרטוט':'העלאת תוכנית')}<p class="note" id="hpBusy" hidden style="margin:6px 0 0"></p></details>`;
   const used=locOrder(R,hof()).filter(l=>hof().some(f=>f.loc===l&&!f.off)),pts=R.isoPts||{};S.hpLoc=used.includes(S.hpLoc)?S.hpLoc:(used.find(l=>!pts[l])||'');
   const src=P.own?`נבנתה מ: ${esc(P.M.src||'תוכנית')}`:P.apt?`המודל של דירה ${esc(P.apt.num)} מ"דירות – פרטים"`:'שרטוט / צילום שהועלה';
-  return`<div class="card" id="hpCard"><h3 style="margin:0 0 6px">${what} עם נקודות הממצאים</h3>
-  <div class="isoc"><canvas id="hpCv" width="694" height="300" aria-label="${what} – הקשה מסמנת את המיקום הנבחר" style="cursor:crosshair"></canvas></div>
+  const view=P.img||P.m3?`<div class="hpV" role="group" aria-label="תצוגה"><button class="chip${P.t==='m'?' on':''}" data-hpv="m">🧊 תלת-ממד</button><button class="chip${P.t==='img'?' on':''}" data-hpv="img">🖼 התמונה עצמה</button></div>`
+    :P.t==='img'?`<button class="btn p" id="hp3d" style="margin:8px 0 0">🧊 הפוך להדמיה תלת-ממדית</button>`:'';
+  return`<details class="card hpc" id="hpCard"${op?' open':''}>${head}
+  ${view}<div class="isoc" style="margin-top:8px"><canvas id="hpCv" width="694" height="300" aria-label="${what} – הקשה מסמנת את המיקום הנבחר" style="cursor:crosshair"></canvas></div>
   ${used.length?`<p class="note" style="margin:8px 0 4px">${S.hpLoc?`בוחרים מיקום ומקישים על ${apt?'ההדמיה':'התוכנית'} במקום שלו:`:'כל המיקומים מסומנים ✓ – אפשר לבחור מיקום ולהקיש שוב כדי להזיז אותו.'}</p>
   <div class="hpL">${used.map(l=>{const n=hof().filter(f=>f.loc===l&&!f.off).length;return`<button class="chip${l===S.hpLoc?' on':''}${pts[l]?' ok':''}" data-hploc="${esc(l)}">${pts[l]?'✓ ':''}${esc(l)} <small>(${n})</small></button>${pts[l]?`<button class="hpx" data-hpx="${esc(l)}" aria-label="הסרת הסימון של ${esc(l)}" title="הסרת הסימון">×</button>`:''}`}).join('')}</div>`
-  :'<p class="note" style="margin:8px 0 0">עדיין אין ממצאים – אחרי שיתווספו בלשונית "ליקויים" מסמנים כאן את המיקומים שלהם.</p>'}
-  <label class="sw" style="margin:10px 0 0"><input type="checkbox" id="hpOn"${hoPlanOn(R,P)?' checked':''}> להציג בדוח (מעל טבלת ההערות)</label>
+  :'<p class="note" style="margin:8px 0 0">עדיין אין ממצאים – אחרי שיתווספו מסמנים כאן את המיקומים שלהם.</p>'}
+  <label class="sw" style="margin:10px 0 0"><input type="checkbox" id="hpOn"${hoPlanOn(R,P)?' checked':''}> להציג בדוח (מעל רשימת הממצאים)</label>
   <p class="note" style="margin:4px 0 0">${src}.${P.t==='m'?' ההדמיה אוטומטית ולהמחשה בלבד – כדאי לעבור עליה מול התוכנית.':''}</p>
   <details class="mloc" style="margin-top:6px"><summary>החלפת התוכנית</summary>${zone('העלאת תוכנית אחרת (PDF או תמונה)')}${P.own||R.planImg?'<button class="btn sm x" id="hpDel" style="margin-top:6px">הסרת התוכנית מהדוח</button>':''}</details>
-  <p class="note" id="hpBusy" hidden style="margin:6px 0 0"></p></div>`}
+  <p class="note" id="hpBusy" hidden style="margin:6px 0 0"></p></details>`}
 async function hpWire(R,again){const cv=document.getElementById('hpCv'),card=document.getElementById('hpCard');if(!card)return;
-  const save=async()=>{flush();const H={...clone(HO()),isoPts:R.isoPts,isoShow:R.isoShow,planImg:R.planImg};await saveHo(H);Object.assign(R,H)};
+  const save=async()=>{flush();const H={...clone(HO()),isoPts:R.isoPts,isoShow:R.isoShow,planImg:R.planImg,planView:R.planView};await saveHo(H);Object.assign(R,H)};
+  card.ontoggle=()=>{S.hpOpen[R.id]=card.open};
   card.onclick=async ev=>{const t=ev.target;
+    const v=t.closest('[data-hpv]');if(v){R.planView=v.dataset.hpv==='img'?'img':null;await save();again();return}
+    if(t.closest('#hp3d')){const P=hoPlan(R),b=t.closest('#hp3d'),busy=document.getElementById('hpBusy');b.disabled=true;
+      try{const r=await isoFromImage(safeSrc(ph(P.it)),'השרטוט שהועלה',m=>{busy.hidden=false;busy.textContent='⏳ '+m});const M=isoCheck(r.M);M.ok=true;await isoPut('ho:'+R.id,M);R.planView=null;await save();toast('ההדמיה התלת-ממדית מוכנה ✓ – הסימונים נשמרו');again()}
+      catch(e){b.disabled=false;busy.hidden=true;toast((e&&e.message)||'לא הצלחתי לבנות הדמיה מהתמונה')}return}
     const ch=t.closest('[data-hploc]');if(ch){S.hpLoc=ch.dataset.hploc;card.querySelectorAll('[data-hploc]').forEach(b=>b.classList.toggle('on',b===ch));return}
     const x=t.closest('[data-hpx]');if(x){R.isoPts={...(R.isoPts||{})};delete R.isoPts[x.dataset.hpx];await save();again();return}
-    if(t.closest('#hpDel')){if(!await askDel('להסיר את התוכנית מהדוח? הסימונים של המיקומים יימחקו – הקלד "מחיקה" לאישור.'))return;if(isoAll()['ho:'+R.id])await isoPut('ho:'+R.id,null);R.planImg=null;R.isoPts={};R.isoShow=null;await save();again();return}};
+    if(t.closest('#hpDel')){if(!await askDel('להסיר את התוכנית מהדוח? הסימונים של המיקומים יימחקו – הקלד "מחיקה" לאישור.'))return;if(isoAll()['ho:'+R.id])await isoPut('ho:'+R.id,null);R.planImg=null;R.isoPts={};R.isoShow=null;R.planView=null;await save();again();return}};
   card.onchange=async ev=>{if(ev.target.id==='hpOn'){R.isoShow=ev.target.checked;await save();toast(R.isoShow?'התוכנית תופיע בדוח':'התוכנית לא תופיע בדוח')}};
   if(!cv)return;const P=hoPlan(R);if(P.t==='img'){P.im=await loadImg(ph(P.it));if(!P.im){cv.replaceWith(Object.assign(document.createElement('p'),{className:'note',textContent:'התמונה לא נטענה'}));return}}
   const{groups}=await hoGroups(R,async()=>[]);let inv=null;
@@ -2197,9 +2203,11 @@ async function hpFile(R,files,again){const f=files[0];if(!f)return;flush();const
   const had=hoPlan(R);if(had&&(had.own||R.planImg)&&Object.keys(R.isoPts||{}).length&&!await ask('להחליף את התוכנית? הסימונים של המיקומים יימחקו.','החלף'))return;
   try{if(/pdf/i.test(f.type)||/\.pdf$/i.test(f.name)){const r=await isoFromPdf(f,f.name,say);const M=isoCheck(r.M);M.ok=true;await isoPut('ho:'+R.id,M);R.planImg=null;
       toast(`ההדמיה נבנתה ✓ (${r.area.toFixed(0)} מ"ר) – עכשיו מסמנים את המיקומים`)}
-    else if(/^image\//.test(f.type)){say('מעלה את התמונה…');const it=await mediaItem(f);if(isoAll()['ho:'+R.id])await isoPut('ho:'+R.id,null);R.planImg=it;toast('התוכנית נוספה ✓ – עכשיו מסמנים את המיקומים')}
+    else if(/^image\//.test(f.type)){say('מעלה את התמונה…');const it=await mediaItem(f);R.planImg=it;let ok=false;
+      try{const r=await isoFromImage(f,f.name,say);const M=isoCheck(r.M);M.ok=true;await isoPut('ho:'+R.id,M);ok=true}catch(_){if(isoAll()['ho:'+R.id])await isoPut('ho:'+R.id,null)}
+      toast(ok?'ההדמיה התלת-ממדית מוכנה ✓ – עכשיו מסמנים את המיקומים':'התוכנית נוספה כתמונה (לא זוהו בה קירות להדמיה) – עכשיו מסמנים את המיקומים')}
     else{toast('אפשר להעלות כאן PDF או תמונה');return}
-    const H={...clone(HO()),planImg:R.planImg,isoPts:{},isoShow:null};await saveHo(H);Object.assign(R,H);S.hpLoc='';again()}
+    const H={...clone(HO()),planImg:R.planImg,isoPts:{},isoShow:null,planView:null};await saveHo(H);Object.assign(R,H);S.hpLoc='';again()}
   catch(e){if(busy)busy.hidden=true;toast(e&&/Failed to fetch|import|dynamically/i.test(e.message||'')?'אין חיבור – צריך אינטרנט כדי לבנות הדמיה מ-PDF':(e&&e.message)||'בניית ההדמיה נכשלה')}}
 function vHFind(){
   {const r=HO();if(r&&!r.allLoc){const L=r.kind==='apt'?'כלל הדירה':'כלל הבניין',nr={...r,allLoc:1,locs:(r.locs||[]).includes(L)?r.locs:[L,...(r.locs||[])]};const{id,...rest}=nr;st(S.pid).ho.set(id,nr);put(base(S.pid)+'ho/'+id,rest)}}
@@ -2239,6 +2247,7 @@ function vHFind(){
   $('#main').innerHTML=`<h1>${src?Q2.title:'ליקויים'} – ${esc(hoLabel(R))}</h1>
   <div class="fsrc" role="tablist"><button role="tab" data-fsrc="" aria-selected="${!src}">ליקויי מפקח <span>${nI}</span></button><button role="tab" data-fsrc="${Q2.k}" aria-selected="${!!src}">${Q2.tab} <span>${nM}</span></button></div>
   <p class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים. בוחרים מיקום ומתעדים בו. לחיצה על תמונה פותחת סימון.</p>
+  ${src?'':hpCard(R)}
   ${tv?byTrade():order.length?`<div class="atabs-wrap apick"><label class="lmode" title="כבוי – כל הליקויים בדירה. דלוק – לפי מיקום"><input type="checkbox" id="locMode"${all?'':' checked'}><span class="tg"></span><b>${all?'כל הליקויים':'לפי מיקום'}</b></label>
    ${all?`<span class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים</span>`:`<button class="ftopic locpick" id="locPick"><span>מיקום</span><b>${esc(num(cur)+cur)}</b><small>${F.filter(f=>f.loc===cur).length||''}</small><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>`}</div>
   ${all?(used.length?used.map(secH).join(''):secH(cur)):secH(cur)}`:'<div class="card">אין עדיין מיקומים – הוסף מיקום למטה.</div>'}
@@ -2260,6 +2269,7 @@ function vHFind(){
     if(t.dataset.ff==='text'||t.dataset.ff==='spot'||t.dataset.ff==='topic'){const f=get(t);if(f)touch({...f,[t.dataset.ff]:t.value});return}
     if(t.dataset.cap!=null){const f=get(t);if(!f)return;const P=(f.photos||[]).slice();P[+t.dataset.cap]=withCap(P[+t.dataset.cap],t.value);touch({...f,photos:P})}};
   M.onclick=async ev=>{const t=ev.target;
+    if(t.closest('#hpCard')&&!t.closest('[data-z]'))return;
     if(t.closest('#locPick')){flush();const v=await locPick(cur);if(!v)return;if(!order.includes(v))await saveLocs([...order,v]);go(v);return}
     const fo=t.closest('[data-fold]');if(fo){flush();const c=fo.closest('.frow');foldToggle(fo,S.fopen,c.dataset.id,()=>fsum(get(c)||{}));return}
     const tp=t.closest('[data-topic]');if(tp){const f=get(tp);if(!f)return;flush();const v=await pickTopic(f.topic||'');if(v==null)return;const nf={...hof().find(x=>x.id===f.id),id:f.id,topic:v||undefined};await saveF(nf);tp.querySelector('b').innerHTML=v?esc(v):'<em>בחר נושא</em>';const sm=tp.closest('.frow').querySelector('.fsum');if(sm)sm.innerHTML=fsum({...nf,text:tp.closest('.frow').querySelector('[data-ff=text]').value});return}
@@ -2284,7 +2294,8 @@ function vHFind(){
     if(item.classList.contains('lrow2')){const o=order.slice();move(o,from,to);await saveLocs(o)}
     else{const L=item.closest('.lsec').dataset.loc,list=FS().filter(x=>x.loc===L);move(list,from,to);await reord(list)}
     vHFind()});
-  zones(M,async(z,files)=>{flush();
+  if(!src)hpWire(clone(R),vHFind);
+  zones(M,async(z,files)=>{flush();if(z==='plan')return hpFile(clone(HO()),files,vHFind);
     if(z.startsWith('newf:')){const P=await upPhotos(files,[]);if(P&&P.length){await addF(z.slice(5),P);toast('הליקוי נוסף – כתוב תיאור')}return}
     const id=z.slice(2);if(!hof().find(x=>x.id===id))return;
     await addMedia(files,null,async it=>{const cur=hof().find(x=>x.id===id);if(!cur)return;await saveF({...cur,photos:mergePh(cur.photos,it)});soft(vHFind)})});
@@ -2975,7 +2986,7 @@ function isoCheck(M){const num=v=>typeof v==='number'&&isFinite(v),pt=p=>Array.i
     rooms:(M.rooms||[]).filter(r=>num(r[1])&&num(r[2])).map(r=>[str(r[0]),r[1],r[2]]),
     pts:(M.pts||[]).filter(p=>pt(p)&&num(p[2])&&ISOC[p[3]]).map(p=>[p[0],p[1],p[2],p[3],str(p[4])]),
     plb:(M.plb||[]).filter(p=>pt(p)&&ISOC[p[2]]).map(p=>[p[0],p[1],p[2],str(p[3])]),
-    pipes:(M.pipes||[]).filter(p=>ISOC[p[0]]&&Array.isArray(p[1])&&p[1].every(pt)),src:str(M.src),made:str(M.made),
+    pipes:(M.pipes||[]).filter(p=>ISOC[p[0]]&&Array.isArray(p[1])&&p[1].every(pt)),src:str(M.src),made:str(M.made),...(M.img&&num(M.img.w)&&num(M.img.h)&&num(M.img.mpx)?{img:{w:M.img.w,h:M.img.h,mpx:M.img.mpx}}:{}),
     deco:Object.fromEntries(Object.entries(M.deco||{}).filter(([k,d])=>['elec','plmb'].includes(k)&&d&&num(d.x)&&num(d.y)&&num(d.w)&&num(d.h)&&typeof d.png==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(d.png)&&d.png.length<900000).map(([k,d])=>[k,{x:d.x,y:d.y,w:d.w,h:d.h,png:d.png}]))}}
 function isoDraw(c,W,H,M,o){
   const a=o.az*Math.PI/180,e=o.el*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),se=Math.sin(e),ce=Math.cos(e);
@@ -3117,6 +3128,32 @@ function isoMaskModel(m,W,H,MPX,org){
   for(const h of holes){const w=walls.filter(w=>isoIn(h[0],w.o)).sort((a,b)=>Math.abs(isoArea(a.o))-Math.abs(isoArea(b.o)))[0];if(w&&Math.abs(isoArea(h))*MPX*MPX>.02)w.h.push(h)}
   const FL=isoLoops(fp,W,H).filter(P=>isoArea(P)<0).sort((a,b)=>isoArea(a)-isoArea(b))[0];
   return {walls:walls.map(w=>({o:toM(w.o),h:w.h.map(toM)})),floor:FL?toM(isoRdp(FL,eps*2.5)):[],area:FL?Math.abs(isoArea(FL))*MPX*MPX:0}}
+/* a plan drawn with dark walls (a scan, a photo, a drawing exported as a picture): walls = the thick dark strokes.
+   The scale is unknown, so it is taken from the walls themselves (a typical wall ≈ 20 cm). Returns the model and the pixel→metre map */
+function isoDarkWalls(D,W,H){const N=W*H,L=Math.max(W,H),dk=new Uint8Array(N),ln=new Uint8Array(N);
+  for(let i=0,j=0;j<N;i+=4,j++){const l=(D[i]*3+D[i+1]*6+D[i+2])/10;dk[j]=l<118?1:0;ln[j]=l<185?1:0}
+  const r1=Math.max(1,Math.round(L/1500));let w=isoMorph(isoMorph(dk,W,H,r1,1),W,H,r1,0);w=isoMorph(isoMorph(w,W,H,r1,0),W,H,r1,1);
+  let n0=0;for(const v of w)n0+=v;if(n0<L*4)return null;
+  /* half the thickness of the dark (structural) walls: how many erosions keep a third of them; a typical wall ≈ 13 cm in such drawings */
+  let e=w,k=1;for(let t=1;t<=Math.round(L/60);t++){e=isoMorph(e,W,H,1,0);let n=0;for(const v of e)n+=v;k=t;if(n<n0*.33)break}
+  const MPX=Math.min(Math.max(.13/(2*k+1),7/L),45/L);
+  /* partitions: two thin lines a wall apart → closed into a band; only long, narrow bands are kept (not furniture or text) */
+  const rc=Math.max(2,Math.round(L/450)),ro=Math.max(1,Math.round(L/630));let b=isoMorph(isoMorph(ln,W,H,rc,1),W,H,rc,0);b=isoMorph(isoMorph(b,W,H,ro,0),W,H,ro,1);
+  const lab=new Int32Array(N),Q=new Int32Array(N),minL=L/40,thin=L/110;
+  for(let s=0;s<N;s++)if(b[s]&&!lab[s]){let h=0,t=0,x0=1e9,x1=-1,y0=1e9,y1=-1;Q[t++]=s;lab[s]=1;
+    while(h<t){const p=Q[h++],x=p%W,y=(p-x)/W;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      if(x>0&&b[p-1]&&!lab[p-1]){lab[p-1]=1;Q[t++]=p-1}if(x<W-1&&b[p+1]&&!lab[p+1]){lab[p+1]=1;Q[t++]=p+1}if(y>0&&b[p-W]&&!lab[p-W]){lab[p-W]=1;Q[t++]=p-W}if(y<H-1&&b[p+W]&&!lab[p+W]){lab[p+W]=1;Q[t++]=p+W}}
+    const bw=x1-x0+1,bh=y1-y0+1,keep=Math.max(bw,bh)>=minL&&(t/(bw*bh)<.6||Math.min(bw,bh)<=thin);if(keep)for(let q=0;q<t;q++)w[Q[q]]=1}
+  return{m:w,MPX}}
+async function isoFromImage(src,name,say){say=say||(()=>{});say('קורא את התמונה…');
+  const bm=src instanceof Blob?await createImageBitmap(src):await new Promise((r,j)=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>r(i);i.onerror=()=>j(new Error('התמונה לא נטענה'));i.src=src});
+  const iw=bm.naturalWidth||bm.width,ih=bm.naturalHeight||bm.height,sc=Math.min(1,2400/Math.max(iw,ih)),W=Math.round(iw*sc),H=Math.round(ih*sc);
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d',{willReadFrequently:true});c.fillStyle='#fff';c.fillRect(0,0,W,H);c.drawImage(bm,0,0,W,H);
+  const D=c.getImageData(0,0,W,H).data;cv.width=cv.height=1;say('מאתר קירות…');await new Promise(r=>setTimeout(r,30));
+  const dw=isoDarkWalls(D,W,H);if(!dw)throw new Error('לא נמצאו קירות בתמונה – צריך שרטוט שהקירות בו כהים ועבים');
+  say('בונה את המודל…');await new Promise(r=>setTimeout(r,30));const R=isoMaskModel(dw.m,W,H,dw.MPX,[0,0]);
+  if(!R.walls.length)throw new Error('לא נמצאו קירות בתמונה');
+  return{M:{v:1,walls:R.walls,floor:R.floor,balc:[],rail:[],rooms:[],pts:[],plb:[],pipes:[],src:name||'שרטוט',made:today(),img:{w:W,h:H,mpx:dw.MPX}},area:R.area}}
 const ISO_MPP=25.4/72*50/1000;   // metres per PDF point at 1:50
 async function isoFromPdf(src,name,say){say=say||(()=>{});const pause=()=>new Promise(r=>setTimeout(r,30));
   say('טוען את התוכנית…');const lib=await pdfjsLib();const buf=src instanceof Blob?await src.arrayBuffer():await(await fetch(src)).arrayBuffer();
@@ -3145,7 +3182,8 @@ async function isoFromPdf(src,name,say){say=say||(()=>{});const pause=()=>new Pr
     const I=isoInt(g,W,H),R=Math.round(.06/MPX),T=.16;let m=new Uint8Array(W*H);
     for(let y=0;y<H;y++)for(let x=0;x<W;x++)m[y*W+x]=isoBox(I,W,H,x-R,y-R,x+R+1,y+R+1)/((2*R+1)**2)>T?1:0;
     m=isoMorph(isoMorph(m,W,H,3,0),W,H,3,1);
-    const R2=isoMaskModel(m,W,H,MPX,[0,0]);if(!best||R2.area>best.area)best=R2}
+    const R2=isoMaskModel(m,W,H,MPX,[0,0]);if(R2.walls.length&&R2.area<160&&(!best||R2.area>best.area))best=R2;
+    if(!best||best.area<25){const dk=isoDarkWalls(D,W,H);if(dk){const R3=isoMaskModel(isoMorph(isoMorph(dk.m,W,H,1,0),W,H,1,1),W,H,MPX,[0,0]);if(R3.walls.length&&(!best||R3.area>best.area))best=R3}}}
   if(!best||!best.walls.length)throw new Error('לא נמצאו קירות בתוכנית – צריך תוכנית אדריכלות בקנ"מ 1:50 עם קירות מקווקווים');
   say('בונה את המודל…');
   return {M:{v:1,walls:best.walls,floor:best.floor,balc:[],rail:[],rooms:[],pts:[],plb:[],pipes:[],src:name||'תוכנית אדריכלות',made:today()},area:best.area}}
@@ -3286,8 +3324,6 @@ function layout(I){
       for(const raw of String(R.intro||'').split('\n')){const rt=raw.trim(),b=/:\s*$/.test(rt)||(/^\d+\.\s*\S/.test(rt)&&rt.length<=45&&!/[.,;]$/.test(rt)),ls=raw.trim()?wrap(raw.trim(),XR-XL,14,b?700:400):[''];
         for(const l of ls){if(y+21>BOT)newPage();y+=21;if(l)text(l,XR,y,14,b?700:400,{u:b})}}
       y+=12}
-    if(I.iso){const ih=Math.round((XR-XL-2)*I.iso.height/I.iso.width);if(y+ih+50>BOT)newPage();y+=8;const yy=y;ops.push(c=>{c.strokeStyle='#dfe4e8';c.lineWidth=1;c.strokeRect(XL+.5,yy,XR-XL-1,ih+2)});pic(I.iso,XL+1,yy+1,XR-XL-2,ih,true);y+=ih+8;
-      text(`${R.kind==='apt'?'הדמיית הדירה':'תוכנית'} – להמחשה בלבד, הקובע הוא התוכנית החתומה${I.isoN?'. המספר בכל נקודה הוא מספר הממצא בדוח, הצבע – המלאכה':''}`,XR,y+12,11,400,{color:'#6b7a85'});y+=26}
     /* general notes table */
     const notes=I.notes.filter(n=>(n.text||'').trim()||n.ims.length);
     if(notes.length){const hasP=notes.some(n=>n.ims.length);
@@ -3297,6 +3333,8 @@ function layout(I){
     /* findings: summary, then one chapter per location; photos laid out automatically */
     const finds=(G,mt)=>{const N=G.reduce((a,g)=>a+g.fs.length,0);
     if(N){newPage();
+      if(!mt&&I.iso){const ih=Math.round((XR-XL-2)*I.iso.height/I.iso.width);if(y+ih+50>BOT)newPage();y+=8;const yy=y;ops.push(c=>{c.strokeStyle='#dfe4e8';c.lineWidth=1;c.strokeRect(XL+.5,yy,XR-XL-1,ih+2)});pic(I.iso,XL+1,yy+1,XR-XL-2,ih,true);y+=ih+8;
+      text(`${R.kind==='apt'?'הדמיית הדירה':'תוכנית'} – להמחשה בלבד, הקובע הוא התוכנית החתומה${I.isoN?'. המספר בכל נקודה הוא מספר הממצא בדוח, הצבע – המלאכה':''}`,XR,y+12,11,400,{color:'#6b7a85'});y+=26}
       if(mt){head(mt.k==='maint'?TT('hoMaint',mt.title):{...TT('hoMaint',mt.title),text:mt.title});const ln=wrap(mt.rep(src2Name(I.ho)||I.ho.maintName),XR-XL,13);for(const l of ln){y+=19;text(l,XR,y,13,400,{color:'#7a4a00'})}y+=14}
       table([{t:'',w:50},{t:G.byT?'מלאכה':'מיקום',w:0},{t:'סה"כ ממצאים',w:140}],G.map((g,i)=>[{t:String(i+1),b:1},{t:g.loc,b:1},{t:String(g.fs.length),b:1}]),{title:mt?{...T('hoSum'),text:`רשימת ${mt?mt.title:''} (${N})`}:{...T('hoSum'),text:`${T('hoSum').text||'רשימת ממצאים'} (${N})`},...(mt?{hc:'#f6e2c4'}:{})});
       const GP=16,CS=12,CL=16,PWd=n=>(XR-XL-GP*(n-1))/n;
@@ -3417,8 +3455,12 @@ const fontsReady=()=>Promise.race([Promise.all(['400','700','800'].map(w=>docume
 /* the picture above the general notes of a handover report: a model built from a plan uploaded in the report itself,
    an uploaded drawing / photo of the plan, or else the apartment's model from "דירות – פרטים" */
 const hoAptOf=R=>R&&R.kind==='apt'?apts().find(x=>String(x.num).trim()===String(R.apt||'').trim()&&(!blds()||!R.bld||ebld(x)===ebld({bld:R.bld}))):null;
-const hoPlan=R=>{if(!R)return null;const own=isoAll()['ho:'+R.id];if(own)return{t:'m',M:own,own:1};if(R.planImg&&ph(R.planImg))return{t:'img',it:R.planImg};
+const hoPlan=R=>{if(!R)return null;const own=isoAll()['ho:'+R.id],img=R.planImg&&ph(R.planImg)?{t:'img',it:R.planImg}:null;
+  if(own&&!(R.planView==='img'&&img))return{t:'m',M:own,own:1,img:!!img};if(img)return{...img,m3:!!own};
   const a=hoAptOf(R),IM=a&&isoOf(a);return IM?{t:'m',M:IM,apt:a}:null};
+/* a model built from the picture keeps the picture's frame, so places marked on the picture (0..1) carry over to it */
+const hpToM=(P,p)=>P.t==='m'&&P.M.img?[p[0]*P.M.img.w*P.M.img.mpx,-p[1]*P.M.img.h*P.M.img.mpx]:p;
+const hpFromM=(P,p)=>P.t==='m'&&P.M.img?[p[0]/(P.M.img.w*P.M.img.mpx),-p[1]/(P.M.img.h*P.M.img.mpx)]:p;
 const hoPlanOn=(R,P)=>!!P&&(R.isoShow!=null?!!R.isoShow:P.apt?!!P.M.ok:true);
 /* the findings as numbered dots: the number is the finding's number in the report (chapter.item), the colour its trade */
 function hoMarks(R,groups){const pts=R.isoPts||{},all=[];
@@ -3428,7 +3470,7 @@ function hoMarks(R,groups){const pts=R.isoPts||{},all=[];
   const ts=[...new Set(marks.map(m=>m.t))];return{marks,miss,leg:ts.map(t=>[C[t],t,marks.filter(m=>m.t===t).length])}}
 /* draws the plan with its dots; returns the inverse map of a tap (model metres, or 0..1 of the picture) */
 function hoPlanDraw(c,W,H,P,marks,o){o=o||{};
-  if(P.t==='m'){const V=ISOV.arch,h=isoDraw(c,W,H,P.M,{az:isoAz(P.M),el:38,wall:'cut',lay:V.lay,ff:V.ff,fb:V.fb,margin:o.margin==null?10:o.margin,marks,mr:o.mr});return h.inv}
+  if(P.t==='m'){const V=ISOV.arch,h=isoDraw(c,W,H,P.M,{az:isoAz(P.M),el:38,wall:'cut',lay:V.lay,ff:V.ff,fb:V.fb,margin:o.margin==null?10:o.margin,marks:(marks||[]).map(m=>({...m,p:hpToM(P,m.p)})),mr:o.mr});return(X,Y)=>hpFromM(P,h.inv(X,Y))}
   c.fillStyle='#fff';c.fillRect(0,0,W,H);const im=P.im;if(!im)return null;const r=Math.min((W-8)/im.naturalWidth,(H-8)/im.naturalHeight),dw=im.naturalWidth*r,dh=im.naturalHeight*r,dx=(W-dw)/2,dy=(H-dh)/2;
   c.drawImage(im,dx,dy,dw,dh);const r0=o.mr||8.5;
   for(const m of marks||[]){const k=m.k||1,rr=k>1?Math.max(r0*1.6,r0*1.6*k/5):0,an=-Math.PI/2+2*Math.PI*(m.i||0)/k;isoDot(c,dx+m.p[0]*dw+rr*Math.cos(an),dy+m.p[1]*dh+rr*Math.sin(an),r0,m.col,m.n)}
