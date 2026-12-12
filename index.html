@@ -945,7 +945,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=88;
+const APPV=89;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1570,7 +1570,14 @@ async function videoFrames(file,n=4){const url=URL.createObjectURL(file);try{con
   const d=isFinite(v.duration)&&v.duration>0?v.duration:1,out=[];
   for(let i=0;i<n;i++){v.currentTime=Math.min(d-0.05,d*(i+0.5)/n);await new Promise(r=>{v.onseeked=r;setTimeout(r,3000)});out.push(await imgJpeg(v,1280,.8))}
   return out}finally{URL.revokeObjectURL(url)}}
-function vAsk(){
+/* a long dictation: keep the screen awake while recording, keep the text as it is recognised (it survives a locked phone or a reload),
+   and if the phone locks anyway – stop and keep what was said so far */
+const askKeep=()=>{try{localStorage.setItem('tl.askDraft',S.askDraft||'')}catch(_){}};
+async function askWake(on){try{if(on&&'wakeLock' in navigator){if(!S.askWL)S.askWL=await navigator.wakeLock.request('screen')}else if(!on&&S.askWL){const w=S.askWL;S.askWL=null;await w.release()}}catch(_){S.askWL=null}}
+document.addEventListener('visibilitychange',()=>{if(!S.askRec)return;
+  if(document.hidden){const b=$('#askRecStop');if(b)b.click();else{askKeep()}}
+  else askWake(true)});
+function vAsk(){if(!S.askRestored){S.askRestored=1;if(!(S.askDraft||'').trim()){try{const d=localStorage.getItem('tl.askDraft');if(d)S.askDraft=d}catch(_){}}}
   S.askAtt=S.askAtt||[];if(S.askCur==null){try{S.askCur=localStorage.getItem('tl.askCur')||''}catch(_){S.askCur=''}}
   const L=askAll(),cur=S.askCur?L.find(x=>x.id===S.askCur):null,P=S.pid?proj():null,nImg=()=>S.askAtt.reduce((n,a)=>n+(a.imgs||[]).length,0);
   const hm=t=>t?new Date(t).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'}):'';
@@ -1618,7 +1625,7 @@ function vAsk(){
   box.scrollTop=box.scrollHeight;
   const grow=()=>{q.style.height='auto';q.style.height=Math.min(140,q.scrollHeight)+'px'};grow();
   const sendBtn=()=>{const b=$('.wac .wasend');if(!b||S.askRec)return;const h=!!((S.askDraft||'').trim()||S.askAtt.length);b.id=h?'askSend':'askMic';b.innerHTML=h?IC.send:IC.mic;b.setAttribute('aria-label',h?'שלח':'הקלטה');b.disabled=!!(S.askBusy&&h)};
-  M.oninput=ev=>{if(ev.target.id==='askQ'){S.askDraft=ev.target.value;grow();sendBtn()}};
+  M.oninput=ev=>{if(ev.target.id==='askQ'){S.askDraft=ev.target.value;askKeep();grow();sendBtn()}};
   M.onkeydown=ev=>{if(ev.target.id==='askQ'&&ev.key==='Enter'&&!ev.shiftKey&&matchMedia('(pointer:fine)').matches){ev.preventDefault();sendAsk()}};
   M.onchange=async ev=>{const t=ev.target;if(!t.dataset.af||!t.files.length)return;const files=[...t.files];t.value='';$('#waMenu').hidden=true;
     for(const f of files){try{
@@ -1646,7 +1653,7 @@ function vAsk(){
     if(t.closest('[data-aretry]')){const all=askAll(),th=all.find(x=>x.id===S.askCur);if(th&&th.msgs.length&&th.msgs[th.msgs.length-1].err){th.msgs.pop();askPut(all)}sendAsk();return}
     const cp=t.closest('[data-acopy]');if(cp){const m=cp.closest('.wab');try{await navigator.clipboard.writeText(m.querySelector('.watxt').innerText+(m.querySelector('.aprice')?'\n'+m.querySelector('.aprice').innerText:''));toast('הועתק ✓')}catch(_){toast('ההעתקה לא הצליחה')}return}
     const sh=t.closest('[data-ashare]');if(sh){const m=sh.closest('.wab');try{await navigator.share({title:'תשובת הסוכן – ט.ל הנדסה',text:m.querySelector('.watxt').innerText+(m.querySelector('.aprice')?'\n'+m.querySelector('.aprice').innerText:'')})}catch(_){}return}};
-  function stopRec(keep){const st=S.askRecSt;S.askRecSt=null;if(S.askRecog){try{S.askRecog.stop()}catch(_){}}S.askRecog=null;
+  function stopRec(keep){askWake(false);const st=S.askRecSt;S.askRecSt=null;if(S.askRecog){try{S.askRecog.stop()}catch(_){}}S.askRecog=null;
     if(st)clearInterval(st.tm);
     if(!S.askRec)return;S.askRec=false;
     if(keep===false){S.askDraft=st?st.base:S.askDraft}
@@ -1657,15 +1664,15 @@ function vAsk(){
     const base=(S.askDraft||'').trim()?(S.askDraft||'').trim()+' ':'';const st={base,t0:Date.now(),sr:true,lvl:0};
     // speech recognition only (opening the microphone a second time blocks it on Android); the bars follow the recognised speech
     const r=new SR();r.lang='he-IL';r.continuous=true;r.interimResults=true;let fin='';
-    r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else tmp+=x[0].transcript}S.askDraft=base+(fin+tmp).trim();st.lvl=1;const c=$('#recTxt');if(c){c.textContent=(fin+tmp).trim();c.hidden=false}};
+    r.onresult=e=>{let tmp='';for(let i=e.resultIndex;i<e.results.length;i++){const x=e.results[i];if(x.isFinal)fin+=x[0].transcript+' ';else tmp+=x[0].transcript}S.askDraft=base+(fin+tmp).trim();askKeep();st.lvl=1;const c=$('#recTxt');if(c){c.textContent=(fin+tmp).trim();c.hidden=false}};
     r.onspeechstart=()=>{st.lvl=1};
     r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){toast('צריך לאשר גישה למיקרופון');stopRec(false)}else if(e.error==='audio-capture'){toast('המיקרופון לא זמין');stopRec(false)}};
     r.onend=()=>{if(S.askRec&&S.askRecog===r){try{r.start()}catch(_){}}};  // Android stops after a pause – keep listening until the user ends
     try{r.start();S.askRecog=r}catch(_){toast('ההקלטה לא התחילה');return}
-    S.askRecSt=st;S.askRec=true;vAsk();
+    S.askRecSt=st;S.askRec=true;askWake(true);vAsk();
     st.tm=setInterval(()=>{const el=$('#recT');if(!el)return;const sec=Math.floor((Date.now()-st.t0)/1000);el.textContent=`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
       const w=$('#recW');if(w){st.lvl*=.82;const bars=w.children;for(let i=0;i<bars.length;i++){const v=st.lvl*(.35+.65*Math.abs(Math.sin(Date.now()/170+i*1.7)));bars[i].style.height=(4+v*22)+'px'}}
-      if(sec>=180)stopRec(true)},120)}
+      if(sec>=600)stopRec(true)},120)}
   async function sendAsk(){if(S.askBusy)return;if(S.askRec)stopRec(true);const text=(S.askDraft||'').trim(),att=S.askAtt;
     if(!text&&!att.length){toast('כתוב שאלה או צרף תמונה');return}
     if(!navigator.onLine){toast('אין קליטה – השאלה נשארת כאן, שלח כשתחזור קליטה');return}
@@ -1674,7 +1681,7 @@ function vAsk(){
     const imgs=att.flatMap(a=>a.imgs||[]),vf=att.filter(a=>a.vid).reduce((n,a)=>n+a.imgs.length,0);
     const um={role:'user',ts:Date.now(),text,thumbs:att.filter(a=>a.thumb).map(a=>a.thumb).slice(0,6),files:att.filter(a=>a.pdf||a.link).map(a=>a.name||a.link)};
     th.msgs.push(um);th.ts=Date.now();askPut(all);
-    S.askBusy=true;S.askAtt=[];S.askDraft='';if(view()==='ask')vAsk();
+    S.askBusy=true;S.askAtt=[];S.askDraft='';askKeep();if(view()==='ask')vAsk();
     let out;try{const r=await api('/functions/v1/agent',{timeout:150000,method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'ask',source:'app',thread_id:th.id,thumbs:um.thumbs,files:um.files,q:text,history,images:imgs,vframes:vf,pdfs:att.filter(a=>a.pdf).map(a=>a.pdf),link:(att.find(a=>a.link)||{}).link||'',ctx:P?{address:[P.address,cityOf(P)].filter(Boolean).join(', '),ptype:P.ptype||''}:null})});
       const j=await r.json().catch(()=>null);if(!j||!j.text)throw new Error(j&&j.error||('HTTP '+r.status));out={role:'agent',ts:Date.now(),text:String(j.text).trim(),prices:j.prices||[],clauses:j.clauses||[]}}
     catch(e){const m=String(e&&e.message||e);out={role:'agent',ts:Date.now(),err:/abort/i.test(m)?'התשובה לוקחת יותר מדי זמן – נסה שוב.':'הסוכן לא הצליח לענות – נסה שוב.'};S.askAtt=att;S.askDraft=text;th.msgs.pop()}
