@@ -973,7 +973,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=103;
+const APPV=104;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1968,7 +1968,7 @@ function newHo(kind,apt,bld){
     title:(kind==='apt'?'פרוטוקול טרום מסירה / מסירה':'פרוטוקול מסירת שטחים משותפים')+(bn&&kind!=='apt'?` – ${bn}`:''),
     address:[P.address||'',bn].filter(Boolean).join(', '),developer:P.developer||'',contractor:P.contractor||'',render:'',
     floor:a.floor||'',area:a.area||'',owners:a.owners||'',parking:a.parking||'',storage:a.storage||'',
-    tours:[{name:'סיור טרום מסירה',date:'',time:'',people:kind==='apt'?[{name:a.owners||'',role:'בעלי הדירה'},{name:'',role:'מפקח הדיירים'},{name:'',role:'נציג הקבלן'}]:[{name:'',role:'מפקח הדיירים'},{name:'',role:'נציגות הדיירים'},{name:'',role:'נציג הקבלן'}]},
+    tours:[{name:'סיור טרום מסירה',date:'',time:'',people:kind==='apt'?[{name:a.owners||'',role:'בעלי הדירה'},{name:'',role:'נציג הקבלן'}]:[{name:'',role:'נציגות הדיירים'},{name:maintCo(),role:'חברת האחזקה / ניהול'},{name:'',role:'נציג הקבלן'}]},
       {name:kind==='apt'?'מסירת הדירה':'סיור מסירה סופי',date:'',time:'',people:[]}],
     inspectors:clone(P.inspectors||[]),
     introTitle:kind==='apt'?'הערות כלליות לבדיקת טרום מסירה/מסירה:':'היקף הביקורת, מעמד הדוח וחלוקת אחריות',
@@ -2052,7 +2052,9 @@ async function photoAct(a,P){ /* returns new photos array or null */
 }
 async function upPhotos(files,P){return addMedia(files,P)}
 const TOUR_NAMES=['סיור טרום מסירה','סיור טרום מסירה ראשון','סיור טרום מסירה שני','סיור טרום מסירה שלישי','מסירת מערכות','סיור מסירה סופי','מסירת הדירה','סיור בדיקת תיקונים'];
-const tours=R=>R.tours||[{name:R.kind==='apt'?'סיור טרום מסירה':'סיור טרום מסירה',date:R.preDate||'',time:R.preTime||'',people:clone(R.participants||[])},{name:R.kind==='apt'?'מסירת הדירה':'סיור מסירה סופי',date:R.finDate||'',time:R.finTime||'',people:[]}];
+const INSP_ROLE='מפקח הדיירים';
+const tours=R=>R.tours?R.tours.map(t=>({...t,people:(t.people||[]).filter(p=>(p.role||'').trim()!==INSP_ROLE)})):[{name:R.kind==='apt'?'סיור טרום מסירה':'סיור טרום מסירה',date:R.preDate||'',time:R.preTime||'',people:clone(R.participants||[])},{name:R.kind==='apt'?'מסירת הדירה':'סיור מסירה סופי',date:R.finDate||'',time:R.finTime||'',people:[]}];
+const maintCo=()=>((((S.meta.contacts||{}).people)||[]).find(p=>p.side==='חברת אחזקה'&&p.name)||{}).name||'';
 const tourDate=(R,last)=>{const d=tours(R).map(t=>t.date).filter(Boolean);return last?d[d.length-1]||'':d[0]||''};
 const lrows=(l,L,f)=>{const cp=l.startsWith('p:');return `<div data-l="${l}">${L.map((x,i)=>`<div class="lrow${f.length>2?' i4':''}${cp?' lp':''}" data-i="${i}">${grip}${f.map(([k,ph])=>`<input data-n="${k}" placeholder="${ph}" aria-label="${ph}" value="${esc(x[k])}">`).join('')}<div class="acts">${cp?`<button class="btn ib" data-dp="${l}" aria-label="שכפל שורה" title="שכפול – אותו תפקיד, שם חדש">⧉</button><button class="btn x ib" data-dl="${l}" aria-label="מחק שורה" title="מחק">✕</button>`:`<button class="btn" data-dp="${l}" aria-label="שכפל שורה" title="שכפול – אותו תפקיד, שם חדש">שכפל</button><button class="btn x" data-dl="${l}" aria-label="מחק שורה">מחק</button>`}</div></div>`).join('')}</div>
   <button class="btn" data-al="${l}" style="margin-top:8px">+ הוסף ${cp?'משתתף':'שורה'}</button>`};
@@ -2060,6 +2062,7 @@ const lrows=(l,L,f)=>{const cp=l.startsWith('p:');return `<div data-l="${l}">${L
 const tSpan=s=>{const p=String(s||'').split(/\s*[-–]\s*/),f=x=>{const m=/^(\d{1,2})(?::(\d{2}))?$/.exec((x||'').trim());return m?String(+m[1]).padStart(2,'0')+':'+(m[2]||'00'):''};return [f(p[0]),f(p[1])]};
 function vHInfo(){
   const R=clone(HO());R.tours=tours(R);const TS=R.tours;const save=()=>saveHo(R);const apt=R.kind==='apt';
+  if(!apt)for(const t of TS){t.people=t.people||[];if(!t.people.some(p=>/אחזקה|ניהול/.test(p.role||'')))t.people.splice(Math.min(1,t.people.length),0,{name:maintCo(),role:'חברת האחזקה / ניהול'})}
   const list=l=>l.startsWith('p:')?(TS[+l.slice(2)].people=TS[+l.slice(2)].people||[]):(R[l]=R[l]||[]);
   S.hiOpen=S.hiOpen||{};const OP=S.hiOpen[R.id]||null;
   const SEC=(k,ic,title,sub,body,cls='',pre='')=>{const op=OP===k;return `<div class="card fold dsec${cls}${op?' open':''}" data-hs="${k}"${cls?` data-ti="${k.slice(1)}"`:''}><div class="fhead">${pre}${CHEVB(op)}<div class="fsum" data-fold><i>${ic}</i>${title}<small>${sub||'&nbsp;'}</small></div></div><div class="fbody">${body}</div></div>`};
@@ -2070,12 +2073,11 @@ function vHInfo(){
    <label class="f">כתובת<input data-k="address" value="${esc(R.address)}"></label><label class="f">עיר<input data-k="city" value="${esc(R.city!=null?R.city:(proj().city||''))}"></label>
    <label class="f">יזם<input data-k="developer" value="${esc(R.developer)}"></label><label class="f">קבלן<input data-k="contractor" value="${esc(R.contractor)}"></label></div>
    ${dropZone('render','תמונת הדמיה (משותפת לכל הדוחות של הפרויקט)',hoRender(R)?{src:hoRender(R),type:'image',name:'הדמיה'}:null,'image/*')}`)}
-  ${apt?SEC('apt','🚪','פרטי הדירה והדייר',[R.apt?'דירה '+R.apt:'',R.floor?'קומה '+R.floor:'',R.area?R.area+' מ"ר':'',R.owners||''].filter(Boolean).map(esc).join(' · '),`<div class="g5">
+  ${apt?SEC('apt','🚪','פרטי הדירה',[R.apt?'דירה '+R.apt:'',R.floor?'קומה '+R.floor:'',R.area?R.area+' מ"ר':''].filter(Boolean).map(esc).join(' · '),`<div class="g5">
    <label class="f">דירה<input data-k="apt" inputmode="numeric" value="${esc(R.apt)}"></label><label class="f">קומה<input data-k="floor" inputmode="numeric" value="${esc(R.floor)}"></label>
    <label class="f">שטח מ"ר<input data-k="area" inputmode="decimal" value="${esc(R.area)}"></label><label class="f">חניה<input data-k="parking" value="${esc(R.parking||'')}"></label>
    <label class="f">מחסן<input data-k="storage" value="${esc(R.storage||'')}"></label></div>
-   <label class="f">שמות הדיירים<input data-k="owners" placeholder="כמה דיירים – מפרידים בפסיק" value="${esc(R.owners)}"></label>
-   <p class="note" style="margin:0">מתעדכן אוטומטית ב"דירות – פרטים", ברשימת הדיירים בניהול הפרויקט, וכמקור של "הערות דייר".</p>`):''}
+`):''}
   <div class="tlist">${TS.map((t,i)=>SEC('t'+i,'🗓️',esc(t.name||'סיור'),tSub(t),`
    <label class="f">שם הסיור<input data-tf="name" list="tourNames" placeholder="שם הסיור" value="${esc(t.name)}"></label>
    <div class="gdt"><label class="f">תאריך<input type="date" data-tf="date" value="${esc(t.date)}"></label>${(()=>{const[a,b]=tSpan(t.time);return `<label class="f">משעה<input type="time" data-tt="0" value="${a}"></label><label class="f">עד שעה<input type="time" data-tt="1" value="${b}"></label>`})()}</div>
@@ -2910,7 +2912,9 @@ const SRC2=kind=>kind==='apt'?{k:'tenant',tab:'הערות דייר',title:'הע�
   :{k:'maint',tab:"הערות חב' אחזקה",title:'הערות חברת האחזקה',one:'הערות חב׳ אחזקה',lbl:'שם חברת האחזקה (יופיע בדוח כמקור ההערות)',ph:'לדוגמה: חברת אחזקה בע״מ',
     note:'הערות שהתקבלו מחברת האחזקה (בדיקה מערכתית). בדוח הן מופיעות בפרק נפרד, אחרי ליקויי המפקח, עם ציון המקור.',
     rep:n=>`מקור ההערות: ${n||'חברת האחזקה'} (בדיקה מערכתית). ההערות מובאות לצורך ריכוז, תיעוד ומעקב בלבד, ואינן מהוות אימות של תוכנן, בדיקת המערכת או אישור שלה מטעם המפקח.`};
-const src2Name=R=>R.kind==='apt'?(R.owners||''):((((S.meta.contacts||{}).people)||[]).find(p=>p.side==='חברת אחזקה'&&p.name)||{}).name||'';
+const src2Name=R=>{const P=tours(R).flatMap(t=>t.people||[]).filter(p=>(p.name||'').trim());
+  if(R.kind==='apt')return R.owners||((P.find(p=>/בעל|דייר/.test(p.role||''))||{}).name)||'';
+  return ((P.find(p=>/אחזקה|ניהול/.test(p.role||''))||{}).name)||maintCo()};
 const planCat=n=>/אדריכל/.test(n||'')?'arch':/חשמל/.test(n||'')?'elec':/אינסטל/.test(n||'')?'plmb':'';
 function isoCheck(M){const num=v=>typeof v==='number'&&isFinite(v),pt=p=>Array.isArray(p)&&num(p[0])&&num(p[1]),ring=r=>Array.isArray(r)&&r.length>2&&r.every(pt);
   if(!M||!Array.isArray(M.walls)||!M.walls.length||!M.walls.every(w=>w&&ring(w.o)&&(w.h||[]).every(ring)))throw new Error('קובץ המודל לא תקין (חסרים קירות)');
