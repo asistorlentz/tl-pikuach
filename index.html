@@ -377,6 +377,9 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 @media(max-width:600px){#topD{margin:auto 0 0;width:100vw;height:86dvh;border-radius:16px 16px 0 0}}
 .cf{font-size:12px;font-weight:700;color:#fff;background:#c8102e;border-radius:6px;padding:3px 7px;white-space:nowrap;align-self:center}
 .mloc{grid-column:1/-1;font-size:14px}
+.nline{display:flex;flex-wrap:nowrap;gap:4px;align-items:flex-start}.nline .fic{width:34px;height:38px}.nline textarea{flex:1 1 0;min-width:100px;min-height:40px!important;padding:8px 10px;resize:none;field-sizing:content}
+.nline select{flex:0 0 auto;width:auto;min-width:0;max-width:84px;min-height:38px;height:38px;padding:4px 6px;font-size:14px}.nrow{padding:8px 10px}
+.nrow .fhead .btn.ic,.nrow .fhead .btn.eye{width:32px;height:32px;min-height:32px;padding:0}.nrow .fhead .btn svg{width:17px;height:17px}.nrow .fhead .fchev{width:30px;height:30px}
 .fgrid2{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.45fr);gap:6px;margin-bottom:6px}.fgrid2 .fl{display:flex;flex-direction:column;gap:1px;min-width:0}.fgrid2 .fl>span{font-size:11.5px;color:var(--mute);font-weight:600}
 .fgrid2 select,.fgrid2 input{min-height:38px;height:38px;padding:4px 8px;font-size:15px}
 .frow2{display:flex;gap:5px;align-items:center;margin-bottom:6px}.frow2 .ftopic{flex:1;min-width:0;min-height:38px;padding:4px 10px}.frow2 .ftopic b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
@@ -969,7 +972,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=101;
+const APPV=102;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2114,9 +2117,10 @@ function vHText(which){
   <div class="card"><label class="f">כותרת הטבלה בדוח<input data-k="notesTitle" value="${esc(R.notesTitle)}"></label></div>
   <div class="nlist">${R.notes.map((n,i)=>{if(!n.nid)n.nid=uid();const op=S.nopen.has(n.nid);return `<div class="card nrow fold${n.off?' off':''}${op?' open':''}" data-i="${i}" data-nid="${n.nid}">
     <div class="fhead">${CHEVB(op)}${grip}<b>${i+1}.</b><span class="fsum" data-fold>${nsum(n)}</span>${hActs(n.off,'nact')}</div>
-    <div class="fbody"><textarea data-nf="text" placeholder="נושא / ממצא" aria-label="נושא">${esc(n.text)}</textarea>
-    <select data-nf="status" aria-label="סטטוס"><option value="">ללא סטטוס</option>${[...NSTAT,...(n.status&&!NSTAT.includes(n.status)?[n.status]:[])].map(s=>`<option${s===n.status?' selected':''}>${s}</option>`).join('')}</select>
-    ${phStrip(n.photos,'note:'+i)}</div></div>`}).join('')}</div>
+    <div class="fbody"><div class="nline"><textarea data-nf="text" rows="1" placeholder="הערה" aria-label="הערה">${esc(n.text)}</textarea>
+     <select data-nf="status" aria-label="סטטוס"><option value="">סטטוס</option>${[...NSTAT,...(n.status&&!NSTAT.includes(n.status)?[n.status]:[])].map(s=>`<option${s===n.status?' selected':''}>${s}</option>`).join('')}</select>
+     <div class="fic" tabindex="0" role="button" data-cam="1" data-z="note:${i}" aria-label="צילום" title="צילום">${CAMI}<input type="file" hidden accept="image/*" capture="environment"></div><div class="fic" tabindex="0" role="button" data-z="note:${i}" aria-label="גלריה" title="גלריה">${GALI}<input type="file" hidden multiple data-gal="1" ${galAcc()}></div><div class="fic" tabindex="0" role="button" data-z="note:${i}" aria-label="קבצים" title="קבצים">${FILI}<input type="file" hidden multiple data-gal="1" data-any="1"></div></div>
+    ${(n.photos||[]).length?phStrip(n.photos,'note:'+i).replace(addTiles('note:'+i),''):''}</div></div>`}).join('')}</div>
   ${R.notes.length?'':'<p class="note">עדיין אין הערות כלליות.</p>'}<button class="btn p" id="addN">+ הוסף הערה</button>`;
   const M=$('#main');
   M.oninput=ev=>{const t=ev.target;
