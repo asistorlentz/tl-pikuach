@@ -437,7 +437,10 @@ header img{height:34px}
 .upop a,.upop label,.upop button{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font:inherit;font-size:14px;background:none;border:0;cursor:pointer;text-align:start;width:100%}
 .upop a:hover,.upop label:hover,.upop button:hover{background:var(--soft)}
 .upop #trLink{margin:6px 0;background:linear-gradient(90deg,#0b6fb8,#14a3a0);color:#fff;font-weight:700;box-shadow:0 2px 6px #0b6fb833}.upop #trLink:hover{filter:brightness(1.08)}
-.upop #archLink{font-weight:700;color:var(--blue2);border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;margin-bottom:4px}
+.upop #archLink{font-weight:700;color:var(--blue2)}
+.ufold>summary{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:8px;cursor:pointer;font-weight:700;font-size:14px;list-style:none}.ufold>summary::-webkit-details-marker{display:none}
+.ufold>summary::after{content:'‹';margin-inline-start:auto;color:var(--mute);transition:transform .15s;font-size:16px}.ufold[open]>summary::after{transform:rotate(-90deg)}
+.ufold>summary:hover{background:var(--soft)}.ufold>a,.ufold>button,.ufold>label{padding-inline-start:36px!important;font-size:13.5px!important}.ufold[open]{background:color-mix(in srgb,var(--soft) 45%,transparent);border-radius:10px;margin:1px 0}
 .upop #logout{color:var(--red);border-top:1px solid var(--line);border-radius:0 0 8px 8px;margin-top:4px}
 main{padding:14px max(2.5vw,10px) 100px}
 h1{font-size:22px;margin:2px 0 10px;font-weight:800}
@@ -545,14 +548,23 @@ dialog{border-radius:14px}
   <button class="mbtn" id="monthBtn" hidden aria-label="בחירת חודש הדוח"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span id="monthTxt"></span></button>
   <div class="umenu"><button class="ubtn" id="userBtn" hidden aria-label="תפריט" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span id="userIni"></span></button>
    <div class="upop" id="userPop" hidden role="menu"><div class="uhead"><b id="userHi">שלום</b><span id="userMail"></span></div>
-    <a href="#archive" id="archLink" role="menuitem" hidden>ארכיון דוחות של הפרויקט</a>
-    <a href="#qa" id="qaLink" role="menuitem"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/></svg>ארכיון שאלות סוכן</a>
     <a href="#trends" id="trLink" role="menuitem" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>מעקב מלאכות לפי נושא</a>
-    <a href="#all" id="allLink" role="menuitem">ארכיון כל הפרויקטים</a>
-    <button id="dbxBtn" role="menuitem">גיבוי לדרופבוקס</button>
-    <a href="#templates" role="menuitem">תבניות דוחות שמורות</a><a href="#design" role="menuitem">עיצוב הדוחות</a>
-    <button id="expAll" role="menuitem">גיבוי כל הפרויקטים (ZIP)</button>
-    <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
+    <details class="ufold"><summary><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>ארכיון</summary>
+     <a href="#archive" id="archLink" role="menuitem" hidden>ארכיון דוחות של הפרויקט</a>
+     <a href="#qa" id="qaLink" role="menuitem">ארכיון שאלות סוכן</a>
+     <a href="#all" id="allLink" role="menuitem">ארכיון כל הפרויקטים</a></details>
+    <details class="ufold"><summary><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>גיבוי / ייבוא פרויקטים</summary>
+     <button id="dbxBtn" role="menuitem">גיבוי לדרופבוקס</button>
+     <button id="expAll" role="menuitem">גיבוי פרויקטים (ZIP)</button>
+     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label></details>
+    <details class="ufold"><summary><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>עיצוב</summary>
+     <a href="#design" data-dk="m" role="menuitem">דוחות חודשיים</a>
+     <a href="#design" data-dk="apt" role="menuitem">דוחות דירות</a>
+     <a href="#design" data-dk="bldg" role="menuitem">דוחות שטחים משותפים</a></details>
+    <details class="ufold"><summary><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h6l2 2h10v11H3z"/></svg>תבניות שמורות</summary>
+     <a href="#templates" data-tk="m" role="menuitem">דוחות חודשיים</a>
+     <a href="#templates" data-tk="apt" role="menuitem">דוחות דירות</a>
+     <a href="#templates" data-tk="bldg" role="menuitem">דוחות שטחים משותפים</a></details>
     <button id="logout" role="menuitem">יציאה</button><div class="note" id="verTxt" style="text-align:center;padding:4px 0 2px;font-size:12px"></div></div></div>
 </header>
 <div id="pbar" hidden><b id="pbName"></b><span id="pbCity"></span></div>
@@ -878,6 +890,7 @@ function subscribe(pid){
   S.db.collection(b+'links').onSnapshot(q=>{s.rd.links=1;for(const d of q.docs){const v=d.data();if(v&&v.src&&/^https:\/\//.test(v.url||''))s.links.set(v.src,v)}},()=>{});
 }
 /* the tracking screen is reachable from everywhere; from the projects screen it first asks which project */
+document.addEventListener('click',ev=>{const d=ev.target.closest('[data-dk],[data-tk]');if(!d)return;if(d.dataset.dk){S.desK=d.dataset.dk;S.dOpen=d.dataset.dk==='m'?'mon':'ho'}else S.tplK=d.dataset.tk;const pp=$('#userPop');if(pp)pp.hidden=true;if(location.hash===d.getAttribute('href')){ev.preventDefault();render()}},true);
 document.addEventListener('click',async ev=>{const a=ev.target.closest('#trLink');if(!a||(view()!=='home'&&S.pid))return;ev.preventDefault();const pp=$('#userPop');if(pp)pp.hidden=true;
   const L=[...S.plist].map(([id,x])=>({id,lab:[x.address,x.city].filter(Boolean).join(', ')||'פרויקט ללא כתובת'})).sort((a,b)=>a.lab.localeCompare(b.lab,'he'));
   const pr=pickFrom(L.map(x=>x.lab),'','פרויקט',1);const q=$('#topQ');if(q)q.placeholder='חיפוש פרויקט…';const v=await pr;const p=v&&L.find(x=>x.lab===v);if(!p)return;
@@ -991,7 +1004,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=111;
+const APPV=112;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2439,9 +2452,9 @@ function applyHoTpl(r,t){if(!t)return r;const d=t.data||{};const o={...r};
   if(d.tours&&d.tours.length){o.tours=clone(d.tours);if(r.kind==='apt'&&r.owners){const p=(o.tours[0].people||[]).find(x=>/בעל|דייר/.test(x.role||''));if(p)p.name=r.owners}}
   return o}
 function vTemplates(){
-  const groups=['m','apt','bldg'];
+  const K=S.tplK,groups=K?[K]:['m','apt','bldg'];
   const sum=t=>{const d=t.data||{};return t.kind==='m'?`${(d.status||[]).length} שלבי בניין${d.statusApt?` + ${d.statusApt.length} שלבי דירות`:''} · ${(d.planNames||[]).length} סוגי תוכניות לדירות`:`${(d.locs||[]).length} מיקומים · ${(d.tours||[]).length} סיורים · ${(d.notes||[]).length} הערות כלליות`};
-  $('#main').innerHTML=`<p style="margin:0"><a href="#home">‹ חזרה לפרויקטים</a></p><h1>תבניות דוחות שמורות</h1>
+  $('#main').innerHTML=`<p style="margin:0"><a href="#home">‹ חזרה לפרויקטים</a></p><h1>תבניות שמורות${K?' – '+(K==='m'?'דוחות חודשיים':K==='apt'?'דוחות דירות':'דוחות שטחים משותפים'):''}</h1>${K?`<p class="note" style="margin:0 0 8px"><a href="#templates" data-tk="">הצג את כל סוגי התבניות</a></p>`:''}
   <div class="card" style="border-color:var(--green)"><b>איך זה עובד</b><p class="note" style="margin:4px 0 0">שומרים דוח כתבנית מתוך <b>ארכיון</b> של כל פרויקט (כפתור "שמור כתבנית"). התבנית שומרת רק את המבנה – מיקומים, כותרות, פסקת טקסט, שמות סיורים ותפקידים, שלבי סטטוס בנייה – בלי פרטי בניין, תאריכים, אנשים, תמונות ותוכניות. בפתיחת פרויקט חדש או דוח מסירה חדש בוחרים תבנית מהרשימה. העיצוב (לוגו, תחתית, כותרות) משותף לכל הדוחות בלאו הכי.</p></div>
   ${groups.map(k=>{const L=tplList(k);return `<h2>${tplKind(k)} <span class="note">(${L.length})</span></h2>${L.length?`<div class="card">${L.map(t=>`<div class="arow" data-tid="${esc(t.id)}"><div><b>${esc(t.name)}</b><small>${esc(sum(t))} · נשמרה ${esc(new Date(t.ts).toLocaleDateString('he-IL'))}</small>
     ${t.kind!=='m'&&(t.data.locs||[]).length?`<small>מיקומים: ${esc(t.data.locs.join(' · '))}</small>`:''}</div>
@@ -2838,6 +2851,7 @@ function newsBlock(L,ND,m){
   return{h,draw,back,links:pos.filter(p=>p.c.url).map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,url:p.c.url}))};
 }
 function vDesign(){
+  const DK=S.desK||'',ON=k=>!DK||k==='gen'||k==='agent'||(DK==='m'?k==='mon'||k==='news':k==='ho');
   const D=clone(des());D.news={...NEWS0(),...(D.news||{})};D.brand=D.brand||{};const ND=D.news,BR=D.brand;
   const N=clone(S.news||{});N.months=N.months||{};const NM=S.newsM||S.month||today().slice(0,7);S.newsM=NM;N.months[NM]=N.months[NM]||{items:[]};const NI=N.months[NM].items;
   S.nOpen=S.nOpen||new Set();const OP=S.dOpen===undefined?null:S.dOpen;
@@ -2857,7 +2871,7 @@ function vDesign(){
   const PRV=id=>`<div class="dprevw"><div class="note">כך זה ייראה בדוח:</div><canvas id="${id}" class="dcv"></canvas></div>`;
   const SEC=(k,ic,title,sub,body)=>{const op=OP===k;return `<div class="card fold dsec${op?' open':''}" data-ds="${k}"><div class="fhead">${CHEVB(op)}<div class="fsum" data-fold><i>${ic}</i>${title}<small>${sub}</small></div></div><div class="fbody">${body}</div></div>`};
   const nReady=NI.filter(nReal).length;
-  $('#main').innerHTML=`<div class="dpg"><p style="margin:0"><a href="#home">‹ חזרה לפרויקטים</a></p><h1>עיצוב הדוחות</h1>
+  $('#main').innerHTML=`<div class="dpg"><p style="margin:0"><a href="#home">‹ חזרה לפרויקטים</a></p><h1>עיצוב ${DK==='m'?'דוחות חודשיים':DK==='apt'?'דוחות דירות':DK==='bldg'?'דוחות שטחים משותפים':'הדוחות'}</h1>${DK?`<p class="note" style="margin:0 0 8px">${DK==='m'?'':'העיצוב של דוחות הדירות ושל דוחות השטחים המשותפים משותף – שינוי כאן חל על שניהם. '}<a href="#design" data-dk="">הצג את כל ההגדרות</a></p>`:''}
   <p class="note dtop">התבנית חלה על כל הפרויקטים. כל שינוי נשמר מיד. <b id="dSaved" style="color:var(--green)"></b></p>
   ${SEC('gen','🎨','כללי – לוגו, תחתית וצבעים','לכל סוגי הדוחות',`
    <h3 class="dsub">ראש העמוד</h3>${dropZone('header','לוגו / באנר בראש כל עמוד',{src:D.header,type:'image',name:D.header==='img/header.jpg'?'ברירת מחדל: באנר ט.ל הנדסה':'תמונה שהועלתה'},'image/*')}
@@ -2867,9 +2881,9 @@ function vDesign(){
    <div class="drow"><label class="sw"><input type="checkbox" data-d="fpage"${D.fpage?' checked':''}>מספרי עמודים</label><label class="sw"><input type="checkbox" data-d="fdate"${D.fdate?' checked':''}>תאריך הוצאה</label>${CLR('data-d="fcolor"',D.fcolor,'צבע')}</div>
    <h3 class="dsub">צבעי הכותרות</h3><div class="drow">${CLR('data-d="hl"',D.hl,'רקע הדגשה')}${CLR('data-d="tcolor"',D.tcolor,'טקסט הכותרות')}</div>
    ${PRV('gprev')}<button class="btn x sm" id="dReset" style="margin-top:4px">איפוס לעיצוב ברירת המחדל</button>`)}
-  ${SEC('mon','🗓️','דוח חודשי','כותרות הדוח',`<p class="note" style="margin:0">טקסט ריק = הכותרת לא תודפס.</p>${trows('','הטקסט נקבע לפי פרטי הדירה')}${PRV('mprev')}`)}
-  ${SEC('ho','🔑','דוח טרום מסירה / מסירה','כותרות הדוח',`<p class="note" style="margin:0">כותרות שהטקסט שלהן נקבע בכל דוח – כאן קובעים רק את העיצוב.</p>${trows('h','הטקסט נקבע בכל דוח')}${PRV('hprev')}`)}
-  ${SEC('news','📣','מה חדש בט.ל',ND.on?(nReady?`${mName(NM)}: ${nReady} ${nReady===1?'פריט':'פריטים'}`:`אין פריטים ב${mName(NM)}`):'כבוי',`
+  ${!ON('mon')?'':SEC('mon','🗓️','דוח חודשי','כותרות הדוח',`<p class="note" style="margin:0">טקסט ריק = הכותרת לא תודפס.</p>${trows('','הטקסט נקבע לפי פרטי הדירה')}${PRV('mprev')}`)}
+  ${!ON('ho')?'':SEC('ho','🔑','דוח טרום מסירה / מסירה','כותרות הדוח',`<p class="note" style="margin:0">כותרות שהטקסט שלהן נקבע בכל דוח – כאן קובעים רק את העיצוב.</p>${trows('h','הטקסט נקבע בכל דוח')}${PRV('hprev')}`)}
+  ${!ON('news')?'':SEC('news','📣','מה חדש בט.ל',ND.on?(nReady?`${mName(NM)}: ${nReady} ${nReady===1?'פריט':'פריטים'}`:`אין פריטים ב${mName(NM)}`):'כבוי',`
    <p class="note" style="margin:0">חצי עמוד סמלי בסוף הדוח החודשי, עם כפתור קפיצה מעמוד השער. בחודש בלי פריטים – לא מופיע.</p>
    <div class="drow"><label class="sw"><input type="checkbox" data-nd="on"${ND.on?' checked':''}>פעיל</label><label class="sw"><input type="checkbox" data-nd="cover"${ND.cover?' checked':''}>כפתור בעמוד השער</label>${CLR('data-nd="accent"',ND.accent,'צבע')}</div>
    <div class="grid2"><label class="f">כותרת<input data-nd="title" value="${esc(ND.title)}"></label><label class="f">שורת סיום<input data-nd="sub" placeholder="לא חובה" value="${esc(ND.sub)}"></label></div>
@@ -2877,7 +2891,7 @@ function vDesign(){
    ${NI.map(nItem).join('')||'<p class="note" style="margin:0">עוד אין פריטים לחודש הזה.</p>'}
    ${NI.length<4?`<button class="btn p sm" id="newsAdd">+ פריט</button>`:'<p class="note" style="margin:0">4 פריטים – המקסימום לעמוד.</p>'}
    <div id="nprevW"${NI.some(nReal)?'':' hidden'}>${PRV('nprev')}</div>`)}
-  ${SEC('agent','✨','הנחיות לסוכן','שפה ומיתוג',`<p class="note" style="margin:0">תשתית לסוכן עיצוב ותוכן שיצטרף בהמשך – ממה שכתוב כאן הוא ילמד את הטון, הקהל ומה מבדל אותנו.</p>
+  ${!ON('agent')?'':SEC('agent','✨','הנחיות לסוכן','שפה ומיתוג',`<p class="note" style="margin:0">תשתית לסוכן עיצוב ותוכן שיצטרף בהמשך – ממה שכתוב כאן הוא ילמד את הטון, הקהל ומה מבדל אותנו.</p>
    <label class="f">טון וסגנון כתיבה<textarea data-br="voice" rows="2" placeholder="מקצועי וחם, משפטים קצרים, בלי סופרלטיבים">${esc(BR.voice||'')}</textarea></label>
    <label class="f">קהל היעד<input data-br="audience" placeholder="בעלי דירות ונציגויות בהתחדשות עירונית" value="${esc(BR.audience||'')}"></label>
    <label class="f">מה מבדל אותנו<textarea data-br="edge" rows="2" placeholder="מפקח צמוד, דוח חודשי מצולם, ציטוט מהתקן לכל ליקוי">${esc(BR.edge||'')}</textarea></label>`)}
