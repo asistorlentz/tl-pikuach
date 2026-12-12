@@ -991,7 +991,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=110;
+const APPV=111;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1989,11 +1989,11 @@ const locOrder=(R,F)=>{const o=[...(R.locs||[])];for(const f of F)if(f.loc&&!o.i
 function newHo(kind,apt,bld){
   const P=proj(),B=blds(P),bk=B?(bld||B[0].id):'',a=apts().find(x=>String(x.num)===String(apt)&&(!B||ebld(x,B)===bk))||{},bn=B?bldName(bk,P):'';
   return {id:'h'+uid().slice(1),kind,apt:kind==='apt'?String(apt):'',ts:Date.now(),...(B?{bld:bk}:{}),
-    title:(kind==='apt'?'פרוטוקול טרום מסירה / מסירה':'פרוטוקול מסירת שטחים משותפים')+(bn&&kind!=='apt'?` – ${bn}`:''),
+    title:'',
     address:[P.address||'',bn].filter(Boolean).join(', '),developer:P.developer||'',contractor:P.contractor||'',render:'',
     floor:a.floor||'',area:a.area||'',owners:a.owners||'',parking:a.parking||'',storage:a.storage||'',
-    tours:[{name:'סיור טרום מסירה',date:'',time:'',people:kind==='apt'?[{name:a.owners||'',role:'בעלי הדירה'},{name:'',role:'נציג הקבלן'}]:[{name:'',role:'נציגות הדיירים'},{name:maintCo(),role:'חברת האחזקה / ניהול'},{name:'',role:'נציג הקבלן'}]},
-      {name:kind==='apt'?'מסירת הדירה':'סיור מסירה סופי',date:'',time:'',people:[]}],
+    tours:[{name:'סיור טרום מסירה',kind:'pre',date:'',time:'',people:kind==='apt'?[{name:a.owners||'',role:'בעלי הדירה'},{name:'',role:'נציג הקבלן'}]:[{name:'',role:'נציגות הדיירים'},{name:maintCo(),role:'חברת האחזקה / ניהול'},{name:'',role:'נציג הקבלן'}]},
+      ],
     inspectors:clone(P.inspectors||[]),
     introTitle:kind==='apt'?'הערות כלליות לבדיקת טרום מסירה/מסירה:':'היקף הביקורת, מעמד הדוח וחלוקת אחריות',
     intro:kind==='apt'?APT_INTRO:BLDG_INTRO,
@@ -2077,7 +2077,15 @@ async function photoAct(a,P){ /* returns new photos array or null */
 async function upPhotos(files,P){return addMedia(files,P)}
 const TOUR_NAMES=['סיור טרום מסירה','סיור טרום מסירה ראשון','סיור טרום מסירה שני','סיור טרום מסירה שלישי','מסירת מערכות','סיור מסירה סופי','מסירת הדירה','סיור בדיקת תיקונים'];
 const INSP_ROLE='מפקח הדיירים';
-const tours=R=>R.tours?R.tours.map(t=>({...t,people:(t.people||[]).filter(p=>(p.role||'').trim()!==INSP_ROLE)})):[{name:R.kind==='apt'?'סיור טרום מסירה':'סיור טרום מסירה',date:R.preDate||'',time:R.preTime||'',people:clone(R.participants||[])},{name:R.kind==='apt'?'מסירת הדירה':'סיור מסירה סופי',date:R.finDate||'',time:R.finTime||'',people:[]}];
+const tours=R=>R.tours&&R.tours.length?R.tours.map(t=>({...t,people:(t.people||[]).filter(p=>(p.role||'').trim()!==INSP_ROLE)})):[{name:'סיור טרום מסירה',kind:'pre',date:R.preDate||'',time:R.preTime||'',people:clone(R.participants||[])},...(R.finDate?[{name:'מסירה',kind:'ho',date:R.finDate||'',time:R.finTime||'',people:[]}]:[])];
+/* each tour is a pre-handover or a handover tour; repeats are numbered (טרום מסירה 2, מסירה 2…) */
+const tKind=t=>t&&t.kind?t.kind:/טרום/.test((t&&t.name)||'')||!/מסיר/.test((t&&t.name)||'')?'pre':'ho';
+const tLabel=(TS,i)=>{const k=tKind(TS[i]),n=TS.slice(0,i+1).filter(x=>tKind(x)===k).length;return(k==='pre'?'טרום מסירה':'מסירה')+(n>1?' '+n:'')};
+const toursDone=R=>{const TS=tours(R),D=TS.map((t,i)=>t.date?i:-1).filter(i=>i>=0);return D.length?D:[0]};
+const hoAutoTitle=R=>{const TS=tours(R),D=toursDone(R),bn=R.kind!=='apt'&&R.bld&&blds()?bldName(R.bld,proj()):'';
+  return 'פרוטוקול '+tLabel(TS,D[D.length-1])+(R.kind==='apt'?'':' – שטחים משותפים'+(bn?` – ${bn}`:''))};
+const HO_DEF_T=/^פרוטוקול (טרום מסירה \/ מסירה|מסירת שטחים משותפים( – .*)?|מסירה)$/;
+const hoTitle=R=>{const t=String((R&&R.title)||'').trim();return t&&!HO_DEF_T.test(t)?t:hoAutoTitle(R)};
 const maintCo=()=>((((S.meta.contacts||{}).people)||[]).find(p=>p.side==='חברת אחזקה'&&p.name)||{}).name||'';
 const tourDate=(R,last)=>{const d=tours(R).map(t=>t.date).filter(Boolean);return last?d[d.length-1]||'':d[0]||''};
 const lrows=(l,L,f)=>{const cp=l.startsWith('p:');return `<div data-l="${l}">${L.map((x,i)=>`<div class="lrow${f.length>2?' i4':''}${cp?' lp':''}" data-i="${i}">${grip}${f.map(([k,ph])=>`<input data-n="${k}" placeholder="${ph}" aria-label="${ph}" value="${esc(x[k])}">`).join('')}<div class="acts">${cp?`<button class="btn ib" data-dp="${l}" aria-label="שכפל שורה" title="שכפול – אותו תפקיד, שם חדש">⧉</button><button class="btn x ib" data-dl="${l}" aria-label="מחק שורה" title="מחק">✕</button>`:`<button class="btn" data-dp="${l}" aria-label="שכפל שורה" title="שכפול – אותו תפקיד, שם חדש">שכפל</button><button class="btn x" data-dl="${l}" aria-label="מחק שורה">מחק</button>`}</div></div>`).join('')}</div>
@@ -2092,7 +2100,7 @@ function vHInfo(){
   const SEC=(k,ic,title,sub,body,cls='',pre='')=>{const op=OP===k;return `<div class="card fold dsec${cls}${op?' open':''}" data-hs="${k}"${cls?` data-ti="${k.slice(1)}"`:''}><div class="fhead">${pre}${CHEVB(op)}<div class="fsum" data-fold><i>${ic}</i>${title}<small>${sub||'&nbsp;'}</small></div></div><div class="fbody">${body}</div></div>`};
   const tSub=t=>[t.date?dShort(t.date):'בלי תאריך',t.time,(t.people||[]).filter(p=>p.name).length?`${(t.people||[]).filter(p=>p.name).length} משתתפים`:''].filter(Boolean).map(esc).join(' · ');
   $('#main').innerHTML=`<div class="dpg"><h1>${esc(hoLabel(R))} – פרטי הדוח</h1><p class="note dtop">הכול נשמר מיד. הפרטים נלקחו מהפרויקט, שינוי כאן משפיע רק על הדוח הזה.</p>
-  <div class="card plead2"><label class="f">כותרת הדוח<input data-k="title" value="${esc(R.title)}"></label></div>
+  <div class="card plead2"><label class="f">כותרת הדוח <small>(אוטומטית לפי הסיור האחרון – אפשר לכתוב אחרת)</small><input data-k="title" value="${esc(hoTitle(R)===String(R.title||'').trim()?R.title:'')}" placeholder="${esc(hoAutoTitle(R))}"></label></div>
   ${SEC('bldg','🏢','פרטי הבניין',[R.address,R.developer].filter(Boolean).map(esc).join(' · '),`<div class="g4">
    <label class="f">כתובת<input data-k="address" value="${esc(R.address)}"></label><label class="f">עיר<input data-k="city" value="${esc(R.city!=null?R.city:(proj().city||''))}"></label>
    <label class="f">יזם<input data-k="developer" value="${esc(R.developer)}"></label><label class="f">קבלן<input data-k="contractor" value="${esc(R.contractor)}"></label></div>
@@ -2102,19 +2110,19 @@ function vHInfo(){
    <label class="f">שטח מ"ר<input data-k="area" inputmode="decimal" value="${esc(R.area)}"></label><label class="f">חניה<input data-k="parking" value="${esc(R.parking||'')}"></label>
    <label class="f">מחסן<input data-k="storage" value="${esc(R.storage||'')}"></label></div>
 `):''}
-  <div class="tlist">${TS.map((t,i)=>SEC('t'+i,'🗓️',esc(t.name||'סיור'),tSub(t),`
-   <label class="f">שם הסיור<input data-tf="name" list="tourNames" placeholder="שם הסיור" value="${esc(t.name)}"></label>
+  <div class="tlist">${TS.map((t,i)=>SEC('t'+i,'🗓️','סיור '+esc(tLabel(TS,i)),tSub(t),`
+   <label class="f">סוג הסיור<select data-tf="kind"><option value="pre"${tKind(t)==='pre'?' selected':''}>טרום מסירה</option><option value="ho"${tKind(t)==='ho'?' selected':''}>מסירה</option></select></label>
    <div class="gdt"><label class="f">תאריך<input type="date" data-tf="date" value="${esc(t.date)}"></label>${(()=>{const[a,b]=tSpan(t.time);return `<label class="f">משעה<input type="time" data-tt="0" value="${a}"></label><label class="f">עד שעה<input type="time" data-tt="1" value="${b}"></label>`})()}</div>
    <h3 class="dsub">משתתפים בסיור</h3>${lrows('p:'+i,t.people||[],[['name','שם'],['role','תפקיד']])}
    <div class="drow" style="justify-content:flex-end"><button class="btn sm" data-tact="dup">שכפל סיור</button><button class="btn x sm" data-tact="del">מחק סיור</button></div>`,' tour',grip)).join('')}</div>
   <button class="btn sm" id="addTour">+ סיור</button>
-  <datalist id="tourNames">${TOUR_NAMES.map(n=>`<option>${n}</option>`).join('')}</datalist>
-  ${SEC('ins','👷','פרטי מפקחים',(R.inspectors||[]).map(x=>x.name).filter(Boolean).map(esc).join(', ')||'אין מפקחים',lrows('inspectors',R.inspectors||[],[['name','שם'],['email','מייל'],['role','תפקיד']]))}
+  ${SEC('ins','👷','מפקחים (נכנסים לטבלת המשתתפים)',(R.inspectors||[]).map(x=>x.name).filter(Boolean).map(esc).join(', ')||'אין מפקחים',lrows('inspectors',R.inspectors||[],[['name','שם'],['email','מייל'],['role','תפקיד']]))}
   </div>`;
   const M=$('#main');
   M.oninput=ev=>{const t=ev.target;
     if(t.dataset.k==='owners'&&R.kind==='apt')ownSync(R.apt,R.owners,t.value,'ho',R.id,false,R.bld);
     if(t.dataset.k)R[t.dataset.k]=t.value;
+    else if(t.dataset.tf==='kind'){const T0=TS[+t.closest('[data-ti]').dataset.ti];T0.kind=t.value;T0.name=t.value==='pre'?'סיור טרום מסירה':'סיור מסירה';st(S.pid).ho.set(R.id,R);save().then(()=>vHInfo());return}
     else if(t.dataset.tf)TS[+t.closest('[data-ti]').dataset.ti][t.dataset.tf]=t.value;
     else if(t.dataset.tt!=null){const sec=t.closest('[data-ti]'),q=sec.querySelectorAll('[data-tt]'),a=q[0].value,b=q[1].value;TS[+sec.dataset.ti].time=a&&b?`${a}-${b}`:a||b||''}
     else if(t.dataset.n){list(t.closest('[data-l]').dataset.l)[+t.closest('[data-i]').dataset.i][t.dataset.n]=t.value}else return;
@@ -2123,7 +2131,7 @@ function vHInfo(){
     const fo=t.closest('[data-fold]');if(fo){const sec=fo.closest('.dsec');if(sec){const k=sec.dataset.hs;S.hiOpen[R.id]=S.hiOpen[R.id]===k?null:k;
       M.querySelectorAll('.dsec').forEach(x=>{const op=x.dataset.hs===S.hiOpen[R.id];x.classList.toggle('open',op);const b=x.querySelector('.fchev');b.setAttribute('aria-expanded',op);b.setAttribute('aria-label',op?'סגור':'פתח')});
       if(S.hiOpen[R.id]){const top=sec.getBoundingClientRect().top;if(top<70||top>innerHeight*.6)sec.scrollIntoView({block:'start',behavior:'smooth'})}return}}
-    if(t.closest('#addTour')){S.hiOpen[R.id]='t'+TS.length;flush();TS.push({name:'',date:'',time:'',people:clone((TS[TS.length-1]||{}).people||[]).map(p=>({...p,name:''}))});await save();vHInfo();const q=M.querySelectorAll('[data-tf=name]');q[q.length-1].focus();return}
+    if(t.closest('#addTour')){S.hiOpen[R.id]='t'+TS.length;flush();TS.push({name:'סיור מסירה',kind:'ho',date:'',time:'',people:clone((TS[TS.length-1]||{}).people||[]).map(p=>({...p,name:''}))});await save();vHInfo();return}
     const ta=t.closest('[data-tact]');if(ta){flush();const i=+t.closest('[data-ti]').dataset.ti;
       if(ta.dataset.tact==='dup')TS.splice(i+1,0,{...clone(TS[i]),name:(TS[i].name||'סיור')+' (עותק)',date:''});
       else{if(!await ask(`למחוק את "${TS[i].name||'הסיור'}" כולל המשתתפים שלו?`))return;TS.splice(i,1)}
@@ -2376,7 +2384,7 @@ async function exportProject(pid,o,say){
     const P=proj(),ms=monthList(),H=hoList();
     if(o.pdf){let k=0;const tot=ms.length+H.length;
       for(const m of ms){S.hid='';S.month=m;S.rep=null;say(`מפיק PDF ${++k}/${tot}: ${mName(m)}…`);try{const R=await buildPages();add(`דוחות PDF/דוח חודשי - ${fnm(mName(m))}.pdf`,await bytes(await pdfBlob(R,null,440,false,linkOf)))}catch(_){}}
-      for(const r of H){S.hid=r.id;S.rep=null;say(`מפיק PDF ${++k}/${tot}: ${hoLabel(r)}…`);try{const R=await buildPages();add(`דוחות PDF/${fnm((r.title||'מסירה')+' - '+hoLabel(r))}.pdf`,await bytes(await pdfBlob(R,null,440,false,linkOf)))}catch(_){}}
+      for(const r of H){S.hid=r.id;S.rep=null;say(`מפיק PDF ${++k}/${tot}: ${hoLabel(r)}…`);try{const R=await buildPages();add(`דוחות PDF/${fnm((hoTitle(r)||'מסירה')+' - '+hoLabel(r))}.pdf`,await bytes(await pdfBlob(R,null,440,false,linkOf)))}catch(_){}}
       S.hid=''}
     const A=repList();let k=0;
     for(const r of A){say(`מוסיף עותקים מהארכיון ${++k}/${A.length}…`);try{const d=new Date(r.ts);add(`ארכיון - עותקים שהופקו/${fnm(r.label)} - ${d.toISOString().slice(0,10)} ${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.pdf`,await bytes(await blobOf(r.src)))}catch(_){}}
@@ -2553,7 +2561,7 @@ function archHTML(M,only){
     <div class="acts">${safeSrc(r.src)?`<a class="btn" href="${esc(r.src)}" target="_blank" rel="noopener">פתיחה</a>`:''}<button class="btn" data-ar="dl">הורדה</button>${/^https:\/\//.test(r.url||'')?`<button class="btn" data-ar="cp">העתק קישור</button>`:''}<button class="btn x" data-ar="del">מחק</button></div></div>`).join('')}</div>`:'<p class="note" style="margin:4px 0 0">עדיין לא הופק PDF</p>';
   const item=(key,title,meta,L)=>`<div class="aitem" data-key="${esc(key)}"><div class="arow"><div><b>${esc(title)}</b><small>${esc(meta)}</small></div>
     <div class="acts"><button class="btn p" data-it="open">פתח</button><button class="btn" data-it="dup">שכפל</button><button class="btn" data-it="tpl">שמור כתבנית</button><button class="btn x" data-it="del">מחק</button></div></div>${pdfs(L)}</div>`;
-  const D=archData(M),hoMeta=r=>`${r.title||''} · ${hofAll(r.id).length} ליקויים${tours(r).filter(t=>t.date).map(t=>' · '+(t.name||'סיור')+' '+dLong(t.date)).join('')}`;
+  const D=archData(M),hoMeta=r=>`${r.title||''} · ${hofAll(r.id).length} ליקויים${tours(r).filter(t=>t.date).map(t=>' · סיור '+tLabel(tours(r),tours(r).indexOf(t))+' '+dLong(t.date)).join('')}`;
   const body={m:()=>D.ms.map(m=>{const n=entries().filter(e=>inMon(e,m)&&!e.off);return item('m:'+m,'דוח חודשי – '+mName(m),`${n.length} שורות תיעוד · ${n.reduce((a,e)=>a+(e.photos||[]).length,0)} תמונות`,R.filter(r=>r.kind==='m'&&r.month===m))}).join(''),
     a:()=>D.ha.map(r=>item('h:'+r.id,hoLabel(r),hoMeta(r),R.filter(x=>x.hid===r.id))).join(''),
     b:()=>D.hb.map(r=>item('h:'+r.id,hoLabel(r)+(D.hb.length>1?' · '+new Date(r.ts).toLocaleDateString('he-IL'):''),hoMeta(r),R.filter(x=>x.hid===r.id))).join('')};
@@ -2765,7 +2773,7 @@ function vAll(){
 }
 /* ---------- report design (company-wide): page header, footer, headings ---------- */
 const TITLES=[['cover','דוח פיקוח באתר','hl','l','c'],['sched','לוחות זמנים','hl','l','c'],['docs','מסמכים מצורפים','plain','m','r'],['insp','פרטי מפקחים','plain','m','r'],['status','טבלת סטטוס בנייה – הבניין','plain','m','c'],['statusApt','טבלת סטטוס בנייה – עבודות בדירות','plain','m','c'],['aptnotes','הערות מפקח – לטיפול','plain','m','c'],['msgs','הודעות','plain','m','c'],['summary','סיכום התקדמות חודשי','plain','m','c'],['ext','תיעוד התקדמות חיצוני','plain','m','r'],['common','תיעוד עבודות בשטחים המשותפים','plain','m','r'],['apts','תיעוד התקדמות דירות בעלים','plain','m','c'],['aptHead','כותרת כל דירה (דירה מס׳ · קומה · שטח · בעלים)','hl','l','c',0,1],['plans','טבלת תוכניות מצורפות','plain','m','r'],['aptwork','תיעוד התקדמות בעבודות בדירה','plain','m','r'],
- ['hoTitle','כותרת הדוח','hl','l','c','h',1],['hoBldg','פרטי בניין','plain','m','r','h'],['hoApt','פרטי הדירה','plain','m','r','h'],['hoPart','משתתפים','plain','m','r','h'],['hoInsp','פרטי מפקחים','plain','m','r','h'],
+ ['hoTitle','כותרת הדוח','hl','l','c','h',1],['hoBldg','פרטי הפרויקט','plain','m','r','h'],['hoApt','פרטי הדירה','plain','m','r','h'],['hoPart','פרטי משתתפים','plain','m','r','h'],['hoInsp','פרטי מפקחים','plain','m','r','h'],
  ['hoIntro','כותרת פסקת הטקסט','hl','m','c','h',1],['hoNotes','כותרת טבלת ההערות הכלליות','plain','m','r','h',1],['hoSum','רשימת ממצאים','plain','m','c','h'],['hoLoc','כותרת כל מיקום (1. גג עליון)','ul','m','r','h',1],['hoMaint','כותרת פרק הערות חברת האחזקה','hl','m','c','h',1]];
 const perFor=n=>n<=1?1:(n===2||n===4)?2:3;
 const DEF_FOOT='ט.ל הנדסה פיקוח תמ"א 38 בע"מ | 052-8321-655 | Tama38nihul@gmail.com';
@@ -3318,22 +3326,24 @@ function layout(I){
 
   /* ===== handover protocol (apartment / building) ===== */
   if(I.ho){const R=I.ho,apt=R.kind==='apt',TT=(k,text)=>({...T(k),...(text!=null?{text}:{})});
-    head(TT('hoTitle',R.title||'פרוטוקול מסירה'));
-    const ln=(a,b)=>rich(b!=null?[{t:a,b:1},{t:b}]:[{t:a,b:1}],15);
-    const TS=tours(R);
-    for(const t of TS){if(!t.name&&!t.date&&!t.time)continue;ln((t.name||'סיור')+': ',dLong(t.date));if(t.time)ln('שעות הסיור: ',t.time)}
-    if(apt){ln(`דירה ${R.apt}`);if(R.owners)ln('פרטי הדיירים: ',R.owners)}
-    ln('כתובת: ',R.address||'');
-    y+=16;
-    const flexW=XR-XL-150-80-80,rw=flexW-12,rh=I.render?Math.min(260,rw*I.render.naturalHeight/I.render.naturalWidth):0;
-    table([{t:'הדמיה',w:0},{t:'כתובת הפרויקט',w:150},{t:'שם היזם',w:80},{t:'שם הקבלן',w:80}],
-      [[I.render?{imgs:[{im:I.render,cap:'הדמיה'}],iw:rw,ih:rh,contain:1}:{},{t:R.address},{t:R.developer},{t:R.contractor}]],{title:T('hoBldg')});
+    head(TT('hoTitle',hoTitle(R)));
+    const TS=tours(R),D=toursDone(R),BL='____________';
+    /* one line per tour that took place: date and hours (blank lines to fill in by hand when not set) */
+    for(const i of D){const t=TS[i];rich([...(D.length>1?[{t:`סיור ${tLabel(TS,i)} – `,b:1}]:[]),{t:'תאריך הסיור: ',b:1},{t:t.date?dLong(t.date):BL},{t:'      שעת הסיור: ',b:1},{t:t.time||BL}],14.5)}
+    y+=14;
+    /* the project picture on its own */
+    if(I.render){const mw=XR-XL,mh=250,r=Math.min(mw/I.render.naturalWidth,mh/I.render.naturalHeight),w=I.render.naturalWidth*r,h=I.render.naturalHeight*r;if(y+h+20>BOT)newPage();pic(I.render,(PW-w)/2,y,w,h,true);y+=h+18}
+    /* project details: one plain line */
+    const rline=(parts,sz)=>{const W=parts.reduce((a,p)=>a+tw(p.t,sz,p.b?700:400),0);if(W>XR-XL){for(let k=0;k<parts.length;k+=2)rline(parts.slice(k,k+2).map((p,j)=>j?{t:p.t.replace(/\s+$/,'')}:p),sz);return}
+      y+=sz*1.75;let x=XR;for(const p of parts){text(p.t,x,y,sz,p.b?700:400);x-=tw(p.t,sz,p.b?700:400)}};
+    head(T('hoBldg'));rline([{t:'כתובת: ',b:1},{t:(R.address||BL)+'     '},{t:'שם היזם: ',b:1},{t:(R.developer||BL)+'     '},{t:'שם הקבלן: ',b:1},{t:R.contractor||BL}],13.5);y+=16;
     if(apt)table([{t:"מס' דירה",w:82},{t:'קומה',w:70},{t:'שטח (מ"ר)',w:84},{t:"מס' חניה",w:84},{t:"מס' מחסן",w:84},{t:'פרטי הדיירים',w:0}],[[{t:R.apt},{t:R.floor},{t:R.area},{t:R.parking||''},{t:R.storage||''},{t:R.owners}]],{title:T('hoApt')});
-    const withP=TS.filter(t=>(t.people||[]).some(x=>x.name||x.role));
-    for(const t of withP){const pp=t.people.filter(x=>x.name||x.role);const base=T('hoPart');
-      table([{t:'',w:40},{t:'שם',w:330},{t:'תפקיד',w:0}],pp.map((x,i)=>[{t:String(i+1)},{t:x.name},{t:x.role}]),{title:{...base,text:TS.length>1&&base.text?`${base.text} – ${t.name||'סיור'}`:base.text}})}
-    const ins=(R.inspectors||[]).filter(x=>x.name);
-    if(ins.length)table([{t:'שם',w:150},{t:'מייל',w:250},{t:'חברה',w:130},{t:'תפקיד',w:0}],ins.map(x=>[{t:x.name},{t:x.email},{t:x.company||'ט.ל הנדסה'},{t:x.role}]),{title:T('hoInsp')});
+    /* participants: everyone of the tours that took place, and the inspectors – one table */
+    {const P=[],key=x=>(x.name||'').trim()+'|'+(x.role||'').trim();
+      for(const i of D)for(const x of TS[i].people||[]){if(!(x.name||x.role))continue;const o=P.find(p=>p.k===key(x));if(o)o.tr.push(tLabel(TS,i));else P.push({k:key(x),name:x.name,role:x.role,tr:[tLabel(TS,i)]})}
+      for(const x of(R.inspectors||[]).filter(x=>x.name))P.push({k:'i',name:x.name,role:[x.role||'מפקח הדיירים',x.company||'ט.ל הנדסה'].filter(Boolean).join(' – '),tr:[]});
+      const many=D.length>1;
+      if(P.length)table([{t:'',w:40},{t:'שם',w:many?230:300},{t:'תפקיד',w:0},...(many?[{t:'סיור',w:150}]:[])],P.map((x,i)=>[{t:String(i+1)},{t:x.name},{t:x.role},...(many?[{t:x.tr.length?x.tr.join(', '):'כל הסיורים'}]:[])]),{title:T('hoPart')})}
     /* general information paragraph */
     if((R.intro||'').trim()||(R.introTitle||'').trim()){newPage();
       if(R.introTitle)head(TT('hoIntro',R.introTitle));y+=4;
@@ -3656,7 +3666,7 @@ function vReport(){
   const nph=on.reduce((n,e)=>n+(e.photos||[]).length,0);
   const R0=HO(),nF=R0?hof():null;
   const info=R0?`${nF.length} ליקויים · ${nF.reduce((n,f)=>n+(f.photos||[]).length,0)} תמונות`:`${on.length} רשומות · ${nph} תמונות${es.length-on.length?` · ${es.length-on.length} הוסתרו`:''}`;
-  $('#main').innerHTML=`<p class="pvb">תצוגה מקדימה של הדוח</p><h1>${S.sel?esc(S.sel.title)+'</h1><p class="note">'+esc(S.sel.sub)+'</p><h1 hidden>':''}${R0?esc((R0.title||'פרוטוקול מסירה')+' – '+hoLabel(R0)):'דוח פיקוח – '+esc(mName(S.month))}</h1>
+  $('#main').innerHTML=`<p class="pvb">תצוגה מקדימה של הדוח</p><h1>${S.sel?esc(S.sel.title)+'</h1><p class="note">'+esc(S.sel.sub)+'</p><h1 hidden>':''}${R0?esc(hoTitle(R0)+' – '+hoLabel(R0)):'דוח פיקוח – '+esc(mName(S.month))}</h1>
   ${R0&&!S.sel?rfPanel(R0):''}
   ${R0&&!S.sel?`<div class="fview"><span>סידור הליקויים בדוח</span><div class="seg" role="radiogroup"><button role="radio" class="${R0.groupBy==='trade'?'':'on'}" aria-checked="${R0.groupBy!=='trade'}" data-grp="">לפי מיקום</button><button role="radio" class="${R0.groupBy==='trade'?'on':''}" aria-checked="${R0.groupBy==='trade'}" data-grp="trade">לפי מלאכה</button></div></div>`:''}
   <div class="bar"><button class="btn g" id="pdf" disabled>הפק דוח PDF</button><span class="note" id="pdfN">מכין עמודים…</span></div>
@@ -3729,10 +3739,10 @@ async function makePdf(){
     const blob=await pdfBlob(R,(i,t)=>{n.textContent=`אורז תמונות ${i}/${t}…`},440,false,linkOf);
     if(location.hostname==='localhost')window.__pdf=blob;
     if(!S.sel){const H=HO();n.textContent='שומר עותק בארכיון…';
-      try{const rec=await archivePdf(blob,H?{kind:H.kind,hid:H.id,label:hoLabel(H),title:H.title||'',pages:R.pages.length}:{kind:'m',month:S.month,label:'דוח חודשי – '+mName(S.month),title:'דוח פיקוח באתר',pages:R.pages.length});if(rec){toast('נשמר עותק בארכיון ✓');setTimeout(dbxKick,4000)}}catch(_){toast('שמירה בארכיון נכשלה')}}
+      try{const rec=await archivePdf(blob,H?{kind:H.kind,hid:H.id,label:hoLabel(H),title:hoTitle(H),pages:R.pages.length}:{kind:'m',month:S.month,label:'דוח חודשי – '+mName(S.month),title:'דוח פיקוח באתר',pages:R.pages.length});if(rec){toast('נשמר עותק בארכיון ✓');setTimeout(dbxKick,4000)}}catch(_){toast('שמירה בארכיון נכשלה')}}
     if(!S.dl){toast('הורדה לא זמינה בתצוגה הזו – פתח את הדף בדפדפן');return}
     n.textContent=`${R.pages.length} עמודים · ${(blob.size/1048576).toFixed(1)}MB – ממתין לאישור הורדה`;
-    const H=S.sel?null:HO();await S.dl.save({filename:S.sel?`${S.sel.title} - ${proj().address}.pdf`.replace(/[\\/:*?"<>|]/g,'-'):H?`${H.title||'פרוטוקול מסירה'} - ${hoLabel(H)} - ${H.address||proj().address}.pdf`.replace(/[\\/:*?"<>|]/g,'-'):`דוח פיקוח ${mName(S.month)} - ${proj().address}.pdf`,data:blob});toast('הדוח נשמר ✓');
+    const H=S.sel?null:HO();await S.dl.save({filename:S.sel?`${S.sel.title} - ${proj().address}.pdf`.replace(/[\\/:*?"<>|]/g,'-'):H?`${hoTitle(H)} - ${hoLabel(H)} - ${H.address||proj().address}.pdf`.replace(/[\\/:*?"<>|]/g,'-'):`דוח פיקוח ${mName(S.month)} - ${proj().address}.pdf`,data:blob});toast('הדוח נשמר ✓');
   }catch(e){const c=e&&e.code;toast(c==='declined'?'ההורדה בוטלה':c==='host_unavailable'?'פתח בדפדפן או במחשב כדי לשמור':'הפקת ה-PDF נכשלה')}
   finally{b.disabled=false;n.textContent=old}
 }
