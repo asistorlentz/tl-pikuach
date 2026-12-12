@@ -173,7 +173,7 @@ main.chatv{padding:0}
 .drop>img{width:84px;height:108px;object-fit:cover;border-radius:8px;flex:none}
 .drop .dt{flex:1}.drop .dt b{display:block}.drop .file{display:inline-block;margin-top:4px;font-weight:700;color:var(--blue2);overflow-wrap:anywhere}
 [hidden]{display:none!important}
-header a.home{display:flex;align-items:center;gap:12px;flex:1;color:inherit;text-decoration:none;min-height:44px}
+header a.home{display:flex;align-items:center;gap:12px;flex:none;color:inherit;text-decoration:none;min-height:44px}
 .mbtn{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;min-height:44px;font-weight:700;cursor:pointer;white-space:nowrap}
 .mbtn svg{width:20px;height:20px;color:var(--blue2)}
 #cal{width:min(520px,94vw);max-width:none;padding:18px}
@@ -256,6 +256,10 @@ details.fx[open]>summary::before{transform:rotate(-45deg)}
 .savebtn.wait{border-color:#d08a1a;background:#fde7c8;color:#8a4b00}.savebtn.busy{opacity:.8}.savebtn.bad{border-color:#c8102e;background:#fbd5d0;color:#8a0c1f}
 dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);max-width:340px}
 dialog::backdrop{background:#0007}
+.pvb{display:inline-block;margin:0 0 4px;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--blue2,#0a47a9);font-weight:800;font-size:13px}
+header .askbtn{margin-inline-start:4px}.hsp{flex:1;order:0}
+#pbar{display:flex;align-items:baseline;gap:10px;max-width:1240px;margin:0 auto;padding:10px max(3vw,14px) 0;font-size:20px;color:var(--ink)}#pbar[hidden]{display:none}#pbar b{font-weight:800}#pbar span{font-size:14px;color:var(--mute)}
+@media(max-width:600px){#pbar{font-size:17px;padding-top:8px}}
 #isoD{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:10px;border-radius:0;display:none;flex-direction:column}#isoD[open]{display:flex}
 .isoh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.isob{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}.isob .on{background:var(--ink);color:#fff;border-color:var(--ink)}.isos{width:1px;background:var(--line);margin:0 2px}
 .isow{position:relative;flex:1;min-height:0}#isoC{width:100%;height:100%;display:block;touch-action:none;border-radius:10px}
@@ -487,9 +491,9 @@ dialog{border-radius:14px}
 </head>
 <body>
 <header>
-  <a class="home" href="#home"><img src="img/logo.png" alt="ט.ל הנדסה"><div class="ttl"><b id="hAddr">ט.ל הנדסה · דוחות פיקוח</b><span id="hSub">בחר פרויקט או פתח חדש</span></div></a>
+  <a class="home" href="#home" title="לכל הפרויקטים"><img src="img/logo.png" alt="ט.ל הנדסה – לכל הפרויקטים"><span hidden><b id="hAddr"></b><span id="hSub"></span></span></a>
   <span class="mode" id="mode">טוען…</span>
-  <a class="askbtn" id="askBtn" href="#ask" hidden title="שאל את הסוכן – תקנים, ספר כחול, מחירוני דקל"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M9.5 9a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1M12 14.5h.01"/></svg><span>שאל שאלה</span></a>
+  <a class="askbtn" id="askBtn" href="#ask" hidden title="שאל את הסוכן – תקנים, ספר כחול, מחירוני דקל"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M9.5 9a2.5 2.5 0 1 1 3.3 2.4c-.5.2-.8.6-.8 1.1M12 14.5h.01"/></svg><span>שאל שאלה</span></a><span class="hsp"></span>
   <button class="savebtn" id="saveBtn" hidden aria-live="polite" title="שמירה וסנכרון עכשיו"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/></svg><span id="saveTxt">שמור</span></button>
   <button class="mbtn" id="archBtn" hidden aria-label="ארכיון דוחות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v11h14V9M10 13h4"/></svg><span>ארכיון</span></button>
   <button class="mbtn" id="typeBtn" hidden aria-label="בחירת סוג הדוח"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3h8l4 4v14H6zM14 3v4h4"/></svg><span id="typeTxt"></span></button>
@@ -506,6 +510,7 @@ dialog{border-radius:14px}
     <label role="menuitem">ייבוא פרויקט מגיבוי<input type="file" id="impF" accept=".zip,.json,application/zip,application/json" hidden></label>
     <button id="logout" role="menuitem">יציאה</button><div class="note" id="verTxt" style="text-align:center;padding:4px 0 2px;font-size:12px"></div></div></div>
 </header>
+<div id="pbar" hidden><b id="pbName"></b><span id="pbCity"></span></div>
 <div class="wrap">
 <nav id="nav">
   <a href="#project"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16h.01"/></svg>פרויקט</a>
@@ -925,15 +930,16 @@ function drawHeader(home){
   if(!home)$('#typeTxt').textContent=ho?hoLabel(HO()):'דוח חודשי';
   $('#hAddr').textContent=home?'ט.ל הנדסה · דוחות פיקוח':(proj().address||'פרויקט חדש');
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
+  {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=84;
+const APPV=85;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
   let F='';try{F=localStorage.getItem('tl.lead')||''}catch(_){}if(F&&F!=='__none'&&!leads.includes(F))F='';
   const L=all.filter(p=>!F||(F==='__none'?!p.lead:(p.lead||'').trim()===F)).sort((a,b)=>(!cityOf(a))-(!cityOf(b))||cityOf(a).localeCompare(cityOf(b),'he')||(a.address||'').localeCompare(b.address||'','he'));
-  $('#main').innerHTML=`<div class="homeh"><h1>הפרויקטים שלי</h1><a class="btn" href="#all" style="text-decoration:none;margin-inline-start:auto">ארכיון כל הפרויקטים</a><button class="btn p" id="newP">+ פרויקט חדש</button></div>
+  $('#main').innerHTML=`<div class="homeh"><h1>הפרויקטים שלי</h1><button class="btn p" id="newP" style="margin-inline-start:auto">+ פרויקט חדש</button></div>
   <div class="card" id="newF" hidden style="margin-bottom:14px"><h2 style="margin-top:0">פתיחת פרויקט חדש</h2>
    <div class="grid">
     <label class="f">רחוב ומספר *<input id="nA" placeholder="לדוגמה: הרצל 12"></label>
@@ -1385,6 +1391,7 @@ function vApts(){
   const L=JSON.parse(JSON.stringify(apts())),P=proj(),B=blds(),bsel=B?curBld(false):'',inB=a=>!B||ebld(a,B)===bsel;
   const save=()=>saveMeta('apts',{list:L});
   $('#main').innerHTML=`<h1>דירות - פרטים</h1>${verBar('apts')}${B?bldBar(false,id=>L.filter(a=>ebld(a,B)===id).length):''}
+  <div class="card">${dropZone('isoall','מודלים איזומטריים לכמה דירות (קובץ JSON שהוכן מהתוכניות) – כל דירה נטענת לבדיקה ואישור',null,'.json,application/json')}</div>
   <div class="card">${dropZone('map','מפת דירות (מודפסת בראש פרק הדירות בדוח)',P.map?{src:P.map,type:'image',name:'מפת דירות'}:null,'image/*')}</div>
   ${L.map((a,i)=>inB(a)?`<details class="card" data-i="${i}"${i===S.openApt?' open':''}><summary>${grip}דירה ${esc(a.num)}${a.off?' <span class="aoff">לא בדוח</span>':''} <span>· קומה ${esc(a.floor)} · ${esc(a.owners||'ללא פרטי דיירים')} · ${a.plans.filter(p=>p.status==='התקבל').length}/${a.plans.length} תוכניות</span></summary>
    <label class="sw" style="margin-bottom:8px"><input type="checkbox" data-aon${a.off?'':' checked'}>מופיעה בדוח החודשי</label>
@@ -1451,6 +1458,10 @@ function vApts(){
     save();vApts()});
   zones(M,async(z,files)=>{
     if(z==='map'){toast('מעלה…');try{const r=await storeFile(files[0],2400);if(r.type!=='image')throw new Error('כאן צריך תמונה');await saveMeta('project',{...proj(),map:r.src});toast('נשמר ✓');vApts()}catch(e){toast(e&&e.message||'ההעלאה נכשלה')}return}
+    if(z==='isoall'){let n=0,miss=[];try{for(const f of files){const J=JSON.parse(await f.text()),Mo=J.models||{};
+        for(const[k,v]of Object.entries(Mo)){const[b,num]=k.includes('|')?k.split('|'):['',k];const a=L.find(x=>String(x.num).trim()===String(num).trim()&&(!b||ebld(x,B)===b));
+          if(!a){miss.push(num);continue}const IM=isoCheck(v);IM.ok=false;await isoPut(isoKey(a),IM);n++}}
+        toast(`נטענו ${n} מודלים ✓ – בודקים ומאשרים בכל דירה`+(miss.length?` · לא נמצאו דירות: ${miss.join(', ')}`:''));vApts()}catch(e){toast(e instanceof SyntaxError?'זה לא קובץ JSON תקין':e.message)}return}
     if(z.startsWith('iso:')){const a=L[+z.split(':')[1]];try{const IM=isoCheck(JSON.parse(await files[0].text()));IM.ok=false;await isoPut(isoKey(a),IM);toast('המודל נטען ✓ – בודקים ומאשרים לפני שהוא נכנס לדוח');S.openApt=+z.split(':')[1];vApts()}catch(e){toast(e instanceof SyntaxError?'זה לא קובץ JSON תקין':e.message)}return}
     const[,i,j]=z.split(':').map(Number);flush();const p=L[i].plans[j];p.files=p.files||[];
     toast(files.length>1?`מעלה ${files.length} קבצים…`:'מעלה…');let ok=0;
@@ -2087,8 +2098,8 @@ function vHText(which){
 const vHIntro=()=>vHText('intro'),vHNotes=()=>vHText('notes');
 function vHFind(){
   {const r=HO();if(r&&!r.allLoc){const L=r.kind==='apt'?'כלל הדירה':'כלל הבניין',nr={...r,allLoc:1,locs:(r.locs||[]).includes(L)?r.locs:[L,...(r.locs||[])]};const{id,...rest}=nr;st(S.pid).ho.set(id,nr);put(base(S.pid)+'ho/'+id,rest)}}
-  const R0=HO(),mx=R0.kind!=='apt';S.fsrc=S.fsrc||{};const src=mx&&S.fsrc[R0.id]==='maint'?'maint':'';
-  const FS=()=>hof().filter(f=>(f.src||'')===src),nM=mx?hof().filter(f=>f.src==='maint').length:0,nI=hof().length-nM;
+  const R0=HO(),Q2=SRC2(R0.kind);S.fsrc=S.fsrc||{};const src=S.fsrc[R0.id]===Q2.k?Q2.k:'';
+  const FS=()=>hof().filter(f=>(f.src||'')===src),nM=hof().filter(f=>f.src===Q2.k).length,nI=hof().length-nM;
   const R=R0,F=FS(),order=locOrder(R,hof()),used=order.filter(l=>F.some(f=>f.loc===l));
   S.locSel=S.locSel||{};let cur=S.locSel[R.id];if(!order.includes(cur))cur=used[0]||order[0];S.locSel[R.id]=cur;
   const sug=R.kind==='apt'?LOC_APT:LOC_BLDG,ix=order.indexOf(cur),num=l=>{const i=used.indexOf(l);return i<0?'':(i+1)+'. '};
@@ -2112,9 +2123,9 @@ function vHFind(){
    ${also.length?`<div class="card also"><b>ליקויים ממיקומים אחרים שמופיעים גם כאן</b>${also.map(f=>`<div class="note">• ${esc((f.text||'').slice(0,90)||'ליקוי')} <span>(רשום תחת ${esc(f.loc)})</span></div>`).join('')}</div>`:''}
    ${all?`<div class="addf"><button class="btn" data-addf="${esc(loc)}">+ ${src?'הערה':'ליקוי'} ב${esc(loc)}</button><div class="btn g" tabindex="0" role="button" data-cam="1" data-z="newf:${esc(loc)}" style="display:inline-flex;align-items:center;gap:6px">${CAMI}צילום<input type="file" hidden accept="image/*" capture="environment"></div></div>`
    :`<div class="addf"><button class="btn" data-addf="${esc(loc)}">+ ${src?'הערה':'ליקוי'} ב${esc(loc)}</button><div class="btn g" tabindex="0" role="button" data-cam="1" data-z="newf:${esc(loc)}" style="display:inline-flex;align-items:center;gap:6px">${CAMI}צילום ליקוי<input type="file" hidden accept="image/*" capture="environment"></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(loc)}" style="display:inline-flex;align-items:center;gap:6px">${GALI}ליקוי מהגלריה<input type="file" hidden multiple data-gal="1" ${galAcc()}></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(loc)}" style="display:inline-flex;align-items:center;gap:6px">${FILI}ליקוי מקבצים<input type="file" hidden multiple data-gal="1" data-any="1"></div></div>`}</section>`};
-  $('#main').innerHTML=`<h1>${src?'הערות חברת האחזקה':'ליקויים'} – ${esc(hoLabel(R))}</h1>
-  ${mx?`<div class="fsrc" role="tablist"><button role="tab" data-fsrc="" aria-selected="${!src}">ליקויי מפקח <span>${nI}</span></button><button role="tab" data-fsrc="maint" aria-selected="${!!src}">הערות חב' אחזקה <span>${nM}</span></button></div>`:''}
-  ${src?`<div class="card mnt"><label class="f">שם חברת האחזקה (יופיע בדוח כמקור ההערות)<input id="maintName" value="${esc(R.maintName||'')}" placeholder="לדוגמה: חברת אחזקה בע״מ"></label><p class="note" style="margin:6px 0 0">הערות שהתקבלו מחברת האחזקה (בדיקה מערכתית). בדוח הן מופיעות בפרק נפרד, אחרי ליקויי המפקח, עם ציון המקור.</p></div>`:''}
+  $('#main').innerHTML=`<h1>${src?Q2.title:'ליקויים'} – ${esc(hoLabel(R))}</h1>
+  <div class="fsrc" role="tablist"><button role="tab" data-fsrc="" aria-selected="${!src}">ליקויי מפקח <span>${nI}</span></button><button role="tab" data-fsrc="${Q2.k}" aria-selected="${!!src}">${Q2.tab} <span>${nM}</span></button></div>
+  ${src?`<div class="card mnt"><label class="f">${Q2.lbl}<input id="maintName" value="${esc(R.maintName||'')}" placeholder="${esc(Q2.ph)}"></label><p class="note" style="margin:6px 0 0">${Q2.note}</p></div>`:''}
   <p class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים. בוחרים מיקום ומתעדים בו. לחיצה על תמונה פותחת סימון.</p>
   <details class="card" id="locMgr" style="margin-bottom:12px"${S.locMgr||!order.length?' open':''}><summary>ניהול מיקומים <span>· הוספה, שינוי שם, סידור ומחיקה (${order.length})</span></summary>
    <div class="llist">${order.map(l=>`<div class="lrow2" data-loc="${esc(l)}">${grip}<input data-locname="${esc(l)}" value="${esc(l)}" aria-label="שם המיקום"><span class="note">${F.filter(f=>f.loc===l).length} ליקויים</span><button class="btn x" data-dloc="${esc(l)}">הסר</button></div>`).join('')}</div>
@@ -2429,7 +2440,7 @@ function trendItems(){const out=[];
       src:SL[e.sec]+' · '+mName(e.date.slice(0,7)),date:e.date||'',note:e.sec==='aptnote',open:!e.closed,ph:(e.photos||[]).length})}
   for(const r of hoList())for(const f of hofAll(r.id))if(!f.off){const tp=normTopic(f.topic),g='';
     out.push({k:r.kind==='apt'?'ha':'hb',id:f.id,hid:r.id,loc:f.loc,topic:tp||g,guess:!tp&&!!g,apt:r.kind==='apt'?String(r.apt||''):'',where:[f.loc,f.spot,...(f.locs2||[])].filter(Boolean).join(' – '),text:f.text||'',
-      src:(f.src==='maint'?'חב׳ אחזקה · ':'')+(r.kind==='apt'?'טרום מסירה / מסירה':'מסירת שטחים משותפים'),date:new Date(f.ts||r.ts||0).toISOString().slice(0,10),ph:(f.photos||[]).length})}
+      src:(f.src==='maint'?'חב׳ אחזקה · ':f.src==='tenant'?'הערות דייר · ':'')+(r.kind==='apt'?'טרום מסירה / מסירה':'מסירת שטחים משותפים'),date:new Date(f.ts||r.ts||0).toISOString().slice(0,10),ph:(f.photos||[]).length})}
   return out}
 function vTrends(){
   S.tr=S.tr||{};const F=S.tr,all=trendItems(),NT='ללא נושא';
@@ -2750,6 +2761,13 @@ const isoOf=a=>isoAll()[isoKey(a)]||null;
 const isoPut=async(k,M)=>{await saveMeta('iso~'+k,M||{deleted:true});const L=(S.meta.iso||{}).map;if(L&&L[k]){const m={...L};delete m[k];await saveMeta('iso',{map:m})}};
 /* the plan layers (electrical / plumbing line-art laid on the floor) are images: load them once before drawing */
 const isoPrep=M=>Promise.all(Object.entries(M.deco||{}).map(([k,d])=>{M._img=M._img||{};if(M._img[k])return;return new Promise(r=>{const i=new Image();i.onload=()=>{M._img[k]=i;r()};i.onerror=()=>r();i.src=d.png})})).then(()=>M);
+/* the second source of notes in a handover report: the tenant in an apartment report, the maintenance company in a shared-areas report */
+const SRC2=kind=>kind==='apt'?{k:'tenant',tab:'הערות דייר',title:'הערות הדייר',one:'הערות דייר',lbl:'מי מסר את ההערות (יופיע בדוח כמקור)',ph:'לדוגמה: משפחת כהן',
+    note:'הערות שהדייר מסר בסיור. בדוח הן מופיעות בפרק נפרד, אחרי ממצאי המפקח, עם ציון המקור.',
+    rep:n=>`מקור ההערות: ${n||'הדייר'}. ההערות מובאות לצורך ריכוז, תיעוד ומעקב בלבד, ואינן מהוות אימות של תוכנן או קביעה מטעם המפקח.`}
+  :{k:'maint',tab:"הערות חב' אחזקה",title:'הערות חברת האחזקה',one:'הערות חב׳ אחזקה',lbl:'שם חברת האחזקה (יופיע בדוח כמקור ההערות)',ph:'לדוגמה: חברת אחזקה בע״מ',
+    note:'הערות שהתקבלו מחברת האחזקה (בדיקה מערכתית). בדוח הן מופיעות בפרק נפרד, אחרי ליקויי המפקח, עם ציון המקור.',
+    rep:n=>`מקור ההערות: ${n||'חברת האחזקה'} (בדיקה מערכתית). ההערות מובאות לצורך ריכוז, תיעוד ומעקב בלבד, ואינן מהוות אימות של תוכנן, בדיקת המערכת או אישור שלה מטעם המפקח.`};
 const planCat=n=>/אדריכל/.test(n||'')?'arch':/חשמל/.test(n||'')?'elec':/אינסטל/.test(n||'')?'plmb':'';
 function isoCheck(M){const num=v=>typeof v==='number'&&isFinite(v),pt=p=>Array.isArray(p)&&num(p[0])&&num(p[1]),ring=r=>Array.isArray(r)&&r.length>2&&r.every(pt);
   if(!M||!Array.isArray(M.walls)||!M.walls.length||!M.walls.every(w=>w&&ring(w.o)&&(w.h||[]).every(ring)))throw new Error('קובץ המודל לא תקין (חסרים קירות)');
@@ -2947,10 +2965,10 @@ function layout(I){
     /* findings: summary, then one chapter per location; photos laid out automatically */
     const finds=(G,mt)=>{const N=G.reduce((a,g)=>a+g.fs.length,0);
     if(N){newPage();
-      if(mt){head(TT('hoMaint','הערות חברת האחזקה'));const ln=wrap(`מקור ההערות: ${I.ho.maintName?I.ho.maintName:'חברת האחזקה'} (בדיקה מערכתית). ההערות מובאות לצורך ריכוז, תיעוד ומעקב בלבד, ואינן מהוות אימות של תוכנן, בדיקת המערכת או אישור שלה מטעם המפקח.`,XR-XL,13);for(const l of ln){y+=19;text(l,XR,y,13,400,{color:'#7a4a00'})}y+=14}
-      table([{t:'',w:50},{t:'מיקום',w:0},{t:'סה"כ ממצאים',w:140}],G.map((g,i)=>[{t:String(i+1),b:1},{t:g.loc,b:1},{t:String(g.fs.length),b:1}]),{title:mt?{...T('hoSum'),text:`רשימת הערות חברת האחזקה (${N})`}:{...T('hoSum'),text:`${T('hoSum').text||'רשימת ממצאים'} (${N})`},...(mt?{hc:'#f6e2c4'}:{})});
+      if(mt){head(mt.k==='maint'?TT('hoMaint',mt.title):{...TT('hoMaint',mt.title),text:mt.title});const ln=wrap(mt.rep(I.ho.maintName),XR-XL,13);for(const l of ln){y+=19;text(l,XR,y,13,400,{color:'#7a4a00'})}y+=14}
+      table([{t:'',w:50},{t:'מיקום',w:0},{t:'סה"כ ממצאים',w:140}],G.map((g,i)=>[{t:String(i+1),b:1},{t:g.loc,b:1},{t:String(g.fs.length),b:1}]),{title:mt?{...T('hoSum'),text:`רשימת ${mt?mt.title:''} (${N})`}:{...T('hoSum'),text:`${T('hoSum').text||'רשימת ממצאים'} (${N})`},...(mt?{hc:'#f6e2c4'}:{})});
       const GP=16,CS=12,CL=16,PWd=n=>(XR-XL-GP*(n-1))/n;
-      G.forEach((g,gi)=>{newPage();head(TT('hoLoc',`${mt?'הערות חב׳ אחזקה – ':''}${gi+1}. ${g.loc}`));y+=4;
+      G.forEach((g,gi)=>{newPage();head(TT('hoLoc',`${mt?mt.one+' – ':''}${gi+1}. ${g.loc}`));y+=4;
         g.fs.forEach((f,fi)=>{
           const per=perFor(f.ims.length),pw=PWd(per===1?2:per),phh=Math.round(pw*4/3);
           const LW=96,ls=wrap(f.text||'',XR-XL-LW-16,14),h1=Math.max(30,ls.length*20+12),h2=30,hT=(f.topic||'').trim()?30:0;
@@ -2975,7 +2993,7 @@ function layout(I){
               if(x.cap){let cy=dy+dh+CL;for(const l of wrap(x.cap,pw-4,CS)){text(l,cx+pw/2,cy,CS,400,{align:'center',color:'#333'});cy+=CL}}});
             y+=rh+14}
           y+=8})})}};
-    finds(I.groups,0);if(I.mgroups&&I.mgroups.length)finds(I.mgroups,1);
+    finds(I.groups,0);if(I.mgroups&&I.mgroups.length)finds(I.mgroups,SRC2(I.ho.kind));
     return pages}
   /* 1. cover – a friendly banner at the very top that jumps to the company news at the end of the report */
   if(I.news&&I.news.length&&newsD().cover){const A=newsD().accent,h=38,yy=y;
@@ -3068,7 +3086,7 @@ async function hoInput(){
   const imgOf=p=>loadThumb(ph(p)).then(im=>im?{im,cap:capOf(p)}:null);
   const ims=async L=>(await Promise.all((L||[]).map(imgOf))).filter(Boolean);
   const grpOf=async L=>Promise.all(locOrder(R,L).filter(l=>L.some(f=>f.loc===l)).map(async loc=>({loc,fs:await Promise.all(L.filter(f=>f.loc===loc).map(async f=>({...f,ims:await ims(f.photos)})))})));
-  const groups=await grpOf(F.filter(f=>f.src!=='maint')),mgroups=R.kind==='apt'?[]:await grpOf(F.filter(f=>f.src==='maint'));
+  const K2=SRC2(R.kind).k,groups=await grpOf(F.filter(f=>!f.src||(f.src!=='maint'&&f.src!=='tenant'))),mgroups=await grpOf(F.filter(f=>f.src===K2));
   const notes=await Promise.all((R.notes||[]).filter(n=>!n.off).map(async n=>({...n,ims:await ims(n.photos)})));
   const [render,hd]=await Promise.all([loadImg(hoRender(R)),loadImg(des().header)]);
   return {ho:R,P,render,hd,groups,mgroups,notes};
@@ -3206,7 +3224,7 @@ function vReport(){
   const nph=on.reduce((n,e)=>n+(e.photos||[]).length,0);
   const R0=HO(),nF=R0?hof():null;
   const info=R0?`${nF.length} ליקויים · ${nF.reduce((n,f)=>n+(f.photos||[]).length,0)} תמונות`:`${on.length} רשומות · ${nph} תמונות${es.length-on.length?` · ${es.length-on.length} הוסתרו`:''}`;
-  $('#main').innerHTML=`<h1>${R0?esc((R0.title||'פרוטוקול מסירה')+' – '+hoLabel(R0)):'דוח פיקוח – '+esc(mName(S.month))}</h1>
+  $('#main').innerHTML=`<p class="pvb">תצוגה מקדימה של הדוח</p><h1>${R0?esc((R0.title||'פרוטוקול מסירה')+' – '+hoLabel(R0)):'דוח פיקוח – '+esc(mName(S.month))}</h1>
   <div class="bar"><button class="btn g" id="pdf" disabled>הפק דוח PDF</button><span class="note" id="pdfN">מכין עמודים…</span></div>
   <p class="note" style="margin-top:0"><a href="#archive">ארכיון דוחות שהופקו (${repList().filter(r=>R0?r.hid===R0.id:r.kind==='m').length} מהדוח הזה)</a></p>
   <p class="note" id="mediaN" style="color:var(--red)"></p><div id="paperWrap"><div class="pages" id="pages"></div></div>`;
