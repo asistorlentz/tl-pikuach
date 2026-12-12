@@ -262,6 +262,11 @@ dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);max-w
 dialog::backdrop{background:#0007}
 .recwl{font-size:12px;color:var(--mute);text-align:center;padding:2px 8px}
 .trgo{margin:0 0 12px;font-weight:700}
+.trrow.dd{display:block!important;padding:3px 0!important;border:0!important}.trdd{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit;padding:6px 12px;cursor:pointer;color:var(--ink);text-align:start}
+.trdd b{min-width:58px}.trdd span{flex:1;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trdd.on{border-color:var(--blue,#1090e0)}.trdd.on span{color:var(--blue2,#0a47a9);font-weight:700}.trdd i{font-style:normal;color:var(--mute)}
+.trpop{border:1px solid var(--line);border-radius:10px;margin:4px 0 6px;padding:8px;background:var(--card)}.trpop .trddq{width:100%;margin-bottom:6px}
+.trlist{max-height:230px;overflow:auto;display:flex;flex-direction:column}.trlist label{display:flex;align-items:center;gap:10px;min-height:40px;padding:2px 4px;border-bottom:1px solid var(--line);cursor:pointer}.trlist label[hidden]{display:none}.trlist input{width:20px;height:20px}.trlist small{margin-inline-start:auto;color:var(--mute)}
+.trpf{display:flex;gap:6px;justify-content:flex-end;margin-top:6px}
 #main>.trp{margin:0 0 12px;padding:0;overflow:hidden}.trph{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;font:inherit;padding:11px 14px;cursor:pointer;text-align:start;color:var(--ink)}
 .trph b{font-size:15px}.trph small{color:var(--mute);margin-inline-start:auto;font-size:12.5px;text-align:end}.trph i{font-style:normal;color:var(--mute)}
 #main>.trp .trbar{padding:0 12px 10px}#main>.trp .trgo2{margin:0 10px 10px}#main>.trp .tri{margin:0 10px 8px;width:calc(100% - 20px)}
@@ -946,7 +951,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=91;
+const APPV=92;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2522,7 +2527,12 @@ function trPanel(mode,preA){S.tr=S.tr||{};const F=S.tr;F.sel=F.sel||{};F.open=F.
   const op=!!F.open[mode];
   return `<div class="trp card${op?' open':''}" data-trmode="${mode}" data-tra="${esc(preA||'')}" data-on="${on?1:''}">
    <button class="trph" data-trtog aria-expanded="${op}"><span>🔎</span><b>סינון: ${dims.map(d=>TRD[d][0]).join(' · ')}</b><small>${on?esc(sum||'חיפוש')+` · ${L.length} שורות`:'הכל'}</small><i>${op?'▴':'▾'}</i></button>
-   ${op?`<div class="trbar">${dims.map(d=>{const O=opts(d);return `<div class="trrow"><b>${TRD[d][0]}</b><div class="trchips">${O.length?O.map(([v,n])=>`<button class="chip${(sel[d]||[]).includes(v)?' on':''}" aria-pressed="${(sel[d]||[]).includes(v)}" data-trd="${d}" data-trv="${esc(v)}">${esc(lab(d,v))} <span>${n}</span></button>`).join(''):'<span class="note">—</span>'}</div></div>`}).join('')}
+   ${op?`<div class="trbar">${dims.map(d=>{const O=opts(d),ch=sel[d]||[],dd=F.dd===mode+':'+d,fq=(F.ddq||'').trim();
+     const shown=ch.length?ch.slice(0,2).map(v=>lab(d,v)).join(', ')+(ch.length>2?` +${ch.length-2}`:''):'הכל';
+     return `<div class="trrow dd"><button class="trdd${ch.length?' on':''}" data-trdd="${d}" aria-expanded="${dd}"><b>${TRD[d][0]}</b><span>${esc(shown)}</span><i>${dd?'▴':'▾'}</i></button>
+      ${dd?`<div class="trpop">${O.length>8?`<input class="trddq" type="search" placeholder="חיפוש…" value="${esc(F.ddq||'')}" aria-label="חיפוש ב${TRD[d][0]}">`:''}
+       <div class="trlist">${O.filter(([v])=>!fq||lab(d,v).includes(fq)).map(([v,n])=>`<label><input type="checkbox" data-trd="${d}" data-trv="${esc(v)}"${ch.includes(v)?' checked':''}>${esc(lab(d,v))}<small>${n}</small></label>`).join('')||'<span class="note">—</span>'}</div>
+       <div class="trpf">${ch.length?`<button class="btn sm" data-trnone="${d}">נקה</button>`:''}<button class="btn sm p" data-trdd="${d}">סגור</button></div></div>`:''}</div>`}).join('')}
     <input class="trq" type="search" placeholder="חיפוש בתיאור או במיקום…" value="${esc(q)}" aria-label="חיפוש"></div>`:''}
    ${on?`<div class="trgo2"><button class="btn p" data-trexp${L.length?'':' disabled'}>הפק דוח מהבחירה (${L.length})</button><button class="btn" data-trclr>נקה סינון</button></div>
    ${L.length?L.map(x=>`<button class="card tri" data-trk="${x.k}" data-id="${esc(x.id)}"${x.hid?` data-hid="${esc(x.hid)}"`:''}>
@@ -2540,7 +2550,11 @@ function trOpenItem(it){
   const h=isAptSec(e.sec)?'#visit':'#journal';if(location.hash===h)render();else location.hash=h}
 document.addEventListener('click',ev=>{const p=ev.target.closest&&ev.target.closest('.trp');if(!p)return;const t=ev.target,mode=p.dataset.trmode,F=S.tr;
   let hit=true;
-  if(t.closest('[data-trtog]')){F.open[mode]=!F.open[mode];trRedraw(p)}
+  if(t.closest('[data-trtog]')){F.open[mode]=!F.open[mode];F.dd='';trRedraw(p)}
+  else if(t.closest('[data-trdd]')){const d=t.closest('[data-trdd]').dataset.trdd;F.dd=F.dd===mode+':'+d?'':mode+':'+d;F.ddq='';trRedraw(p)}
+  else if(t.closest('[data-trnone]')){F.sel[mode][t.closest('[data-trnone]').dataset.trnone]=[];trRedraw(p)}
+  else if(t.matches('.trddq'))return;
+  else if(t.closest('.trlist label')&&!t.matches('input'))return;
   else if(t.closest('[data-trd]')){const c=t.closest('[data-trd]'),d=c.dataset.trd,v=c.dataset.trv,a=F.sel[mode][d]=F.sel[mode][d]||[];const i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);trRedraw(p)}
   else if(t.closest('[data-trclr]')){F.sel[mode]={};F.qm[mode]='';trRedraw(p)}
   else if(t.closest('[data-trexp]')){const Mo=TRM[mode],ids=[...p.querySelectorAll('[data-trk]')].map(b=>b.dataset.trk+':'+b.dataset.id);
@@ -2548,7 +2562,9 @@ document.addEventListener('click',ev=>{const p=ev.target.closest&&ev.target.clos
   else if(t.closest('[data-trk]'))trOpenItem(t.closest('[data-trk]'));
   else hit=false;
   if(hit){ev.preventDefault();ev.stopPropagation()}},true);
-document.addEventListener('input',ev=>{const t=ev.target;if(!t.classList||!t.classList.contains('trq'))return;ev.stopPropagation();const p=t.closest('.trp');
+document.addEventListener('input',ev=>{const t=ev.target;
+  if(t.classList&&t.classList.contains('trddq')){ev.stopPropagation();S.tr.ddq=t.value;const p=t.closest('.trp'),L=p.querySelectorAll('.trlist label'),q=t.value.trim();L.forEach(l=>l.hidden=!!q&&!l.textContent.includes(q));return}
+  if(!t.classList||!t.classList.contains('trq'))return;ev.stopPropagation();const p=t.closest('.trp');
   S.tr.qm[p.dataset.trmode]=t.value.trim();clearTimeout(trRedraw._t);trRedraw._t=setTimeout(()=>{const pp=$('#main .trp');if(pp)trRedraw(pp,1)},350)},true);
 
 /* the selection report: the rows that were picked, with their photos */
