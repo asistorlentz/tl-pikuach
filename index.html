@@ -973,7 +973,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=104;
+const APPV=105;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1455,7 +1455,8 @@ function vApts(){
     <label class="sw" style="margin:8px 0"><input type="checkbox" data-isook${IM.ok?' checked':''}>אושר – נכנס לדוח</label>
     <div class="drow"><button class="btn sm" data-isoopen>פתח מודל</button><button class="btn sm x" data-isodel>הסר מודל</button></div>
     <p class="note">נבנה מ: ${esc(IM.src||'תוכניות הדירה')}${IM.made?' · '+esc(IM.made):''}. בודקים מול התוכניות לפני האישור.</p></div>`:`<p class="note">אין עדיין מודל לדירה. כשיש – הדוח מציג עמוד אחד עם הדמיות אדריכלות, חשמל ואינסטלציה וקישורים לתוכניות החתומות.</p>`}
-    <div class="fz" tabindex="0" role="button" data-z="iso:${i}" style="margin-top:6px"><span class="fadd">${IM?'החלפת מודל':'ייבוא מודל'} (קובץ JSON)</span><input type="file" hidden accept=".json,application/json"></div>`})()}
+    ${(()=>{const ap=a.plans.find(p=>planCat(p.name)==='arch'&&(p.files||[]).map(fileObj).some(f=>f.type==='pdf'&&f.src));return ap?`<button class="btn p" data-isobuild="${i}" style="margin-top:6px">🪄 ${IM?'בנה מחדש':'בנה מודל'} מתוכנית האדריכלות</button><p class="note" style="margin:4px 0 0">אוטומטי מה-PDF של "${esc(ap.name)}" (קנ"מ 1:50). אחרי הבנייה בודקים ומאשרים.</p>`:`<p class="note" style="margin:6px 0 0">כדי לבנות מודל אוטומטית – מצרפים PDF של תוכנית האדריכלות בשורת "אדריכלות" למעלה.</p>`})()}
+    <details class="mloc" style="margin-top:6px"><summary>ייבוא מודל מקובץ</summary><div class="fz" tabindex="0" role="button" data-z="iso:${i}" style="margin-top:6px"><span class="fadd">${IM?'החלפת מודל':'ייבוא מודל'} (קובץ JSON)</span><input type="file" hidden accept=".json,application/json"></div></details>`})()}
   </details>`:'').join('')}
   <datalist id="planNames">${[...PLANS,'קונסטרוקציה','גז','חבילת תוכניות מלאה'].map(n=>`<option>${n}</option>`).join('')}</datalist>
   <button class="btn p" id="addApt">+ הוסף דירה</button>`;
@@ -1482,6 +1483,11 @@ function vApts(){
       const ten=((S.meta.contacts||{}).tenants||[]).filter(x=>String(x.apt||'').trim()===num).length;
       S.openApt=-1;vApts();toast(`דירה ${num} נמחקה`+(ten?` · ברשימת הדיירים (ניהול פרויקט) נשארו ${ten} שורות של הדירה`:''));return}
     if(t.closest('[data-isoopen],canvas[data-isopv]')){const IM=isoOf(a);if(IM)isoOpen(IM,`דירה ${a.num}`+(B?` · ${bldName(ebld(a,B))}`:''));return}
+    if(t.closest('[data-isobuild]')){const ap=a.plans.find(p=>planCat(p.name)==='arch'&&(p.files||[]).map(fileObj).some(f=>f.type==='pdf'&&f.src));const f=ap&&(ap.files||[]).map(fileObj).find(f=>f.type==='pdf'&&f.src);if(!f)return;
+      if(isoOf(a)&&!await ask(`לבנות מחדש את המודל של דירה ${a.num}? המודל הקיים יוחלף ויצטרך אישור מחדש.`,'בנה'))return;
+      const b=t.closest('[data-isobuild]');b.disabled=true;try{const R=await isoFromPdf(safeSrc(f.src)||f.src,f.name||ap.name,m=>{b.textContent='⏳ '+m});const IM=isoCheck(R.M);IM.ok=false;await isoPut(isoKey(a),IM);
+        toast(`המודל נבנה ✓ (${R.area.toFixed(0)} מ"ר) – בודקים מול התוכנית ומאשרים`);S.openApt=+c.dataset.i;vApts()}
+      catch(e){b.disabled=false;b.textContent='🪄 בנה מודל מתוכנית האדריכלות';toast(e&&/Failed to fetch|import/i.test(e.message||'')?'אין חיבור – צריך אינטרנט כדי לבנות מודל':(e&&e.message)||'בניית המודל נכשלה')}return}
     if(t.closest('[data-isodel]')){if(!await askDel(`להסיר את המודל של דירה ${a.num}? ההדמיות לא יופיעו יותר בדוח – הקלד "מחיקה" לאישור.`))return;await isoPut(isoKey(a),null);toast('המודל הוסר');vApts();return}
     const ap=t.closest('[data-addplan]');if(ap){flush();a.plans.push({name:'',status:'',note:'',files:[]});save();vApts();return}
     const rf=t.closest('[data-rmf]');if(rf){const[j,k]=rf.dataset.rmf.split(':').map(Number);flush();a.plans[j].files.splice(k,1);save();vApts();return}
@@ -2120,6 +2126,8 @@ function vHText(which){
   <div class="card"><label class="f">כותרת הפסקה<input data-k="introTitle" value="${esc(R.introTitle)}"></label>
    <label class="f" style="margin-top:8px">מידע כללי (נכנס לדוח כפסקה. שורה שמסתיימת בנקודתיים תודגש)<textarea data-k="intro" style="min-height:420px">${esc(R.intro)}</textarea></label></div>`:
   `<h1>הערות כלליות – ${esc(hoLabel(R))}</h1>
+  ${(()=>{if(R.kind!=='apt')return'';const a=apts().find(x=>String(x.num).trim()===String(R.apt||'').trim());const IM=a&&isoOf(a);
+    return IM?`<div class="card isoc"><canvas width="694" height="225" id="hnIso" aria-label="הדמיית הדירה"></canvas><p class="note" style="margin:6px 0 0">${IM.ok?'הדמיית הדירה תופיע בדוח מעל טבלת ההערות.':'יש מודל לדירה שעוד לא אושר – מאשרים ב"דירות – פרטים", ואז הוא יופיע בדוח מעל טבלת ההערות.'}</p></div>`:`<p class="note">לדירה אין עדיין הדמיה. בונים אותה ב"דירות – פרטים" מתוכנית האדריכלות, והיא תופיע בדוח מעל טבלת ההערות.</p>`})()}
   <div class="card"><label class="f">כותרת הטבלה בדוח<input data-k="notesTitle" value="${esc(R.notesTitle)}"></label></div>
   <div class="nlist">${R.notes.map((n,i)=>{if(!n.nid)n.nid=uid();const op=S.nopen.has(n.nid);return `<div class="card nrow fold${n.off?' off':''}${op?' open':''}" data-i="${i}" data-nid="${n.nid}">
     <div class="fhead">${CHEVB(op)}${grip}<b>${i+1}.</b><span class="fsum" data-fold>${nsum(n)}</span>${hActs(n.off,'nact')}</div>
@@ -2129,6 +2137,7 @@ function vHText(which){
     ${(n.photos||[]).length?phStrip(n.photos,'note:'+i).replace(addTiles('note:'+i),''):''}</div></div>`}).join('')}</div>
   ${R.notes.length?'':'<p class="note">עדיין אין הערות כלליות.</p>'}<button class="btn p" id="addN">+ הוסף הערה</button>`;
   const M=$('#main');
+  {const cv=document.getElementById('hnIso');if(cv){const a=apts().find(x=>String(x.num).trim()===String(R.apt||'').trim()),IM=a&&isoOf(a);if(IM){const c=cv.getContext('2d');cv.width=1388;cv.height=450;c.scale(2,2);const V=ISOV.arch;isoDraw(c,694,225,IM,{az:isoAz(IM),el:38,wall:'cut',lay:V.lay,ff:V.ff,fb:V.fb,margin:8})}}}
   M.oninput=ev=>{const t=ev.target;
     if(t.dataset.k)R[t.dataset.k]=t.value;
     else if(t.dataset.nf)R.notes[+t.closest('[data-i]').dataset.i][t.dataset.nf]=t.value;
@@ -2975,6 +2984,116 @@ function isoAz(M){if(M._az!=null)return M._az;let best=118,bw=0;const P=M.walls.
   for(let d=0;d<360;d+=15){const a=d*Math.PI/180;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of P){const xr=p[0]*Math.cos(a)-p[1]*Math.sin(a),yr=(p[0]*Math.sin(a)+p[1]*Math.cos(a))*.62;x0=Math.min(x0,xr);x1=Math.max(x1,xr);y0=Math.min(y0,yr);y1=Math.max(y1,yr)}
     const r=Math.min(694/(x1-x0),225/(y1-y0+1.2));if(r>bw*1.02&&d%90){bw=r;best=d}}
   Object.defineProperty(M,'_az',{value:best,enumerable:false});return best}
+/* ---------- the model builder, inside the app: the signed architecture plan (PDF, 1:50) → the apartment's walls.
+   The plan is drawn on a canvas; the walls are where the grey wall-hatching is dense; areas wider than a wall
+   (hatched balcony tiles) are dropped; the outlines become the model's wall polygons, the closed outline its floor. */
+const PDFJS='https://cdn.jsdelivr.net/npm/pdfjs-dist@6.2.108/build/';
+let pdfjsP=null;const pdfjsLib=()=>pdfjsP||(pdfjsP=import(PDFJS+'pdf.min.mjs').then(m=>{m.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.mjs';return m}).catch(e=>{pdfjsP=null;throw e}));
+function isoInt(m,W,H){const I=new Int32Array((W+1)*(H+1));for(let y=0;y<H;y++){let s=0;const o=(y+1)*(W+1),p=y*(W+1),r=y*W;for(let x=0;x<W;x++){s+=m[r+x];I[o+x+1]=I[p+x+1]+s}}return I}
+function isoBox(I,W,H,x0,y0,x1,y1){x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(W,x1);y1=Math.min(H,y1);if(x1<=x0||y1<=y0)return 0;const w=W+1;return I[y1*w+x1]-I[y0*w+x1]-I[y1*w+x0]+I[y0*w+x0]}
+/* square erosion / dilation through the integral image */
+function isoMorph(m,W,H,r,dil){const I=isoInt(m,W,H),o=new Uint8Array(W*H),full=(2*r+1)*(2*r+1);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const s=isoBox(I,W,H,x-r,y-r,x+r+1,y+r+1);o[y*W+x]=dil?(s>0?1:0):(s>=full?1:0)}return o}
+/* boundary loops of a binary mask (pixel edges, interior on the left), simplified */
+function isoLoops(m,W,H){const at=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&m[y*W+x];const E=new Map(),key=(x,y)=>y*(W+2)+x;
+  const add=(ax,ay,bx,by)=>{const k=key(ax,ay);let l=E.get(k);if(!l)E.set(k,l=[]);l.push([ax,ay,bx,by])};
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(m[y*W+x]){if(!at(x,y-1))add(x+1,y,x,y);if(!at(x,y+1))add(x,y+1,x+1,y+1);if(!at(x-1,y))add(x,y,x,y+1);if(!at(x+1,y))add(x+1,y+1,x+1,y)}
+  const loops=[];
+  for(const[k0,l0]of E){while(l0.length){let e=l0.pop();const loop=[[e[0],e[1]]];let guard=0;
+    while(guard++<4e6){const l=E.get(key(e[2],e[3]));if(!l||!l.length)break;let j=0;
+      if(l.length>1){const dx=e[2]-e[0],dy=e[3]-e[1];j=l.findIndex(f=>{const fx=f[2]-f[0],fy=f[3]-f[1];return dx*fy-dy*fx<0});if(j<0)j=0}
+      e=l.splice(j,1)[0];if(e[0]===loop[0][0]&&e[1]===loop[0][1])break;loop.push([e[0],e[1]])}
+    if(loop.length>8)loops.push(loop)}}
+  return loops}
+function isoRdp(P,eps){if(P.length<4)return P;const keep=new Uint8Array(P.length);keep[0]=keep[P.length-1]=1;const st=[[0,P.length-1]];
+  while(st.length){const[a,b]=st.pop();let md=0,mi=-1;const[ax,ay]=P[a],[bx,by]=P[b],L=Math.hypot(bx-ax,by-ay)||1;
+    for(let i=a+1;i<b;i++){const d=Math.abs((bx-ax)*(ay-P[i][1])-(ax-P[i][0])*(by-ay))/L;if(d>md){md=d;mi=i}}
+    if(md>eps){keep[mi]=1;st.push([a,mi],[mi,b])}}return P.filter((_,i)=>keep[i])}
+const isoArea=P=>{let s=0;for(let i=0;i<P.length;i++){const[a,b]=P[i],[c,d]=P[(i+1)%P.length];s+=a*d-c*b}return s/2};
+const isoIn=(p,P)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if((yi>p[1])!==(yj>p[1])&&p[0]<(xj-xi)*(p[1]-yi)/(yj-yi)+xi)c=!c}return c};
+/* the vector paths of the plan's first page, in page points (y down): [{k:style, P:[[x,y,…],…]}] */
+async function isoPaths(lib,pg){const ol=await pg.getOperatorList(),O=lib.OPS,vp=pg.getViewport({scale:1}),out=[];
+  const mul=(m,n)=>[m[0]*n[0]+m[2]*n[1],m[1]*n[0]+m[3]*n[1],m[0]*n[2]+m[2]*n[3],m[1]*n[2]+m[3]*n[3],m[0]*n[4]+m[2]*n[5]+m[4],m[1]*n[4]+m[3]*n[5]+m[5]];
+  let st={m:[1,0,0,1,0,0],sc:'#000000',lw:1};const stack=[];
+  for(let i=0;i<ol.fnArray.length;i++){const f=ol.fnArray[i],a=ol.argsArray[i];
+    if(f===O.save)stack.push({...st});else if(f===O.restore)st=stack.pop()||st;
+    else if(f===O.transform)st.m=mul(st.m,a);
+    else if(f===O.paintFormXObjectBegin){stack.push({...st});if(a&&a[0]&&a[0].length===6)st.m=mul(st.m,Array.from(a[0]))}
+    else if(f===O.paintFormXObjectEnd)st=stack.pop()||st;
+    else if(f===O.setStrokeRGBColor)st.sc=String(a[0]);else if(f===O.setStrokeGray)st.sc='g'+a[0];else if(f===O.setStrokeColorN||f===O.setStrokeColor)st.sc='c'+JSON.stringify(a).slice(0,40);
+    else if(f===O.setLineWidth)st.lw=a[0];
+    else if(f===O.constructPath){const op=a[0];if(![O.stroke,O.closeStroke,O.fillStroke,O.eoFillStroke,O.closeFillStroke,O.closeEOFillStroke].includes(op))continue;
+      const d=a[1]&&a[1][0];if(!d)continue;const m=st.m,P=[];let cur=null,x0=0,y0=0;
+      const pt=(x,y)=>{const X=m[0]*x+m[2]*y+m[4],Y=m[1]*x+m[3]*y+m[5];return vp.convertToViewportPoint(X,Y)};
+      for(let j=0;j<d.length;){const o=d[j];
+        if(o===0){if(cur&&cur.length>2)P.push(cur);const q=pt(d[j+1],d[j+2]);cur=[q[0],q[1]];x0=q[0];y0=q[1];j+=3}
+        else if(o===1){const q=pt(d[j+1],d[j+2]);cur&&cur.push(q[0],q[1]);j+=3}
+        else if(o===2){const q=pt(d[j+5],d[j+6]);cur&&cur.push(q[0],q[1]);j+=7}
+        else if(o===3){const q=pt(d[j+3],d[j+4]);cur&&cur.push(q[0],q[1]);j+=5}
+        else if(o===4){cur&&cur.push(x0,y0);j+=1}else break}
+      if(cur&&cur.length>2)P.push(cur);
+      if(P.length)out.push({k:st.sc+'|'+(+st.lw).toFixed(2),sc:st.sc,P})}}
+  return {paths:out,W:vp.width,H:vp.height}}
+/* the wall hatch candidates: non-black styles with the most short ~45° strokes */
+function isoHatch(paths,n){const c=new Map();
+  for(const p of paths){if(/^(#000000|#ffffff|g0|g1)$/i.test(p.sc))continue;
+    for(const q of p.P){if(q.length!==4)continue;const dx=Math.abs(q[2]-q[0]),dy=Math.abs(q[3]-q[1]);if(dx>.3&&dx<6&&dy>0&&dx/dy>.6&&dx/dy<1.6)c.set(p.k,(c.get(p.k)||0)+1)}}
+  return [...c].filter(e=>e[1]>=40).sort((a,b)=>b[1]-a[1]).slice(0,n).map(e=>e[0])}
+/* mask (1 = wall) → model walls + floor. MPX = metres per pixel */
+function isoMaskModel(m,W,H,MPX,org){
+  const px=v=>Math.max(1,Math.round(v/MPX));
+  const wr=px(.25),cl=isoMorph(isoMorph(m,W,H,px(.02),1),W,H,px(.02),0),wide=isoMorph(isoMorph(cl,W,H,wr,0),W,H,wr+px(.02),1);  // wider than a wall: hatched floors
+  for(let i=0;i<m.length;i++)if(wide[i])m[i]=0;
+  const lab=new Int32Array(W*H),Q=new Int32Array(W*H),area=[0];let n=0;
+  const comp=(M,L,A)=>{let k=0;for(let i=0;i<M.length;i++)if(M[i]&&!L[i]){k++;let h=0,t=0;Q[t++]=i;L[i]=k;while(h<t){const p=Q[h++],x=p%W,y=(p-x)/W;if(x>0&&M[p-1]&&!L[p-1]){L[p-1]=k;Q[t++]=p-1}if(x<W-1&&M[p+1]&&!L[p+1]){L[p+1]=k;Q[t++]=p+1}if(y>0&&M[p-W]&&!L[p-W]){L[p-W]=k;Q[t++]=p-W}if(y<H-1&&M[p+W]&&!L[p+W]){L[p+W]=k;Q[t++]=p+W}}A.push(t)}return k};
+  comp(m,lab,area);const minA=.1/(MPX*MPX);for(let i=0;i<m.length;i++)if(m[i]&&area[lab[i]]<minA)m[i]=0;
+  /* the apartment's footprint: the walls closed over doors and openings (1.2 m), holes filled; walls away from it (legend, neighbours) dropped */
+  const cr=px(.6);let fp=isoMorph(isoMorph(m,W,H,cr,1),W,H,cr,0);
+  {const out=new Uint8Array(W*H);let t=0;const seed=p=>{if(!fp[p]&&!out[p]){out[p]=1;Q[t++]=p}};for(let x=0;x<W;x++){seed(x);seed((H-1)*W+x)}for(let y=0;y<H;y++){seed(y*W);seed(y*W+W-1)}
+   for(let h=0;h<t;h++){const p=Q[h],x=p%W,y=(p-x)/W;if(x>0)seed(p-1);if(x<W-1)seed(p+1);if(y>0)seed(p-W);if(y<H-1)seed(p+W)}
+   for(let i=0;i<fp.length;i++)fp[i]=out[i]?0:1}
+  {const L2=new Int32Array(W*H),A=[0];comp(fp,L2,A);const big=Math.max(0,...A.slice(1));for(let i=0;i<fp.length;i++)fp[i]=fp[i]&&A[L2[i]]>=big*.35?1:0}
+  const near=isoMorph(fp,W,H,px(.03),1);for(let i=0;i<m.length;i++)if(!near[i])m[i]=0;
+  const toM=P=>P.map(([x,y])=>[+((x+org[0])*MPX).toFixed(3),+(-(y+org[1])*MPX).toFixed(3)]);
+  const eps=Math.max(1,.012/MPX),L=isoLoops(m,W,H).map(P=>isoRdp(P,eps)).filter(P=>P.length>=4),outs=[],holes=[];
+  for(const P of L)(isoArea(P)<0?outs:holes).push(P);
+  const walls=outs.filter(P=>Math.abs(isoArea(P))*MPX*MPX>.03).map(o=>({o,h:[]}));
+  for(const h of holes){const w=walls.filter(w=>isoIn(h[0],w.o)).sort((a,b)=>Math.abs(isoArea(a.o))-Math.abs(isoArea(b.o)))[0];if(w&&Math.abs(isoArea(h))*MPX*MPX>.02)w.h.push(h)}
+  const FL=isoLoops(fp,W,H).filter(P=>isoArea(P)<0).sort((a,b)=>isoArea(a)-isoArea(b))[0];
+  return {walls:walls.map(w=>({o:toM(w.o),h:w.h.map(toM)})),floor:FL?toM(isoRdp(FL,eps*2.5)):[],area:FL?Math.abs(isoArea(FL))*MPX*MPX:0}}
+const ISO_MPP=25.4/72*50/1000;   // metres per PDF point at 1:50
+async function isoFromPdf(src,name,say){say=say||(()=>{});const pause=()=>new Promise(r=>setTimeout(r,30));
+  say('טוען את התוכנית…');const lib=await pdfjsLib();const buf=await(await fetch(src)).arrayBuffer();
+  const doc=await lib.getDocument({data:buf}).promise,pg=await doc.getPage(1);
+  say('קורא את הקווים…');const {paths}=await isoPaths(lib,pg);let best=null;
+  /* 1. walls = the plan's wall-hatch layer (vector), drawn and closed into solid walls */
+  for(const k of isoHatch(paths,3)){say('מאתר קירות…');await pause();
+    const G=paths.filter(p=>p.k===k);let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
+    for(const p of G)for(const q of p.P)for(let j=0;j<q.length;j+=2){x0=Math.min(x0,q[j]);x1=Math.max(x1,q[j]);y0=Math.min(y0,q[j+1]);y1=Math.max(y1,q[j+1])}
+    const S=3,pad=60,W=Math.ceil((x1-x0)*S)+2*pad,H=Math.ceil((y1-y0)*S)+2*pad;if(W*H>14e6||W<50||H<50)continue;
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d',{willReadFrequently:true});
+    c.fillStyle='#000';c.fillRect(0,0,W,H);c.strokeStyle='#fff';c.lineWidth=.75*S;c.lineCap='round';c.beginPath();
+    for(const p of G)for(const q of p.P){c.moveTo((q[0]-x0)*S+pad,(q[1]-y0)*S+pad);for(let j=2;j<q.length;j+=2)c.lineTo((q[j]-x0)*S+pad,(q[j+1]-y0)*S+pad)}
+    c.stroke();const D=c.getImageData(0,0,W,H).data;cv.width=cv.height=1;
+    let m=new Uint8Array(W*H);for(let i=0,j=0;j<m.length;i+=4,j++)m[j]=D[i]>100?1:0;
+    m=isoMorph(isoMorph(m,W,H,3,1),W,H,3,0);m=isoMorph(isoMorph(m,W,H,2,0),W,H,2,1);
+    const R=isoMaskModel(m,W,H,ISO_MPP/S,[x0*S-pad,y0*S-pad]);
+    if(R.walls.length&&R.area<160&&(!best||R.area>best.area))best=R}
+  /* 2. no hatch layer (older drafting): walls = where the rendered plan is densely hatched in grey */
+  if(!best||best.area<40){say('מצייר את התוכנית…');
+    const SC=2.6,vp=pg.getViewport({scale:SC}),W=Math.round(vp.width),H=Math.round(vp.height),MPX=ISO_MPP/SC;
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d',{willReadFrequently:true});c.fillStyle='#fff';c.fillRect(0,0,W,H);
+    await pg.render({canvasContext:c,viewport:vp}).promise;const D=c.getImageData(0,0,W,H).data;cv.width=cv.height=1;
+    say('מאתר קירות…');await pause();
+    const g=new Uint8Array(W*H);for(let i=0,j=0;j<W*H;i+=4,j++){const r=D[i],gg=D[i+1],b=D[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);g[j]=mx-mn<30&&mn>=120&&mx<=232?1:0}
+    const I=isoInt(g,W,H),R=Math.round(.06/MPX),T=.16;let m=new Uint8Array(W*H);
+    for(let y=0;y<H;y++)for(let x=0;x<W;x++)m[y*W+x]=isoBox(I,W,H,x-R,y-R,x+R+1,y+R+1)/((2*R+1)**2)>T?1:0;
+    m=isoMorph(isoMorph(m,W,H,3,0),W,H,3,1);
+    const R2=isoMaskModel(m,W,H,MPX,[0,0]);if(!best||R2.area>best.area)best=R2}
+  if(!best||!best.walls.length)throw new Error('לא נמצאו קירות בתוכנית – צריך תוכנית אדריכלות בקנ"מ 1:50 עם קירות מקווקווים');
+  say('בונה את המודל…');
+  return {M:{v:1,walls:best.walls,floor:best.floor,balc:[],rail:[],rooms:[],pts:[],plb:[],pipes:[],src:name||'תוכנית אדריכלות',made:today()},area:best.area}}
+
 /* the viewer: rotate, zoom, layers, tap a point for its details */
 async function isoOpen(M,title){await isoPrep(M);const d=$('#isoD'),cv=$('#isoC'),tip=$('#isoTip');$('#isoT').textContent=title;
   const st={az:isoAz(M),el:38,zoom:1,panX:0,panY:0,wall:'cut',lay:{light:1,sock:1,plumb:1,names:1}};let hits=[],W=0,H=0;
