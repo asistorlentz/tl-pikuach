@@ -1004,7 +1004,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=112;
+const APPV=113;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1825,7 +1825,7 @@ function vProject(){
     <div class="blist">${(P.blds||[]).map((b,i)=>`<div class="brow" data-bi="${i}"><span class="bnum">${i+1}</span><input data-bn aria-label="שם בניין ${i+1}" placeholder="שם הבניין" value="${esc(b.name)}">${(P.blds||[]).length>2?`<button class="btn ic x" data-bdel="${i}" aria-label="הסר בניין" title="הסר">✕</button>`:''}</div>`).join('')}</div>
     <button class="btn sm" id="addBld">+ בניין</button>`:''}
    <div class="grid2"><label class="f">יזם<input data-k="developer" value="${esc(P.developer)}"></label><label class="f">קבלן מבצע<input data-k="contractor" value="${esc(P.contractor||'')}"></label></div>
-   <label class="sw"><input type="checkbox" data-nonews${P.noNews?'':' checked'}>עמוד "מה חדש בט.ל" בסוף הדוח החודשי</label>`)}
+   <label class="sw"><input type="checkbox" data-nonews${P.noNews?'':' checked'}>עמוד "מה חדש בט.ל הנדסה החודש" בסוף הדוחות</label>`)}
   ${SEC('sched','🗓️','לוחות זמנים',[P.start?'התחלה '+dShort(P.start):'',P.endPlanned?'סיום '+dShort(P.endPlanned):'',P.schedule?'יש קובץ':''].filter(Boolean).join(' · '),`
    <div class="grid2"><label class="f">תחילת העבודות<input type="date" data-k="start" value="${esc(P.start)}"></label><label class="f">משך לפי ההסכם (חודשים)<input inputmode="numeric" data-k="duration" value="${esc(P.duration)}"></label></div>
    <label class="f">סיום לפי לו"ז היזם<input type="date" data-k="endPlanned" value="${esc(P.endPlanned)}"></label>
@@ -2807,8 +2807,9 @@ function hdRect(img,D){if(!img)return null;const r=img.naturalWidth/img.naturalH
    One agent-friendly data model: settings/news = {months:{'YYYY-MM':{items:[{id,kind,url,title,text,img,off}]}}};
    look: settings/design.news = {on,title,sub,accent,cover}; brand brief for a future design/content agent: settings/design.brand = {voice,audience,edge} ---------- */
 const NKIND={facebook:['פייסבוק','#1877F2','לצפייה בפוסט בפייסבוק'],instagram:['אינסטגרם','#C13584','לצפייה באינסטגרם'],youtube:['יוטיוב','#D62A20','לצפייה בסרטון'],tiktok:['טיקטוק','#111111','לצפייה בסרטון'],linkedin:['לינקדאין','#0A66C2','לצפייה בלינקדאין'],video:['סרטון','#37474F','לצפייה בסרטון'],article:['מאמר','#2E7D32','לקריאת המאמר'],press:['כתבה','#6A4C93','לקריאת הכתבה'],web:['אתר','#546E7A','למעבר לאתר'],image:['תמונה','#8D6E63','']};
-const NEWS0=()=>({on:true,title:'מה חדש בט.ל הנדסה',sub:'',accent:'#1c6fb5',cover:true});
-const newsD=()=>{const n={...NEWS0(),...(des().news||{})};if(!/^#[0-9a-f]{6}$/i.test(n.accent||''))n.accent='#1c6fb5';return n};
+const NEWS0=()=>({on:true,inHo:true,title:'מה חדש בט.ל הנדסה החודש',sub:'',accent:'#1c6fb5',cover:true});
+const NEWS_OLD_T=/^מה חדש בט\.ל( הנדסה)?$/;
+const newsD=()=>{const n={...NEWS0(),...(des().news||{})};if(NEWS_OLD_T.test((n.title||'').trim()))n.title='מה חדש בט.ל הנדסה החודש';if(!/^#[0-9a-f]{6}$/i.test(n.accent||''))n.accent='#1c6fb5';return n};
 const nUrl=u=>{u=String(u||'').trim();if(!u)return'';if(!/^https?:\/\//i.test(u))u='https://'+u;try{const x=new URL(u);return /^https?:$/.test(x.protocol)&&x.hostname.includes('.')?x.href:''}catch(_){return''}};
 const nKind=u=>{let h='';try{h=new URL(nUrl(u)).hostname}catch(_){}return /facebook\.com|fb\.watch|fb\.me/.test(h)?'facebook':/instagram\.com/.test(h)?'instagram':/youtube\.com|youtu\.be/.test(h)?'youtube':/tiktok\.com/.test(h)?'tiktok':/linkedin\.com/.test(h)?'linkedin':/vimeo\.com/.test(h)?'video':h?'web':'image'};
 const nReal=x=>!x.off&&!!((x.title||'').trim()||x.img||nUrl(x.url));
@@ -2851,8 +2852,8 @@ function newsBlock(L,ND,m){
   return{h,draw,back,links:pos.filter(p=>p.c.url).map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,url:p.c.url}))};
 }
 function vDesign(){
-  const DK=S.desK||'',ON=k=>!DK||k==='gen'||k==='agent'||(DK==='m'?k==='mon'||k==='news':k==='ho');
-  const D=clone(des());D.news={...NEWS0(),...(D.news||{})};D.brand=D.brand||{};const ND=D.news,BR=D.brand;
+  const DK=S.desK||'',ON=k=>!DK||k==='gen'||k==='agent'||(DK==='m'?k==='mon'||k==='news':k==='ho'||k==='news');
+  const D=clone(des());D.news={...NEWS0(),...(D.news||{})};if(NEWS_OLD_T.test((D.news.title||'').trim()))D.news.title='מה חדש בט.ל הנדסה החודש';D.brand=D.brand||{};const ND=D.news,BR=D.brand;
   const N=clone(S.news||{});N.months=N.months||{};const NM=S.newsM||S.month||today().slice(0,7);S.newsM=NM;N.months[NM]=N.months[NM]||{items:[]};const NI=N.months[NM].items;
   S.nOpen=S.nOpen||new Set();const OP=S.dOpen===undefined?null:S.dOpen;
   const CLR=(attr,v,lab)=>`<label class="sw">${lab}<input type="color" ${attr} value="${esc(v)}"></label>`;
@@ -2883,9 +2884,9 @@ function vDesign(){
    ${PRV('gprev')}<button class="btn x sm" id="dReset" style="margin-top:4px">איפוס לעיצוב ברירת המחדל</button>`)}
   ${!ON('mon')?'':SEC('mon','🗓️','דוח חודשי','כותרות הדוח',`<p class="note" style="margin:0">טקסט ריק = הכותרת לא תודפס.</p>${trows('','הטקסט נקבע לפי פרטי הדירה')}${PRV('mprev')}`)}
   ${!ON('ho')?'':SEC('ho','🔑','דוח טרום מסירה / מסירה','כותרות הדוח',`<p class="note" style="margin:0">כותרות שהטקסט שלהן נקבע בכל דוח – כאן קובעים רק את העיצוב.</p>${trows('h','הטקסט נקבע בכל דוח')}${PRV('hprev')}`)}
-  ${!ON('news')?'':SEC('news','📣','מה חדש בט.ל',ND.on?(nReady?`${mName(NM)}: ${nReady} ${nReady===1?'פריט':'פריטים'}`:`אין פריטים ב${mName(NM)}`):'כבוי',`
-   <p class="note" style="margin:0">חצי עמוד סמלי בסוף הדוח החודשי, עם כפתור קפיצה מעמוד השער. בחודש בלי פריטים – לא מופיע.</p>
-   <div class="drow"><label class="sw"><input type="checkbox" data-nd="on"${ND.on?' checked':''}>פעיל</label><label class="sw"><input type="checkbox" data-nd="cover"${ND.cover?' checked':''}>כפתור בעמוד השער</label>${CLR('data-nd="accent"',ND.accent,'צבע')}</div>
+  ${!ON('news')?'':SEC('news','📣','מה חדש בט.ל הנדסה החודש',ND.on?(nReady?`${mName(NM)}: ${nReady} ${nReady===1?'פריט':'פריטים'}`:`אין פריטים ב${mName(NM)}`):'כבוי',`
+   <p class="note" style="margin:0">חצי עמוד סמלי בסוף הדוח החודשי (עם כפתור קפיצה מעמוד השער) ובסוף דוחות טרום מסירה / מסירה. בחודש בלי פריטים – לא מופיע; בדוחות המסירה מופיעים הפריטים של החודש האחרון שיש בו פריטים.</p>
+   <div class="drow"><label class="sw"><input type="checkbox" data-nd="on"${ND.on?' checked':''}>פעיל</label><label class="sw"><input type="checkbox" data-nd="cover"${ND.cover?' checked':''}>כפתור בעמוד השער</label><label class="sw"><input type="checkbox" data-nd="inHo"${ND.inHo!==false?' checked':''}>גם בדוחות דירות ושטחים משותפים</label>${CLR('data-nd="accent"',ND.accent,'צבע')}</div>
    <div class="grid2"><label class="f">כותרת<input data-nd="title" value="${esc(ND.title)}"></label><label class="f">שורת סיום<input data-nd="sub" placeholder="לא חובה" value="${esc(ND.sub)}"></label></div>
    <div class="nmon"><button class="btn ic" data-nm="-1" aria-label="חודש קודם">›</button><b>${esc(mName(NM))}</b><button class="btn ic" data-nm="1" aria-label="חודש הבא">‹</button><input type="month" id="newsM" aria-label="בחר חודש" value="${NM}"></div>
    ${NI.map(nItem).join('')||'<p class="note" style="margin:0">עוד אין פריטים לחודש הזה.</p>'}
@@ -3406,6 +3407,10 @@ function layout(I){
           y+=8})})}};
     if(I.flt){newPage();text('הדוח כולל רק: '+I.flt,XR,y+16,13,700,{color:'#0a47a9'});y+=24}
     finds(I.groups,0);for(const l of isoLks)if(fpg[l.n]!=null)l.to=fpg[l.n];if(I.mgroups&&I.mgroups.length)finds(I.mgroups,SRC2(I.ho.kind));
+    /* company news at the end, as in the monthly report */
+    if(I.news&&I.news.length){const B=newsBlock(I.news,newsD(),I.newsM);
+      if(y>TOP+1&&y+40+B.h<=BOT){y+=18;const yy=y;ops.push(c=>{c.fillStyle='#e3e7ec';c.fillRect(XL,yy,XR-XL,1)});y+=22}else newPage();
+      const y0=y;ops.push(c=>B.draw(c,y0));B.links.forEach(l=>ops.lk.push({...l,y:l.y+y0}));ops.lk.push({...B.back,y:B.back.y+y0,to:0});y+=B.h}
     return pages}
   /* 1. cover – a friendly banner at the very top that jumps to the company news at the end of the report */
   if(I.news&&I.news.length&&newsD().cover){const A=newsD().accent,h=38,yy=y;
@@ -3544,7 +3549,8 @@ async function hoInput(){
   const [render,hd]=await Promise.all([loadImg(hoRender(R)),loadImg(des().header)]);
   /* the apartment's approved model, above the general notes */
   let iso=null,isoN=0;{const PL=hoPlan(R);if(hoPlanOn(R,PL)){const mk=hoMarks(R,groups);iso=await hoPlanShot(PL,mk,694,250);isoN=mk.marks.length}}
-  return {ho:R,P,render,hd,groups,mgroups,notes,iso,isoN,flt};
+  let news=[],newsM='';{const ND=newsD();if(ND.on&&ND.inHo!==false&&!(P&&P.noNews)){const m=(tourDate(R,true)||today()).slice(0,7),ms=Object.keys(((S.news||{}).months)||{}).filter(x=>x<=m&&newsOf(x).some(nReal)).sort();if(ms.length){newsM=ms[ms.length-1];news=await newsLoad(newsOf(newsM))}}}
+  return {ho:R,P,render,hd,groups,mgroups,notes,iso,isoN,flt,news,newsM};
 }
 async function reportInput(){
   if(S.sel)return selInput();
