@@ -945,7 +945,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=89;
+const APPV=90;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2465,10 +2465,10 @@ function trendItems(){const out=[];
 /* ---------- filter by location and trade, and a report of just the selection.
    Opened from: site documentation (building / location / trade), apartment documentation (apartments / location / trade)
    and the findings of apartment handover reports (building / apartments / source / location / trade), each with multi-select. */
-const TRM={site:{t:'תיעוד אתר ושטחים משותפים',f:x=>x.k==='m'&&x.sub!=='apt',dims:['b','l','t']},
-  apt:{t:'דירות – תיעוד',f:x=>x.k==='m'&&x.sub==='apt',dims:['a','l','t']},
+const TRM={site:{t:'תיעוד אתר ושטחים משותפים',f:x=>x.k==='m'&&x.sub!=='apt',dims:['b','m','l','t']},
+  apt:{t:'דירות – תיעוד',f:x=>x.k==='m'&&x.sub==='apt',dims:['a','m','l','t']},
   ha:{t:'ליקויים – דוחות טרום מסירה / מסירה של דירות',f:x=>x.k==='ha',dims:['b','a','s','l','t']}};
-const TRD={b:['בניין',x=>x.bld?bldName(x.bld):''],a:['דירה',x=>x.apt],s:['מקור',x=>x.s2==='tenant'?'הערות דייר':'ליקויי מפקח'],l:['מיקום',x=>x.loc||'ללא מיקום'],t:['מלאכה',x=>x.topic||'ללא נושא']};
+const TRD={m:['תקופה',x=>(x.date||'').slice(0,7)],b:['בניין',x=>x.bld?bldName(x.bld):''],a:['דירה',x=>x.apt],s:['מקור',x=>x.s2==='tenant'?'הערות דייר':'ליקויי מפקח'],l:['מיקום',x=>x.loc||'ללא מיקום'],t:['מלאכה',x=>x.topic||'ללא נושא']};
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-trgo]');if(!b)return;ev.preventDefault();flush();
   S.tr=S.tr||{};const m=b.dataset.trgo;S.tr.mode=m;S.tr.from=location.hash||'#home';S.tr.sel=S.tr.sel||{};
   if(b.dataset.tra){S.tr.sel[m]={...(S.tr.sel[m]||{}),a:[b.dataset.tra]}}
@@ -2482,7 +2482,7 @@ function vTrends(){
   const L=base.filter(x=>pass(x)).sort((a,b)=>String(a.apt||'~').localeCompare(String(b.apt||'~'),undefined,{numeric:true})||(a.loc||'').localeCompare(b.loc||'','he')||b.date.localeCompare(a.date));
   const opts=d=>{const c=new Map();for(const x of base)if(pass(x,d)){const v=val(d,x);if(v)c.set(v,(c.get(v)||0)+1)}for(const v of sel[d]||[])if(!c.has(v))c.set(v,0);
     return [...c.entries()].sort((a,b)=>d==='a'?a[0].localeCompare(b[0],undefined,{numeric:true}):(b[1]-a[1])||a[0].localeCompare(b[0],'he'))};
-  const lab=(d,v)=>d==='a'?'דירה '+v:v;
+  const lab=(d,v)=>d==='a'?'דירה '+v:d==='m'?mName(v):v;
   const sub=dims.filter(d=>(sel[d]||[]).length).map(d=>`${TRD[d][0]}: ${sel[d].map(v=>lab(d,v)).join(', ')}`).join(' · ');
   $('#main').innerHTML=`<p style="margin:0"><a href="${esc(F.from||'#home')}">‹ חזרה</a></p><h1>סינון לפי מיקום ומלאכה</h1>
   <p class="note">${esc(Mo.t)} · ${esc(proj().address||'')}. בוחרים בכל שורה פריט אחד או כמה. הדוח יכלול רק את השורות שנבחרו.</p>
@@ -2509,15 +2509,15 @@ function vTrends(){
    and while anything is ticked the page shows just the matching rows with "report from the selection" */
 function trPanel(mode,preA){S.tr=S.tr||{};const F=S.tr;F.sel=F.sel||{};F.open=F.open||{};F.qm=F.qm||{};
   const sel=F.sel[mode]=F.sel[mode]||{},Mo=TRM[mode],dims=Mo.dims.filter(d=>d!=='b'||blds()),q=F.qm[mode]||'';
-  const val=(d,x)=>TRD[d][1](x)||'',lab=(d,v)=>d==='a'?'דירה '+v+(v===preA?' (זו)':''):v;
+  const val=(d,x)=>TRD[d][1](x)||'',lab=(d,v)=>d==='a'?'דירה '+v+(v===preA?' (זו)':''):d==='m'?mName(v):v;
   const base=trendItems().filter(Mo.f).filter(x=>!q||(x.text+' '+x.where+' '+x.topic).includes(q));
   const scope=x=>!preA||!dims.includes('a')||(sel.a||[]).length||x.apt===preA;   // nothing ticked under "apartment": this apartment
   const pass=(x,skip)=>(skip==='a'||scope(x))&&dims.every(d=>d===skip||!(sel[d]&&sel[d].length)||sel[d].includes(val(d,x)));
   const on=dims.some(d=>(sel[d]||[]).length&&!(d==='a'&&sel.a.length===1&&sel.a[0]===preA))||!!q;
   const L=on?base.filter(x=>pass(x)).sort((a,b)=>String(a.apt||'~').localeCompare(String(b.apt||'~'),undefined,{numeric:true})||(a.loc||'').localeCompare(b.loc||'','he')||b.date.localeCompare(a.date)):[];
   const opts=d=>{const c=new Map();for(const x of base)if(pass(x,d)){const v=val(d,x);if(v)c.set(v,(c.get(v)||0)+1)}for(const v of sel[d]||[])if(!c.has(v))c.set(v,0);
-    return [...c.entries()].sort((a,b)=>d==='a'?a[0].localeCompare(b[0],undefined,{numeric:true}):(b[1]-a[1])||a[0].localeCompare(b[0],'he'))};
-  const sum=dims.filter(d=>(sel[d]||[]).length).map(d=>`${TRD[d][0]}: ${sel[d].map(v=>d==='a'?v:v).join(', ')}`).join(' · ');
+    return [...c.entries()].sort((a,b)=>d==='a'?a[0].localeCompare(b[0],undefined,{numeric:true}):d==='m'?b[0].localeCompare(a[0]):(b[1]-a[1])||a[0].localeCompare(b[0],'he'))};
+  const sum=dims.filter(d=>(sel[d]||[]).length).map(d=>`${TRD[d][0]}: ${sel[d].map(v=>d==='m'?mName(v):v).join(', ')}`).join(' · ');
   const op=!!F.open[mode];
   return `<div class="trp card${op?' open':''}" data-trmode="${mode}" data-tra="${esc(preA||'')}" data-on="${on?1:''}">
    <button class="trph" data-trtog aria-expanded="${op}"><span>🔎</span><b>סינון: ${dims.map(d=>TRD[d][0]).join(' · ')}</b><small>${on?esc(sum||'חיפוש')+` · ${L.length} שורות`:'הכל'}</small><i>${op?'▴':'▾'}</i></button>
