@@ -256,6 +256,11 @@ details.fx[open]>summary::before{transform:rotate(-45deg)}
 .savebtn.wait{border-color:#d08a1a;background:#fde7c8;color:#8a4b00}.savebtn.busy{opacity:.8}.savebtn.bad{border-color:#c8102e;background:#fbd5d0;color:#8a0c1f}
 dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);max-width:340px}
 dialog::backdrop{background:#0007}
+#isoD{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:10px;border-radius:0;display:none;flex-direction:column}#isoD[open]{display:flex}
+.isoh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}.isob{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px}.isob .on{background:var(--ink);color:#fff;border-color:var(--ink)}.isos{width:1px;background:var(--line);margin:0 2px}
+.isow{position:relative;flex:1;min-height:0}#isoC{width:100%;height:100%;display:block;touch-action:none;border-radius:10px}
+#isoTip{position:absolute;transform:translate(-50%,-135%);background:#1d2a33ee;color:#fff;font-size:13px;padding:5px 9px;border-radius:8px;white-space:nowrap;pointer-events:none}
+.isoc canvas{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
 .srow,.prow{display:grid;grid-template-columns:36px minmax(0,1fr) 130px 150px auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);background:var(--card)}
 .prow{grid-template-columns:36px 150px 130px minmax(0,1fr) minmax(0,1.4fr) auto}
 .acts{display:flex;gap:4px}.acts .btn{padding:8px 10px}
@@ -538,6 +543,9 @@ dialog{border-radius:14px}
 <dialog id="topD" aria-label="בחירת נושא"><div class="tph"><b>נושא</b><button class="btn" id="topX">ביטול</button></div><input id="topQ" type="search" placeholder="חיפוש או נושא חדש…" autocomplete="off" aria-label="חיפוש נושא"><div id="topL" class="tpl" role="listbox"></div></dialog>
 <dialog id="txtD" aria-labelledby="txtL"><label class="f" id="txtL">טקסט לסימון על התמונה<input id="txtI" autocomplete="off"></label><div class="row" style="margin-top:10px"><button class="btn p" id="txtY">הוסף</button><button class="btn" id="txtN">ביטול</button></div></dialog>
 <dialog id="lb" aria-label="תמונה בגודל מלא"><button class="btn" id="lbX" aria-label="סגור">✕ סגור</button><img id="lbI" alt=""><video id="lbV" controls playsinline hidden></video><p id="lbC"></p></dialog>
+<dialog id="isoD" aria-labelledby="isoT"><div class="isoh"><b id="isoT"></b><button class="btn" id="isoX" aria-label="סגור">✕ סגור</button></div>
+<div class="isob"><button class="btn sm" data-iv="ne">זווית 1</button><button class="btn sm" data-iv="ne2">זווית 2</button><button class="btn sm" data-iv="top">מבט על</button><span class="isos"></span><button class="btn sm" data-iw="cut">קירות חתוכים</button><button class="btn sm" data-iw="full">מלאים</button><button class="btn sm" data-iw="ghost">שקופים</button><span class="isos"></span><button class="btn sm" data-il="light">💡 תאורה</button><button class="btn sm" data-il="sock">🔌 שקעים ומפסקים</button><button class="btn sm" data-il="plumb">🚰 אינסטלציה</button><button class="btn sm" data-il="names">שמות חדרים</button></div>
+<div class="isow"><canvas id="isoC"></canvas><div id="isoTip" hidden></div></div><p class="note" style="margin:6px 0 0">גרירה – סיבוב · צביטה/גלגלת – זום · נגיעה בנקודה – פרטים. להמחשה בלבד, הקובע הוא התוכנית החתומה.</p></dialog>
 <dialog id="pick" aria-labelledby="pickT"><div class="calh"><b id="pickT">איזה דוח?</b><button class="btn" id="pickX" aria-label="סגור">✕</button></div><p class="note" id="pickP" style="margin:0 0 10px"></p><div id="pickB"></div></dialog>
 <dialog id="delD" aria-labelledby="delT"><p id="delT" style="font-weight:700"></p><label class="f">לאישור, כתוב את המילה <b>מחיקה</b><input id="delI" autocomplete="off"></label>
  <div class="row" style="margin-top:12px"><button class="btn x" id="delY" disabled style="border:1px solid var(--red)">מחק לצמיתות</button><button class="btn" id="delN">ביטול</button></div></dialog>
@@ -919,7 +927,7 @@ function drawHeader(home){
   $('#hSub').textContent=home?'בחר פרויקט או פתח חדש':'‹ כל הפרויקטים';
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=81;
+const APPV=82;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1396,11 +1404,18 @@ function vApts(){
       <span class="fadd">+ תמונה / PDF</span><input type="file" hidden multiple accept="image/*,application/pdf"></div>
      <div class="acts"><button class="btn" data-pact="dup">שכפל</button><button class="btn x" data-pact="del">מחק</button></div></div>`}).join('')}</div>
    <div class="drow" style="justify-content:space-between;margin-top:8px"><button class="btn" data-addplan="${i}">+ הוסף תוכנית</button><button class="btn x" data-delapt="${i}">מחק דירה</button></div>
+   ${(()=>{const IM=isoOf(a);return `<h2 style="font-size:16px">מודל איזומטרי והדמיות</h2>${IM?`<div class="isoc"><canvas width="694" height="225" data-isopv="${i}" aria-label="הדמיית הדירה – פתיחת המודל"></canvas>
+    <label class="sw" style="margin:8px 0"><input type="checkbox" data-isook${IM.ok?' checked':''}>אושר – נכנס לדוח</label>
+    <div class="drow"><button class="btn sm" data-isoopen>פתח מודל</button><button class="btn sm x" data-isodel>הסר מודל</button></div>
+    <p class="note">נבנה מ: ${esc(IM.src||'תוכניות הדירה')}${IM.made?' · '+esc(IM.made):''}. בודקים מול התוכניות לפני האישור.</p></div>`:`<p class="note">אין עדיין מודל לדירה. כשיש – הדוח מציג עמוד אחד עם הדמיות אדריכלות, חשמל ואינסטלציה וקישורים לתוכניות החתומות.</p>`}
+    <div class="fz" tabindex="0" role="button" data-z="iso:${i}" style="margin-top:6px"><span class="fadd">${IM?'החלפת מודל':'ייבוא מודל'} (קובץ JSON)</span><input type="file" hidden accept=".json,application/json"></div>`})()}
   </details>`:'').join('')}
   <datalist id="planNames">${[...PLANS,'קונסטרוקציה','גז','חבילת תוכניות מלאה'].map(n=>`<option>${n}</option>`).join('')}</datalist>
   <button class="btn p" id="addApt">+ הוסף דירה</button>`;
   const M=$('#main');
+  M.querySelectorAll('canvas[data-isopv]').forEach(cv=>{const IM=isoOf(L[+cv.dataset.isopv]);if(!IM)return;const c=cv.getContext('2d');cv.width=1388;cv.height=450;c.scale(2,2);const V=ISOV.arch;isoDraw(c,694,225,IM,{az:isoAz(IM),el:38,wall:'cut',lay:V.lay,ff:V.ff,fb:V.fb,margin:8})});
   M.oninput=ev=>{const t=ev.target,c=t.closest('[data-i]');if(!c)return;const a=L[+c.dataset.i];
+    if(t.dataset.isook!=null){const map={...isoAll()},k=isoKey(a);if(map[k]){map[k]={...map[k],ok:t.checked};isoSave(map);toast(t.checked?'המודל אושר – ייכנס לדוח ✓':'המודל לא ייכנס לדוח')}return}
     if(t.dataset.aon!=null){a.off=!t.checked;if(!a.off)delete a.off;const sm=c.querySelector('summary'),b=sm.querySelector('.aoff');if(a.off&&!b)sm.insertBefore(Object.assign(document.createElement('span'),{className:'aoff',textContent:'לא בדוח'}),sm.childNodes[2]||null);if(!a.off&&b)b.remove();toast(a.off?`דירה ${a.num} לא תופיע בדוח החודשי`:`דירה ${a.num} תופיע בדוח החודשי`)}
     if(t.dataset.k==='owners')ownSync(a.num,a.owners,t.value,'apts',null,false,a.bld);
     if(t.dataset.k)a[t.dataset.k]=t.value;if(t.dataset.p)a.plans[+t.closest('[data-j]').dataset.j][t.dataset.p]=t.value;S.meta[vkey('apts')]={list:L};later('apts',save)};
@@ -1419,6 +1434,8 @@ function vApts(){
       for(const m of laterVers('apts')){const o=clone(S.meta[vkey('apts',m)]||{});o.list=(o.list||[]).filter(x=>!(String(x.num).trim()===num&&ebld(x,B)===ebld(a,B)));await saveMeta('apts',o,m)}
       const ten=((S.meta.contacts||{}).tenants||[]).filter(x=>String(x.apt||'').trim()===num).length;
       S.openApt=-1;vApts();toast(`דירה ${num} נמחקה`+(ten?` · ברשימת הדיירים (ניהול פרויקט) נשארו ${ten} שורות של הדירה`:''));return}
+    if(t.closest('[data-isoopen],canvas[data-isopv]')){const IM=isoOf(a);if(IM)isoOpen(IM,`דירה ${a.num}`+(B?` · ${bldName(ebld(a,B))}`:''));return}
+    if(t.closest('[data-isodel]')){if(!await askDel(`להסיר את המודל של דירה ${a.num}? ההדמיות לא יופיעו יותר בדוח – הקלד "מחיקה" לאישור.`))return;const map={...isoAll()};delete map[isoKey(a)];await isoSave(map);toast('המודל הוסר');vApts();return}
     const ap=t.closest('[data-addplan]');if(ap){flush();a.plans.push({name:'',status:'',note:'',files:[]});save();vApts();return}
     const rf=t.closest('[data-rmf]');if(rf){const[j,k]=rf.dataset.rmf.split(':').map(Number);flush();a.plans[j].files.splice(k,1);save();vApts();return}
     const ri=t.closest('[data-rmimg]');if(ri){flush();a.plans[+ri.dataset.rmimg].img=null;save();vApts();return}
@@ -1434,6 +1451,7 @@ function vApts(){
     save();vApts()});
   zones(M,async(z,files)=>{
     if(z==='map'){toast('מעלה…');try{const r=await storeFile(files[0],2400);if(r.type!=='image')throw new Error('כאן צריך תמונה');await saveMeta('project',{...proj(),map:r.src});toast('נשמר ✓');vApts()}catch(e){toast(e&&e.message||'ההעלאה נכשלה')}return}
+    if(z.startsWith('iso:')){const a=L[+z.split(':')[1]];try{const IM=isoCheck(JSON.parse(await files[0].text()));const map={...isoAll()};IM.ok=false;map[isoKey(a)]=IM;await isoSave(map);toast('המודל נטען ✓ – בודקים ומאשרים לפני שהוא נכנס לדוח');S.openApt=+z.split(':')[1];vApts()}catch(e){toast(e instanceof SyntaxError?'זה לא קובץ JSON תקין':e.message)}return}
     const[,i,j]=z.split(':').map(Number);flush();const p=L[i].plans[j];p.files=p.files||[];
     toast(files.length>1?`מעלה ${files.length} קבצים…`:'מעלה…');let ok=0;
     for(const f of files){try{p.files.push(await storeFile(f,3200));ok++}catch(e){toast(e&&e.message||'ההעלאה נכשלה')}}
@@ -2717,6 +2735,93 @@ function drawImg(c,img,x,y,w,h,contain){
 }
 const FILL={'לטיפול':['#c8102e','#fff'],'לא תקין':['#e3241b','#fff'],'הערה':['#f28c1a','#fff'],'תקין':['#7fb236','#111'],'בוצע':['#7fb236','#111'],'בתהליך':['#0a47a9','#fff'],'טרם החל':['#cfd6dc','#111'],'התקבל':['#7fb236','#111'],'חסר':['#f4b9b2','#111']};
 
+/* ---------- isometric apartment model ("דירות – פרטים"): walls, electrical and plumbing points, in metres.
+   Built from the architect's plans (offline for now) and imported as JSON; drawn on a canvas for the report page and the viewer.
+   Stored in the unversioned meta doc "iso": {map:{"building|apt":model}}; model.ok = approved by the inspector for the report. */
+const ISOC={light:'#f0a020',sock:'#d8452f',sw:'#7b4fd6',panel:'#1d2a33',dr:'#2f6fd8',wa:'#14a3c7',gas:'#e3b500'};
+const ISOV={arch:{lay:{names:1},ff:'#f3eee6',fb:'#e7e1d6',wa:1},elec:{lay:{light:1,sock:1},ff:'#fbf3e2',fb:'#f2e8d4',wa:.55},plmb:{lay:{plumb:1},ff:'#e9f3f8',fb:'#dbe9f0',wa:.55}};
+const ISOT=[['arch','אדריכלות','#8a7b62'],['elec','חשמל','#d9820c'],['plmb','אינסטלציה','#2f6fd8']];
+const isoAll=()=>(S.meta.iso||{map:{}}).map||{};
+const isoKey=a=>(ebld(a)||'')+'|'+String(a.num).trim();
+const isoOf=a=>isoAll()[isoKey(a)]||null;
+const isoSave=map=>saveMeta('iso',{map});
+const planCat=n=>/אדריכל/.test(n||'')?'arch':/חשמל/.test(n||'')?'elec':/אינסטל/.test(n||'')?'plmb':'';
+function isoCheck(M){const num=v=>typeof v==='number'&&isFinite(v),pt=p=>Array.isArray(p)&&num(p[0])&&num(p[1]),ring=r=>Array.isArray(r)&&r.length>2&&r.every(pt);
+  if(!M||!Array.isArray(M.walls)||!M.walls.length||!M.walls.every(w=>w&&ring(w.o)&&(w.h||[]).every(ring)))throw new Error('קובץ המודל לא תקין (חסרים קירות)');
+  const str=v=>String(v==null?'':v).slice(0,120);
+  return{v:1,walls:M.walls.map(w=>({o:w.o,h:w.h||[]})),floor:ring(M.floor)?M.floor:[],balc:ring(M.balc)?M.balc:[],rail:(M.rail||[]).filter(pt),
+    rooms:(M.rooms||[]).filter(r=>num(r[1])&&num(r[2])).map(r=>[str(r[0]),r[1],r[2]]),
+    pts:(M.pts||[]).filter(p=>pt(p)&&num(p[2])&&ISOC[p[3]]).map(p=>[p[0],p[1],p[2],p[3],str(p[4])]),
+    plb:(M.plb||[]).filter(p=>pt(p)&&ISOC[p[2]]).map(p=>[p[0],p[1],p[2],str(p[3])]),
+    pipes:(M.pipes||[]).filter(p=>ISOC[p[0]]&&Array.isArray(p[1])&&p[1].every(pt)),src:str(M.src),made:str(M.made)}}
+function isoDraw(c,W,H,M,o){
+  const a=o.az*Math.PI/180,e=o.el*Math.PI/180,ca=Math.cos(a),sa=Math.sin(a),se=Math.sin(e),ce=Math.cos(e);
+  const lay=o.lay||{},HW=o.wall==='full'?2.65:1.05,al=o.wall==='ghost'?.28:(o.wa||1),hits=[];
+  const raw=(x,y,z)=>{const xr=x*ca-y*sa,yr=x*sa+y*ca;return[xr,-(yr*se+z*ce),-yr*ce+z*se]};
+  const lz=h=>o.wall==='full'?h:Math.min(h,HW+.9);
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;const ext=(x,y,z)=>{const q=raw(x,y,z);x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1])};
+  for(const p of[...M.walls.flatMap(w=>w.o),...M.floor,...M.balc])for(const z of[0,HW])ext(p[0],p[1],z);
+  if(lay.light||lay.sock)for(const p of M.pts)ext(p[0],p[1],p[3]==='light'?lz(p[2]):p[2]);
+  const mg=o.margin==null?14:o.margin,s=Math.min((W-2*mg)/(x1-x0||1),(H-2*mg)/(y1-y0||1))*(o.zoom||1);
+  const ox=W/2-(x0+x1)/2*s+(o.panX||0),oy=H/2-(y0+y1)/2*s+(o.panY||0);
+  const prj=(x,y,z)=>{const q=raw(x,y,z);return[ox+q[0]*s,oy+q[1]*s,q[2]]};
+  const path=(pts,z)=>{c.beginPath();pts.forEach((p,i)=>{const q=prj(p[0],p[1],z);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])});c.closePath()};
+  c.save();c.fillStyle=o.bg||'#fff';c.fillRect(0,0,W,H);
+  if(M.balc.length){path(M.balc,-.04);c.fillStyle=o.fb||'#e7e1d6';c.fill();c.strokeStyle='#cfc7b8';c.lineWidth=1;c.stroke()}
+  if(M.floor.length){path(M.floor,0);c.fillStyle=o.ff||'#f3eee6';c.fill();c.strokeStyle='#d9d2c6';c.lineWidth=1;c.stroke()}
+  if(lay.plumb)for(const[k,pp]of M.pipes){c.beginPath();pp.forEach((p,i)=>{const q=prj(p[0],p[1],.02);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])});
+    c.strokeStyle=ISOC[k];c.lineWidth=Math.max(1.6,s*(k==='dr'?.085:.06));c.setLineDash(k==='wa'?[6,4]:[]);c.lineCap='round';c.stroke();c.setLineDash([])}
+  const items=[],shade=(nx,ny)=>{const d=Math.max(0,nx*Math.cos(a+.9)+ny*Math.sin(a+.9)),v=Math.round(186+d*34);return`rgb(${v},${v+2},${v+5})`};
+  const face=(p0,p1,z0,z1,fill,stroke)=>{const m=prj((p0[0]+p1[0])/2,(p0[1]+p1[1])/2,(z0+z1)/2);items.push({d:m[2],f:()=>{c.beginPath();[[p0,z0],[p1,z0],[p1,z1],[p0,z1]].forEach(([p,z],k)=>{const q=prj(p[0],p[1],z);k?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])});c.closePath();fill();stroke&&stroke()}})};
+  const seg=(a0,b0,fn)=>{const L=Math.hypot(b0[0]-a0[0],b0[1]-a0[1]);if(L<.005)return;const n=Math.max(1,Math.ceil(L/.4));for(let j=0;j<n;j++)fn([a0[0]+(b0[0]-a0[0])*j/n,a0[1]+(b0[1]-a0[1])*j/n],[a0[0]+(b0[0]-a0[0])*(j+1)/n,a0[1]+(b0[1]-a0[1])*(j+1)/n],L)};
+  const wall=r=>r.forEach((p,i)=>{const q=r[(i+1)%r.length],L=Math.hypot(q[0]-p[0],q[1]-p[1])||1,col=shade((q[1]-p[1])/L,-(q[0]-p[0])/L);
+    seg(p,q,(u,v)=>face(u,v,0,HW,()=>{c.globalAlpha=al;c.fillStyle=col;c.fill();c.strokeStyle=col;c.lineWidth=.6;c.stroke();c.globalAlpha=1}))});
+  M.walls.forEach(w=>{wall(w.o);w.h.forEach(wall)});
+  for(let i=0;i<M.rail.length-1;i++)seg(M.rail[i],M.rail[i+1],(u,v)=>face(u,v,-.04,1.1,()=>{c.fillStyle='rgba(150,190,210,.22)';c.fill();const t0=prj(u[0],u[1],1.1),t1=prj(v[0],v[1],1.1);c.beginPath();c.moveTo(t0[0],t0[1]);c.lineTo(t1[0],t1[1]);c.strokeStyle='#7d93a0';c.lineWidth=1.4;c.stroke()}));
+  const R=Math.max(3.2,Math.min(7,s*.14));
+  const mk=(x,y,z,k,t)=>{const q=prj(x,y,z),f=prj(x,y,0);items.push({d:q[2]+.05,f:()=>{
+    if(z>.05){c.beginPath();c.moveTo(f[0],f[1]);c.lineTo(q[0],q[1]);c.strokeStyle='rgba(60,70,80,.3)';c.setLineDash([2,3]);c.lineWidth=1;c.stroke();c.setLineDash([])}
+    const r=k==='panel'?R*1.3:k==='light'?R*1.1:R*.9;c.beginPath();if(k==='sw'||k==='panel')c.rect(q[0]-r,q[1]-r,2*r,2*r);else c.arc(q[0],q[1],r,0,7);
+    c.fillStyle=ISOC[k];c.fill();c.strokeStyle='#fff';c.lineWidth=1.4;c.stroke();
+    if(k==='light'){c.beginPath();c.arc(q[0],q[1],r+R*.6,0,7);c.strokeStyle='rgba(240,160,32,.35)';c.lineWidth=R*.45;c.stroke()}
+    hits.push({x:q[0],y:q[1],t,k})}})};
+  for(const[x,y,h,k,t]of M.pts)if(k==='light'?lay.light:lay.sock)mk(x,y,k==='light'?lz(h):h,k,t);
+  if(lay.plumb)for(const[x,y,k,t]of M.plb)mk(x,y,k==='wa'&&/דוד/.test(t)?1.6:k==='wa'&&/H=1/.test(t)?1:.06,k,t);
+  items.sort((p,q)=>p.d-q.d).forEach(i=>i.f());
+  c.globalAlpha=al;for(const w of M.walls){c.beginPath();[w.o,...w.h].forEach(r=>r.forEach((p,i)=>{const q=prj(p[0],p[1],HW);i?c.lineTo(q[0],q[1]):c.moveTo(q[0],q[1])}));c.fillStyle='#6f7b85';c.fill('evenodd');c.strokeStyle='#58636c';c.lineWidth=.7;c.stroke()}c.globalAlpha=1;
+  if(lay.names){c.font=`700 ${Math.max(10,Math.min(14,s*.3))}px ${FONT}`;c.textAlign='center';c.direction='rtl';
+    for(const[t,x,y]of M.rooms){const q=prj(x,y,0);c.lineWidth=3.5;c.strokeStyle='rgba(255,255,255,.9)';c.strokeText(t,q[0],q[1]);c.fillStyle='#33424d';c.fillText(t,q[0],q[1])}}
+  c.restore();return hits}
+/* a fixed view for the report / preview: the long side across, seen from above at 38° */
+function isoShot(M,k,w,h,sc){const cv=document.createElement('canvas');sc=sc||2;cv.width=Math.round(w*sc);cv.height=Math.round(h*sc);const c=cv.getContext('2d');c.scale(sc,sc);
+  const V=ISOV[k];isoDraw(c,w,h,M,{az:isoAz(M),el:38,wall:'cut',lay:V.lay,ff:V.ff,fb:V.fb,wa:V.wa,margin:8});cv.naturalWidth=cv.width;cv.naturalHeight=cv.height;return cv}
+/* the azimuth that lays the model's longest dimension across the picture (tried in 5° steps around an isometric look) */
+function isoAz(M){if(M._az!=null)return M._az;let best=118,bw=0;const P=M.walls.flatMap(w=>w.o);
+  for(let d=0;d<360;d+=15){const a=d*Math.PI/180;let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;for(const p of P){const xr=p[0]*Math.cos(a)-p[1]*Math.sin(a),yr=(p[0]*Math.sin(a)+p[1]*Math.cos(a))*.62;x0=Math.min(x0,xr);x1=Math.max(x1,xr);y0=Math.min(y0,yr);y1=Math.max(y1,yr)}
+    const r=Math.min(694/(x1-x0),225/(y1-y0+1.2));if(r>bw*1.02&&d%90){bw=r;best=d}}
+  Object.defineProperty(M,'_az',{value:best,enumerable:false});return best}
+/* the viewer: rotate, zoom, layers, tap a point for its details */
+function isoOpen(M,title){const d=$('#isoD'),cv=$('#isoC'),tip=$('#isoTip');$('#isoT').textContent=title;
+  const st={az:isoAz(M),el:38,zoom:1,panX:0,panY:0,wall:'cut',lay:{light:1,sock:1,plumb:1,names:1}};let hits=[],W=0,H=0;
+  const VW={ne:[isoAz(M),38],ne2:[isoAz(M)+180,38],top:[0,90]};
+  const draw=()=>{const dpr=devicePixelRatio||1,r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;const c=cv.getContext('2d');c.scale(dpr,dpr);
+    hits=isoDraw(c,W,H,M,{...st,ff:'#f3eee6',fb:'#e7e1d6',bg:'#f7f9fa',margin:20})};
+  const sync=()=>{d.querySelectorAll('[data-il]').forEach(b=>b.classList.toggle('on',!!st.lay[b.dataset.il]));d.querySelectorAll('[data-iw]').forEach(b=>b.classList.toggle('on',b.dataset.iw===st.wall));draw()};
+  d.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;
+    if(b.id==='isoX'){d.close();return}
+    if(b.dataset.il){st.lay[b.dataset.il]=!st.lay[b.dataset.il]}else if(b.dataset.iw){st.wall=b.dataset.iw}else if(b.dataset.iv){[st.az,st.el]=VW[b.dataset.iv];st.zoom=1;st.panX=st.panY=0}tip.hidden=true;sync()};
+  const P=new Map();let ld=0,moved=0;
+  const hov=(x,y)=>{const r=cv.getBoundingClientRect();x-=r.left;y-=r.top;let b=null,bd=16;for(const h of hits){const dd=Math.hypot(h.x-x,h.y-y);if(dd<bd){bd=dd;b=h}}
+    if(b){tip.textContent=b.t;tip.style.left=b.x+'px';tip.style.top=b.y+'px';tip.hidden=false}else tip.hidden=true};
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(P.size===2){const[p,q]=[...P.values()];ld=Math.hypot(p[0]-q[0],p[1]-q[1])}};
+  cv.onpointermove=e=>{if(!P.has(e.pointerId))return;const p=P.get(e.pointerId),dx=e.clientX-p[0],dy=e.clientY-p[1];P.set(e.pointerId,[e.clientX,e.clientY]);
+    if(P.size===2){const[p1,q]=[...P.values()],dd=Math.hypot(p1[0]-q[0],p1[1]-q[1]);if(ld)st.zoom=Math.max(.6,Math.min(5,st.zoom*dd/ld));ld=dd}
+    else{if(Math.abs(dx)+Math.abs(dy)>2)moved=1;st.az-=dx*.4;st.el=Math.max(12,Math.min(90,st.el+dy*.3))}tip.hidden=true;draw()};
+  cv.onpointerup=cv.onpointercancel=e=>{P.delete(e.pointerId);ld=0;if(!moved)hov(e.clientX,e.clientY)};
+  cv.onwheel=e=>{e.preventDefault();st.zoom=Math.max(.6,Math.min(5,st.zoom*(e.deltaY<0?1.1:.9)));draw()};
+  d.onclose=()=>{window.removeEventListener('resize',draw)};window.addEventListener('resize',draw);
+  tip.hidden=true;d.showModal();requestAnimationFrame(sync)}
+
 function layout(I){
   const P=I.P,pages=[];let ops,y;
   const newPage=()=>{ops=[];ops.ph=[];ops.lk=[];pages.push(ops);y=TOP};newPage();
@@ -2724,6 +2829,29 @@ function layout(I){
     if(o.u){const W=tw(t,sz,w),x0=o.align==='center'?x-W/2:x-W;c.fillRect(x0,yy+3,W,1)}});
   const rect=(x,yy,w,h,fill)=>ops.push(c=>{if(fill){c.fillStyle=fill;c.fillRect(x,yy,w,h)}c.strokeStyle='#222';c.lineWidth=.9;c.strokeRect(x,yy,w,h)});
   const pic=(img,x,yy,w,h,contain,cap)=>{ops.push(c=>drawImg(c,img,x,yy,w,h,contain));if(cap!=null&&img)ops.ph.push({img,x,y:yy,w,h,contain:!!contain,cap})};
+  /* the apartment's plans page with the model: architecture / electrical / plumbing, each a coloured band with links to the signed plans
+     and its picture, then the other plans as links – all on one page, with the "for illustration only" note */
+  const isoBlock=a=>{const fl=p=>[...(p.img?[{src:safeSrc(p.img),name:'תמונה',type:'image'}]:[]),...(p.files||[]).map(fileObj)].filter(x=>x.src);
+    const lkOf=f=>({src:f.src,name:f.name,type:f.type==='image'?'image/jpeg':'application/pdf'});
+    const more=a.plans.filter(p=>(p.name||'').trim()&&!planCat(p.name)),BH=26,GAP=7,MH=more.length?52:0;
+    const ih=Math.max(150,Math.min(232,Math.floor((BOT-y-22-MH-3*(BH+GAP))/3)));
+    for(const[k,t,col]of ISOT){const yy=y,ps=a.plans.filter(p=>planCat(p.name)===k);
+      ops.push(c=>{c.fillStyle=col;c.fillRect(XL,yy,XR-XL,BH);c.font=fnt(15,800);c.fillStyle='#fff';c.direction='rtl';c.textAlign='right';c.fillText(t,XR-10,yy+18)});
+      const L=ps.flatMap(p=>{const f=fl(p);return f.map((x,i)=>({t:(p.name||t)+(f.length>1?` (${i+1})`:''),f:x}))});let x=XL+10;
+      if(!L.length)ops.push(c=>{c.font=fnt(12,400);c.fillStyle='#fff';c.direction='rtl';c.textAlign='left';c.fillText('התוכנית לא צורפה',XL+10,yy+18)});
+      for(const l of L){const tt=clip('📎 '+l.t,230,12),w=tw(tt,12),x0=x;if(x0+w>XR-tw(t,15,800)-30)break;
+        ops.push(c=>{c.font=fnt(12,400);c.fillStyle='#fff';c.direction='rtl';c.textAlign='left';c.fillText(tt,x0,yy+18);c.fillRect(x0,yy+21,w,1)});ops.lk.push({x:x0-2,y:yy+3,w:w+4,h:20,...lkOf(l.f)});x+=w+16}
+      y+=BH;const y1=y;ops.push(c=>{c.strokeStyle='#dfe4e8';c.lineWidth=1;c.strokeRect(XL+.5,y1,XR-XL-1,ih)});pic(a.iso[k],XL+1,y1+1,XR-XL-2,ih-2,true);
+      const LG=k==='elec'?[['c',ISOC.light,'תאורה'],['c',ISOC.sock,'שקעים'],['s',ISOC.sw,'מפסקים']]:k==='plmb'?[['l',ISOC.dr,'ניקוז'],['l',ISOC.wa,'מים'],['c',ISOC.gas,'גז']]:[];
+      if(LG.length)ops.push(c=>{let lx=XL+12;const ly=y1+ih-12;c.font=fnt(11,600);c.direction='rtl';c.textAlign='left';for(const[sh,cl,tx]of LG){c.fillStyle=cl;if(sh==='l')c.fillRect(lx,ly-2,14,3);else if(sh==='s')c.fillRect(lx+2,ly-4,8,8);else{c.beginPath();c.arc(lx+6,ly,4,0,7);c.fill()}c.fillStyle='#333';c.fillText(tx,lx+18,ly+4);lx+=24+tw(tx,11,600)+8}});
+      y+=ih+GAP}
+    if(more.length){y+=4;text('תוכניות נוספות',XR,y+12,13,800);y+=20;let x=XR;
+      for(const p of more){const f=fl(p),nm=clip(p.name,180,12),st=f.length?'':(p.status||'לא צורפה'),w=tw(nm,12,700)+(f.length?tw(' 📎 צפייה',12)+4:st?tw(' · '+st,12)+4:0)+18;
+        if(x-w<XL){x=XR;y+=26}const x1=x,yy=y;ops.push(c=>{c.strokeStyle='#cfd6db';c.lineWidth=1;c.beginPath();c.roundRect?c.roundRect(x1-w,yy,w,21,10):c.rect(x1-w,yy,w,21);c.stroke();
+          c.font=fnt(12,700);c.fillStyle='#1d2a33';c.direction='rtl';c.textAlign='right';c.fillText(nm,x1-9,yy+15);const nw=tw(nm,12,700);c.font=fnt(12,400);c.fillStyle=f.length?'#0b5fa5':'#888';c.fillText(f.length?'📎 צפייה':'· '+st,x1-9-nw-4,yy+15)});
+        if(f.length)ops.lk.push({x:x1-w,y:yy,w,h:21,...lkOf(f[0])});x-=w+6}
+      y+=28}
+    const yf=Math.max(y+6,BOT-14);ops.push(c=>{c.font=fnt(11,400);c.fillStyle='#6b7a85';c.direction='rtl';c.textAlign='right';c.fillText('* ההדמיות להמחשה בלבד. הקובע הוא התוכנית החתומה.',XR,yf)});y=yf+8};
   const D=des(),head=t=>{if(!t||!t.text)return;const yy=y;ops.push(c=>headDraw(c,t,yy,D));y+=headH(t)};
   const rich=(parts,sz)=>{const ws=parts.map(p=>tw(p.t,sz,p.b?700:400)),tot=ws.reduce((a,b)=>a+b,0);let x=PW/2+tot/2;y+=sz*1.7;parts.forEach((p,i)=>{text(p.t,x,y,sz,p.b?700:400);x-=ws[i]})};
   /* table: cols [{t,w}] right→left, one col may have w:0 (= flex). rows: arrays of cells {t,fill,color,links,imgs,iw,ih,contain} */
@@ -2907,7 +3035,7 @@ function layout(I){
     if(I.B&&(!k||I.apts[k-1].bld!==a.bld)){/* a band at the start of each building's apartments */
       const yy=y,txt=`דירות – ${bn}`;ops.push(c=>{c.fillStyle='#0d2a3f';c.fillRect(XL,yy,XR-XL,34);c.font=fnt(17,800);c.fillStyle='#fff';c.direction='rtl';c.textAlign='right';c.fillText(txt,XR-14,yy+23)});y+=46}
     y+=4;head({...T('aptHead'),text:[`דירה מס' ${a.num}`+(bn?` · ${bn}`:'')+(a.floor?` · קומה ${a.floor}`:''),a.area?`${a.area} מ"ר`:'',a.owners].filter(Boolean).join(' · ')});y+=4;
-    table([{t:'תוכנית',w:0},{t:'קבצים',w:170},{t:'סטטוס',w:120}],
+    if(a.iso)isoBlock(a);else table([{t:'תוכנית',w:0},{t:'קבצים',w:170},{t:'סטטוס',w:120}],
       a.plans.map(p=>{const f=FILL[p.status]||[];
         const fl=[...(p.img?[{src:safeSrc(p.img),name:'תמונה',type:'image'}]:[]),...(p.files||[]).map(fileObj)];
         const lk=fl.map(x=>x.src?{t:'צפיה בקובץ',src:x.src,name:x.name,type:x.type==='image'?'image/jpeg':'application/pdf'}:'צפיה בקובץ');
@@ -2945,7 +3073,7 @@ async function reportInput(){
   const [render,map,hd,sched]=await Promise.all([loadImg(P.render),loadImg(P.map),loadImg(des().header),P.schedule&&P.schedule.type==='image'?loadImg(P.schedule.src):null]);
   const docs=[];for(const d of P.docs||[]){if(d.off||!(d.file||(d.note||'').trim()||(d.name||'').trim()))continue;docs.push({d,im:d.file&&d.file.type==='image'?await loadImg(d.file.src):null})}
   const B=blds(P),bord=a=>B?Math.max(0,B.findIndex(b=>b.id===ebld(a,B))):0;
-  const apts2=await Promise.all(apts().filter(a=>!a.off).map((a,i)=>[a,i]).sort((x,y)=>bord(x[0])-bord(y[0])||x[1]-y[1]).map(async([a])=>({...a,plans:a.plans,bld:B?ebld(a,B):'',ents:await withImgs(es.filter(e=>e.sec==='apt'&&sameApt(e,a))),notes:await withImgs(es.filter(e=>e.sec==='aptnote'&&sameApt(e,a)))})));
+  const apts2=await Promise.all(apts().filter(a=>!a.off).map((a,i)=>[a,i]).sort((x,y)=>bord(x[0])-bord(y[0])||x[1]-y[1]).map(async([a])=>({...a,plans:a.plans,bld:B?ebld(a,B):'',iso:(IM=>IM&&IM.ok?{arch:isoShot(IM,'arch',694,226),elec:isoShot(IM,'elec',694,226),plmb:isoShot(IM,'plmb',694,226)}:null)(isoOf(a)),ents:await withImgs(es.filter(e=>e.sec==='apt'&&sameApt(e,a))),notes:await withImgs(es.filter(e=>e.sec==='aptnote'&&sameApt(e,a)))})));
   const ext=await withImgs(es.filter(e=>e.sec==='ext')),com=await withImgs(es.filter(e=>e.sec==='common'));
   const miss=[];if(P.render&&!render)miss.push('הדמיית הפרויקט');if(P.map&&!map)miss.push('מפת הדירות');if(P.schedule&&P.schedule.type==='image'&&!sched)miss.push('לוח הזמנים');
   for(const x of docs)if(x.d.file&&x.d.file.type==='image'&&!x.im)miss.push(x.d.name||'מסמך מצורף');
@@ -3054,7 +3182,7 @@ async function pdfBlob(R,onProg,max,appendix,linkFor){
   add(x);add(`trailer\n<< /Size ${next} /Root ${cat} 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
   return new Blob(parts,{type:'application/pdf'});
 }
-const repKey=()=>JSON.stringify(S.design||0)+(S.hid?'':JSON.stringify(newsOf(S.month)))+(S.hid?JSON.stringify(['h',HO(),hof()]):JSON.stringify([S.month,proj(),status(),statusApt(),apts(),summ()[S.month]||'',bsumm()[S.month]||0,msgs()[S.month]||'',entries().filter(e=>inMon(e,S.month)&&!e.off)]));
+const repKey=()=>JSON.stringify(S.design||0)+(S.hid?'':JSON.stringify(newsOf(S.month)))+(S.hid?JSON.stringify(['h',HO(),hof()]):JSON.stringify([S.month,proj(),status(),statusApt(),apts(),summ()[S.month]||'',bsumm()[S.month]||0,Object.entries(isoAll()).map(([k,v])=>k+(v.ok?'+':'-')+v.made+(v.walls||[]).length),msgs()[S.month]||'',entries().filter(e=>inMon(e,S.month)&&!e.off)]));
 let repJob=null;
 function getPages(onProg){
   const key=repKey();
