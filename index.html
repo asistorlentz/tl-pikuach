@@ -260,6 +260,7 @@ details.fx[open]>summary::before{transform:rotate(-45deg)}
 .savebtn.wait{border-color:#d08a1a;background:#fde7c8;color:#8a4b00}.savebtn.busy{opacity:.8}.savebtn.bad{border-color:#c8102e;background:#fbd5d0;color:#8a0c1f}
 dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);max-width:340px}
 dialog::backdrop{background:#0007}
+.recwl{font-size:12px;color:var(--mute);text-align:center;padding:2px 8px}
 .trgo{margin:0 0 12px;font-weight:700}
 #main>.trp{margin:0 0 12px;padding:0;overflow:hidden}.trph{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;font:inherit;padding:11px 14px;cursor:pointer;text-align:start;color:var(--ink)}
 .trph b{font-size:15px}.trph small{color:var(--mute);margin-inline-start:auto;font-size:12.5px;text-align:end}.trph i{font-style:normal;color:var(--mute)}
@@ -945,7 +946,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=90;
+const APPV=91;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1573,7 +1574,7 @@ async function videoFrames(file,n=4){const url=URL.createObjectURL(file);try{con
 /* a long dictation: keep the screen awake while recording, keep the text as it is recognised (it survives a locked phone or a reload),
    and if the phone locks anyway – stop and keep what was said so far */
 const askKeep=()=>{try{localStorage.setItem('tl.askDraft',S.askDraft||'')}catch(_){}};
-async function askWake(on){try{if(on&&'wakeLock' in navigator){if(!S.askWL)S.askWL=await navigator.wakeLock.request('screen')}else if(!on&&S.askWL){const w=S.askWL;S.askWL=null;await w.release()}}catch(_){S.askWL=null}}
+async function askWake(on){try{if(on&&'wakeLock' in navigator){if(!S.askWL){S.askWL=await navigator.wakeLock.request('screen');S.askWL.addEventListener('release',()=>{if(S.askWL&&S.askWL.released)S.askWL=null;const e=$('#recWL');if(e&&S.askRec&&!document.hidden)askWake(true)})}const e=$('#recWL');if(e)e.textContent='🔆 המסך יישאר דולק עד סוף ההקלטה'}else if(!on&&S.askWL){const w=S.askWL;S.askWL=null;await w.release()}}catch(_){S.askWL=null}}
 document.addEventListener('visibilitychange',()=>{if(!S.askRec)return;
   if(document.hidden){const b=$('#askRecStop');if(b)b.click();else{askKeep()}}
   else askWake(true)});
@@ -1607,7 +1608,7 @@ function vAsk(){if(!S.askRestored){S.askRestored=1;if(!(S.askDraft||'').trim()){
    <div class="wam" id="waM">${cur&&cur.msgs.length?cur.msgs.map((m,i)=>bub({...m,i})).join(''):welcome}${S.askBusy?'<div class="wab in"><span class="athinking"><i></i><i></i><i></i></span> <span class="cmut">בודק בתקנים ובמחירונים…</span></div>':''}</div>
    ${S.askAtt.length?`<div class="waatt">${S.askAtt.map((a,i)=>`<span class="achip">${a.thumb?`<img src="data:image/jpeg;base64,${a.thumb}" alt="">`:''}${esc(a.label)}<button class="x" data-arm="${i}" aria-label="הסר">×</button></span>`).join('')}</div>`:''}
    ${S.askEdit!=null?`<div class="waeb"><span>${IC.neu}</span><div><b>עריכת הודעה</b><small>השאלה תישלח מחדש, והתשובות שאחריה יוחלפו</small></div><button class="waic" id="askEditX" aria-label="בטל עריכה">✕</button></div>`:''}
-   ${S.askRec?`<div class="wacap" id="recTxt" hidden></div><div class="warec"><button class="waic" id="askRecX" aria-label="בטל הקלטה" title="בטל">🗑️</button><span class="recdot"></span><b id="recT">0:00</b><span class="recw" id="recW">${'<i></i>'.repeat(24)}</span><button class="wasend" id="askRecStop" aria-label="סיים הקלטה" title="סיים">✓</button></div>`:''}
+   ${S.askRec?`<div class="wacap" id="recTxt" hidden></div><div class="recwl" id="recWL">${S.askWL?'🔆 המסך יישאר דולק עד סוף ההקלטה':'המכשיר לא מאפשר להשאיר את המסך דולק – כדאי לגעת במסך מדי פעם. מה שנקלט נשמר.'}</div><div class="warec"><button class="waic" id="askRecX" aria-label="בטל הקלטה" title="בטל">🗑️</button><span class="recdot"></span><b id="recT">0:00</b><span class="recw" id="recW">${'<i></i>'.repeat(24)}</span><button class="wasend" id="askRecStop" aria-label="סיים הקלטה" title="סיים">✓</button></div>`:''}
    <div class="wamenu" id="waMenu" hidden>
     <label><span style="background:#d3396d">${IC.cam}</span>מצלמה<input type="file" hidden accept="image/*" capture="environment" data-af="cam"></label>
     <label><span style="background:#e0662c">🎥</span>וידאו<input type="file" hidden accept="video/*" capture="environment" data-af="vid"></label>
