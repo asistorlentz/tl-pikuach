@@ -376,7 +376,14 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 .tpl button.sel{font-weight:700;color:var(--blue2)}.tpl button.new{color:var(--blue2);font-weight:700}.tpl button.clr{color:#c8102e}
 @media(max-width:600px){#topD{margin:auto 0 0;width:100vw;height:86dvh;border-radius:16px 16px 0 0}}
 .cf{font-size:12px;font-weight:700;color:#fff;background:#c8102e;border-radius:6px;padding:3px 7px;white-space:nowrap;align-self:center}
-.mloc{grid-column:1/-1;font-size:14px}.mloc summary{cursor:pointer;color:var(--acc,#0a47a9);font-weight:600;padding:2px 0}
+.mloc{grid-column:1/-1;font-size:14px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:6px;align-items:end;margin-bottom:6px}
+.fgrid .fl{display:flex;flex-direction:column;gap:2px;min-width:0}.fgrid .fl>span{font-size:12px;color:var(--mute);font-weight:600}.fgrid select,.fgrid input{min-height:40px;padding:6px 8px;font-size:15px}
+.fgrid .ftopic{min-height:40px;padding:4px 10px;gap:6px}.fgrid .ftopic span{font-size:12px}.fgrid .ftopic b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
+.fgrid .mloc{font-size:13px}.frow .fbody textarea[data-ff=text]{min-height:62px}
+@media(max-width:600px){.fgrid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.fgrid .fl2{grid-column:1/-1}}
+.fview{display:flex;align-items:center;gap:8px;margin:0 0 10px}.fview>span{font-weight:700;font-size:14px}.fview .seg{flex:1}
+.tsec .fhead b{min-width:0}.mloc summary{cursor:pointer;color:var(--acc,#0a47a9);font-weight:600;padding:2px 0}
 .mlist{display:flex;flex-wrap:wrap;gap:6px 12px;padding:6px 0}.mlist label{display:flex;gap:5px;align-items:center;white-space:nowrap}
 .card.also{border-style:dashed}.card.also span{color:#666;font-size:13px}
 #annCap{margin:0 10px 8px;min-height:40px;font-size:15px;width:calc(100% - 20px)}
@@ -951,7 +958,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=94;
+const APPV=95;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -1921,7 +1928,7 @@ const BLDG_INTRO=`1. מטרת הביקורת
 const LOC_APT=['כלל הדירה','מבואת כניסה','סלון','מטבח','חדר שינה הורים','חדר שינה','ממ"ד','חדר רחצה כללי','חדר רחצה הורים','שירותי אורחים','מרפסת','מסדרון','כלל הדירה'];
 /* finding topics (apartments + common areas), shown A→Z */
 const TOPICS=["דלת כניסה", "אלומיניום וזיגוג", "דלתות פנים", "ריצוף", "אינסטלציה – אביזרים", "איטום ורטיבות", "טיח וצבע", "מסגרות ממ\"ד", "חדר מדרגות", "נגישות ושילוט", "אינסטלציה וניקוז", "חיפוי אבן טבעית", "חשמל ותקשורת", "מטבח", "ניקיון", "דלתות אש", "איטום יריעות", "ארונות שירות", "מעלית", "מאגר מים", "גבס", "חדר אשפה", "חדר משאבות", "חניון", "כיבוי אש ומתזים", "איוורור מאולץ", "מערכת סולרית", "מדרגות", "בטיחות", "תיבת דואר", "אבן טבעית", "נגרות מטבח", "פיתוח ושונות", "פרקט", "מיזוג אוויר", "חיפויים", "תיקונים", "נגרות – ארונות אמבטיה", "ספרינקלרים", "דק במרפסת"].sort((a,b)=>a.localeCompare(b,'he'));
-const pickTopic=cur=>pickFrom(TOPICS,cur,'נושא');
+const pickTopic=cur=>pickFrom(TOPICS,cur,'מלאכה');
 function pickFrom(ALL,cur,title,noClr){return new Promise(r=>{const d=$('#topD'),q=$('#topQ'),L=$('#topL');let done=false;const end=v=>{if(done)return;done=true;d.onclose=null;d.close();r(v)};
   d.querySelector('.tph b').textContent=title;d.setAttribute('aria-label','בחירת '+title);q.placeholder='חיפוש או '+title+' חדש…';
   const draw=()=>{const k=q.value.trim(),list=ALL.filter(t=>!k||t.includes(k));
@@ -2131,16 +2138,24 @@ function vHFind(){
   const fs=F.filter(f=>f.loc===cur),gi=used.indexOf(cur);
   let an=0;const fno=fs.map(f=>f.off?0:++an);
   S.fopen=S.fopen||new Set();
-  const fsum=f=>{const n=(f.photos||[]).length,t=(f.text||'').trim();return `${f.topic?`<i>${esc(f.topic)}</i>`:''}${t?esc(t.length>70?t.slice(0,70)+'…':t):f.topic?'':'<em>ליקוי חדש</em>'}${f.spot?` <small>(${esc(f.spot)})</small>`:''}${n?` <small>📷${n}</small>`:''}${(f.locs2||[]).length?` <small>+${f.locs2.length} מיקומים</small>`:''}`};
+  const fsum=f=>{const n=(f.photos||[]).length,t=(f.text||'').trim(),lb=S.fview&&S.fview[R0.id]==='t'?f.loc:f.topic;return `${lb?`<i>${esc(lb)}</i>`:''}${t?esc(t.length>70?t.slice(0,70)+'…':t):f.topic?'':'<em>ליקוי חדש</em>'}${f.spot?` <small>(${esc(f.spot)})</small>`:''}${n?` <small>📷${n}</small>`:''}${(f.locs2||[]).length?` <small>+${f.locs2.length} מיקומים</small>`:''}`};
   const fcard=(f,fi,gi,fno)=>{const op=S.fopen.has(f.id);return `<div class="card frow fold${f.off?' off':''}${op?' open':''}" data-id="${esc(f.id)}">
    <div class="fhead">${CHEVB(op)}${grip}<b>${f.off?'כבוי':(gi<0?'':gi+1+'.')+fno[fi]}</b><span class="fsum" data-fold>${fsum(f)}</span>${hActs(f.off,'fact')}</div>
    <div class="fbody">
-    <div class="ftop"><input data-ff="spot" placeholder="מיקום מדויק (לא חובה)" aria-label="מיקום מדויק" value="${esc(f.spot)}">
-    <select data-ff="loc" aria-label="העבר למיקום">${order.map(l=>`<option${l===f.loc?' selected':''}>${esc(l)}</option>`).join('')}</select></div>
-    <details class="mloc"><summary>${(f.locs2||[]).length?`גם ב: ${esc(f.locs2.join(', '))}`:'+ מיקומים נוספים'}</summary><div class="mlist">${order.filter(l=>l!==f.loc).map(l=>`<label><input type="checkbox" data-loc2="${esc(l)}"${(f.locs2||[]).includes(l)?' checked':''}>${esc(l)}</label>`).join('')}</div></details>
-    <button class="ftopic" data-topic><span>נושא</span><b>${f.topic?esc(f.topic):'<em>בחר נושא</em>'}</b><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
-    <textarea data-ff="text" placeholder="תיאור הליקוי" aria-label="תיאור הליקוי">${esc(f.text)}</textarea>${phStrip(f.photos,'f:'+f.id)}${aiBox(f,R.kind+(f.src==='maint'?'-maint':''))}</div></div>`};
+    <div class="fgrid">
+     <label class="fl"><span>מיקום</span><select data-ff="loc" aria-label="מיקום">${order.map(l=>`<option${l===f.loc?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+     <label class="fl"><span>מיקום מדויק</span><input data-ff="spot" placeholder="לדוגמה: קיר מזרחי" aria-label="מיקום מדויק" value="${esc(f.spot)}"></label>
+     <button class="ftopic fl2" data-topic><span>מלאכה</span><b>${f.topic?esc(f.topic):'<em>בחר מלאכה</em>'}</b><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
+     <details class="mloc"><summary>${(f.locs2||[]).length?`גם ב: ${esc(f.locs2.join(', '))}`:'+ מיקומים נוספים'}</summary><div class="mlist">${order.filter(l=>l!==f.loc).map(l=>`<label><input type="checkbox" data-loc2="${esc(l)}"${(f.locs2||[]).includes(l)?' checked':''}>${esc(l)}</label>`).join('')}</div></details></div>
+    <textarea data-ff="text" rows="2" placeholder="תיאור הליקוי" aria-label="תיאור הליקוי">${esc(f.text)}</textarea>${phStrip(f.photos,'f:'+f.id)}${aiBox(f,R.kind+(f.src==='maint'?'-maint':''))}</div></div>`};
   S.fall=S.fall||{};const all=!!S.fall[R.id];
+  S.fview=S.fview||{};const tv=S.fview[R.id]==='t';
+  /* every finding of the report, grouped by trade (adding new ones stays by location) */
+  const byTrade=()=>{const NT='ללא מלאכה',G=new Map();for(const f of F){const k=normTopic(f.topic)||NT;if(!G.has(k))G.set(k,[]);G.get(k).push(f)}
+    const gs=[...G.entries()].sort((a,b)=>(a[0]===NT)-(b[0]===NT)||b[1].length-a[1].length);
+    if(!gs.length)return `<div class="card">אין עדיין ${src?'הערות':'ליקויים'}. מוסיפים אותם בהצגה לפי מיקום.</div>`;
+    return gs.map(([k,fs],gi)=>{let an=0;const fno=fs.map(f=>f.off?0:++an);return `<section class="lsec tsec"><div class="sec"><h2>${gi+1}. ${esc(k)}</h2><span>${fs.length} ${src?'הערות':'ליקויים'} · ${new Set(fs.map(f=>f.loc)).size} מיקומים</span></div>
+     ${fs.sort((a,b)=>order.indexOf(a.loc)-order.indexOf(b.loc)||(a.ord||0)-(b.ord||0)).map((f,i)=>fcard(f,i,gi,fno)).join('')}</section>`}).join('')+`<p class="note">להוספת ${src?'הערה':'ליקוי'} – עוברים להצגה לפי מיקום.</p>`};
   const secH=loc=>{const fs=F.filter(f=>f.loc===loc),gi=used.indexOf(loc);let an=0;const fno=fs.map(f=>f.off?0:++an);
    const also=F.filter(f=>f.loc!==loc&&(f.locs2||[]).includes(loc));
    return `<section class="lsec" data-loc="${esc(loc)}"><div class="sec"><h2>${esc(num(loc)+loc)}</h2><span>${fs.length} ליקויים</span></div>
@@ -2156,7 +2171,8 @@ function vHFind(){
   <details class="card" id="locMgr" style="margin-bottom:12px"${S.locMgr||!order.length?' open':''}><summary>ניהול מיקומים <span>· הוספה, שינוי שם, סידור ומחיקה (${order.length})</span></summary>
    <div class="llist">${order.map(l=>`<div class="lrow2" data-loc="${esc(l)}">${grip}<input data-locname="${esc(l)}" value="${esc(l)}" aria-label="שם המיקום"><span class="note">${F.filter(f=>f.loc===l).length} ליקויים</span><button class="btn x" data-dloc="${esc(l)}">הסר</button></div>`).join('')}</div>
    <div class="row" style="margin-top:10px"><label class="f" style="flex:1">מיקום חדש<input id="newLoc" list="locSug" placeholder="לדוגמה: קומה 7, חניון -3"></label><button class="btn p" id="addLoc">+ הוסף מיקום</button></div></details>
-  ${order.length?`<div class="atabs-wrap apick"><label class="lmode" title="כבוי – כל הליקויים בדירה. דלוק – לפי מיקום"><input type="checkbox" id="locMode"${all?'':' checked'}><span class="tg"></span><b>${all?'כל הליקויים':'לפי מיקום'}</b></label>
+  ${order.length?`<div class="fview"><span>הצגה לפי</span><div class="seg" role="radiogroup"><button role="radio" class="${tv?'':'on'}" aria-checked="${!tv}" data-fview="">מיקום</button><button role="radio" class="${tv?'on':''}" aria-checked="${tv}" data-fview="t">מלאכה</button></div></div>`:''}
+  ${tv?byTrade():order.length?`<div class="atabs-wrap apick"><label class="lmode" title="כבוי – כל הליקויים בדירה. דלוק – לפי מיקום"><input type="checkbox" id="locMode"${all?'':' checked'}><span class="tg"></span><b>${all?'כל הליקויים':'לפי מיקום'}</b></label>
    ${all?`<span class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים</span>`:`<select id="locSel" aria-label="בחירת מיקום">${order.map(l=>{const n=F.filter(f=>f.loc===l).length;return `<option value="${esc(l)}"${l===cur?' selected':''}>${esc(num(l)+l)}${n?` (${n} ליקויים)`:' (ריק)'}</option>`}).join('')}</select>`}</div>
   ${all?(used.length?used.map(secH).join(''):secH(cur)):secH(cur)}`:'<div class="card">אין עדיין מיקומים – הוסף מיקום למטה.</div>'}
   <datalist id="locSug">${sug.filter(l=>!order.includes(l)).map(l=>`<option>${esc(l)}</option>`).join('')}</datalist>`;
@@ -2176,6 +2192,7 @@ function vHFind(){
     if(t.dataset.ff==='text'||t.dataset.ff==='spot'||t.dataset.ff==='topic'){const f=get(t);if(f)touch({...f,[t.dataset.ff]:t.value});return}
     if(t.dataset.cap!=null){const f=get(t);if(!f)return;const P=(f.photos||[]).slice();P[+t.dataset.cap]=withCap(P[+t.dataset.cap],t.value);touch({...f,photos:P})}};
   M.onclick=async ev=>{const t=ev.target;
+    const fv=t.closest('[data-fview]');if(fv){flush();S.fview[R.id]=fv.dataset.fview;vHFind();return}
     const fo=t.closest('[data-fold]');if(fo){flush();const c=fo.closest('.frow');foldToggle(fo,S.fopen,c.dataset.id,()=>fsum(get(c)||{}));return}
     const tp=t.closest('[data-topic]');if(tp){const f=get(tp);if(!f)return;flush();const v=await pickTopic(f.topic||'');if(v==null)return;const nf={...hof().find(x=>x.id===f.id),id:f.id,topic:v||undefined};await saveF(nf);tp.querySelector('b').innerHTML=v?esc(v):'<em>בחר נושא</em>';const sm=tp.closest('.frow').querySelector('.fsum');if(sm)sm.innerHTML=fsum({...nf,text:tp.closest('.frow').querySelector('[data-ff=text]').value});return}
     if(await aiClick(ev,get,saveF,vHFind))return;
