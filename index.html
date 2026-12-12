@@ -951,7 +951,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=93;
+const APPV=94;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2149,7 +2149,7 @@ function vHFind(){
    ${all?`<div class="addf"><button class="btn" data-addf="${esc(loc)}">+ ${src?'הערה':'ליקוי'} ב${esc(loc)}</button><div class="btn g" tabindex="0" role="button" data-cam="1" data-z="newf:${esc(loc)}" style="display:inline-flex;align-items:center;gap:6px">${CAMI}צילום<input type="file" hidden accept="image/*" capture="environment"></div></div>`
    :`<div class="addf"><button class="btn" data-addf="${esc(loc)}">+ ${src?'הערה':'ליקוי'} ב${esc(loc)}</button><div class="btn g" tabindex="0" role="button" data-cam="1" data-z="newf:${esc(loc)}" style="display:inline-flex;align-items:center;gap:6px">${CAMI}צילום ליקוי<input type="file" hidden accept="image/*" capture="environment"></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(loc)}" style="display:inline-flex;align-items:center;gap:6px">${GALI}ליקוי מהגלריה<input type="file" hidden multiple data-gal="1" ${galAcc()}></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(loc)}" style="display:inline-flex;align-items:center;gap:6px">${FILI}ליקוי מקבצים<input type="file" hidden multiple data-gal="1" data-any="1"></div></div>`}</section>`};
   $('#main').innerHTML=`<h1>${src?Q2.title:'ליקויים'} – ${esc(hoLabel(R))}</h1>
-  ${R.kind==='apt'?trPanel('ha',String(R.apt||'')):''}
+  ${R.kind==='apt'?trPanel('ha',String(R.apt||'')):trPanel('hb','')}
   <div class="fsrc" role="tablist"><button role="tab" data-fsrc="" aria-selected="${!src}">ליקויי מפקח <span>${nI}</span></button><button role="tab" data-fsrc="${Q2.k}" aria-selected="${!!src}">${Q2.tab} <span>${nM}</span></button></div>
   ${src?`<div class="card mnt"><label class="f">${Q2.lbl}<input id="maintName" value="${esc(R.maintName||'')}" placeholder="${esc(src2Name(R)||Q2.ph)}"></label><p class="note" style="margin:6px 0 0">${Q2.note}</p></div>`:''}
   <p class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים. בוחרים מיקום ומתעדים בו. לחיצה על תמונה פותחת סימון.</p>
@@ -2473,8 +2473,9 @@ function trendItems(){const out=[];
    and the findings of apartment handover reports (building / apartments / source / location / trade), each with multi-select. */
 const TRM={site:{t:'תיעוד אתר ושטחים משותפים',f:x=>x.k==='m'&&x.sub!=='apt',dims:['b','m','l','t']},
   apt:{t:'דירות – תיעוד',f:x=>x.k==='m'&&x.sub==='apt',dims:['a','m','l','t']},
-  ha:{t:'ליקויים – דוחות טרום מסירה / מסירה של דירות',f:x=>x.k==='ha',dims:['b','a','s','l','t']}};
-const TRD={m:['תקופה',x=>(x.date||'').slice(0,7)],b:['בניין',x=>x.bld?bldName(x.bld):''],a:['דירה',x=>x.apt],s:['מקור',x=>x.s2==='tenant'?'הערות דייר':'ליקויי מפקח'],l:['מיקום',x=>x.loc||'ללא מיקום'],t:['מלאכה',x=>x.topic||'ללא נושא']};
+  ha:{t:'ליקויים – דוחות טרום מסירה / מסירה של דירות',f:x=>x.k==='ha',dims:['b','a','s','l','t']},
+  hb:{t:'ליקויים – דוחות מסירת שטחים משותפים',f:x=>x.k==='hb',dims:['b','s','l','t']}};
+const TRD={m:['תקופה',x=>(x.date||'').slice(0,7)],b:['בניין',x=>x.bld?bldName(x.bld):''],a:['דירה',x=>x.apt],s:['מקור',x=>x.s2==='tenant'?'הערות דייר':x.s2==='maint'?'חב׳ אחזקה':'ליקויי מפקח'],l:['מיקום',x=>x.loc||'ללא מיקום'],t:['מלאכה',x=>x.topic||'ללא נושא']};
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-trgo]');if(!b)return;ev.preventDefault();flush();
   S.tr=S.tr||{};const m=b.dataset.trgo;S.tr.mode=m;S.tr.from=location.hash||'#home';S.tr.sel=S.tr.sel||{};
   if(b.dataset.tra){S.tr.sel[m]={...(S.tr.sel[m]||{}),a:[b.dataset.tra]}}
