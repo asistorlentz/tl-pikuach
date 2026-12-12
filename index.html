@@ -381,7 +381,7 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 .llist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.lrow2{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:999px;padding:1px 2px 1px 6px;background:var(--card);min-height:0}
 .lrow2 .grip{width:14px;min-width:14px;min-height:0;padding:0;opacity:.45}.lrow2 input{border:0;background:none;padding:2px 2px;min-height:0;height:28px;font-size:14px;min-width:0;max-width:12em;box-shadow:none;field-sizing:content}.lrow2 input:focus{outline:2px solid var(--blue,#1090e0);border-radius:6px}
 .lrow2 small{font-size:11.5px;background:var(--soft);color:var(--blue2);border-radius:999px;padding:1px 6px}.lx{border:0;background:none;color:#c8102e;font-size:12px;cursor:pointer;min-width:26px;min-height:28px;padding:0;border-radius:999px}.lx:hover{background:#fde8ea}
-.lnew{display:flex;gap:6px;margin-top:8px}.lnew input{flex:1;min-width:0;min-height:38px;padding:6px 10px}
+.lnew{display:flex;gap:6px;margin-top:8px}.locpick{flex:1;min-width:0}.locpick b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.locpick small{color:var(--mute)}.lnew input{flex:1;min-width:0;min-height:38px;padding:6px 10px}
 .fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:6px;align-items:end;margin-bottom:6px}
 .fgrid .fl{display:flex;flex-direction:column;gap:2px;min-width:0}.fgrid .fl>span{font-size:12px;color:var(--mute);font-weight:600}.fgrid select,.fgrid input{min-height:40px;padding:6px 8px;font-size:15px}
 .fgrid .ftopic{min-height:40px;padding:4px 10px;gap:6px}.fgrid .ftopic span{font-size:12px}.fgrid .ftopic b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
@@ -963,7 +963,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=96;
+const APPV=97;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2143,18 +2143,18 @@ function vHFind(){
   const fs=F.filter(f=>f.loc===cur),gi=used.indexOf(cur);
   let an=0;const fno=fs.map(f=>f.off?0:++an);
   S.fopen=S.fopen||new Set();
-  const fsum=f=>{const n=(f.photos||[]).length,t=(f.text||'').trim(),lb=S.fview&&S.fview[R0.id]==='t'?f.loc:f.topic;return `${lb?`<i>${esc(lb)}</i>`:''}${t?esc(t.length>70?t.slice(0,70)+'…':t):f.topic?'':'<em>ליקוי חדש</em>'}${f.spot?` <small>(${esc(f.spot)})</small>`:''}${n?` <small>📷${n}</small>`:''}${(f.locs2||[]).length?` <small>+${f.locs2.length} מיקומים</small>`:''}`};
+  const fsum=f=>{const n=(f.photos||[]).length,t=(f.text||'').trim(),lb=f.topic;return `${lb?`<i>${esc(lb)}</i>`:''}${t?esc(t.length>70?t.slice(0,70)+'…':t):f.topic?'':'<em>ליקוי חדש</em>'}${f.spot?` <small>(${esc(f.spot)})</small>`:''}${n?` <small>📷${n}</small>`:''}${(f.locs2||[]).length?` <small>+${f.locs2.length} מיקומים</small>`:''}`};
   const fcard=(f,fi,gi,fno)=>{const op=S.fopen.has(f.id);return `<div class="card frow fold${f.off?' off':''}${op?' open':''}" data-id="${esc(f.id)}">
    <div class="fhead">${CHEVB(op)}${grip}<b>${f.off?'כבוי':(gi<0?'':gi+1+'.')+fno[fi]}</b><span class="fsum" data-fold>${fsum(f)}</span>${hActs(f.off,'fact')}</div>
    <div class="fbody">
     <div class="fgrid">
-     <label class="fl"><span>מיקום</span><select data-ff="loc" aria-label="מיקום">${order.map(l=>`<option${l===f.loc?' selected':''}>${esc(l)}</option>`).join('')}</select></label>
+     <label class="fl"><span>מיקום</span><select data-ff="loc" aria-label="מיקום">${order.map(l=>`<option${l===f.loc?' selected':''}>${esc(l)}</option>`).join('')}<option value="__new">+ מיקום חדש…</option></select></label>
      <label class="fl"><span>מיקום מדויק</span><input data-ff="spot" placeholder="לדוגמה: קיר מזרחי" aria-label="מיקום מדויק" value="${esc(f.spot)}"></label>
      <button class="ftopic fl2" data-topic><span>מלאכה</span><b>${f.topic?esc(f.topic):'<em>בחר מלאכה</em>'}</b><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>
      <details class="mloc"><summary>${(f.locs2||[]).length?`גם ב: ${esc(f.locs2.join(', '))}`:'+ מיקומים נוספים'}</summary><div class="mlist">${order.filter(l=>l!==f.loc).map(l=>`<label><input type="checkbox" data-loc2="${esc(l)}"${(f.locs2||[]).includes(l)?' checked':''}>${esc(l)}</label>`).join('')}</div></details></div>
     <textarea data-ff="text" rows="2" placeholder="תיאור הליקוי" aria-label="תיאור הליקוי">${esc(f.text)}</textarea>${phStrip(f.photos,'f:'+f.id)}${aiBox(f,R.kind+(f.src==='maint'?'-maint':''))}</div></div>`};
   S.fall=S.fall||{};const all=!!S.fall[R.id];
-  S.fview=S.fview||{};const tv=S.fview[R.id]==='t';
+  S.fview=S.fview||{};const tv=false;
   /* every finding of the report, grouped by trade (adding new ones stays by location) */
   const byTrade=()=>{const NT='ללא מלאכה',G=new Map();for(const f of F){const k=normTopic(f.topic)||NT;if(!G.has(k))G.set(k,[]);G.get(k).push(f)}
     const gs=[...G.entries()].sort((a,b)=>(a[0]===NT)-(b[0]===NT)||b[1].length-a[1].length);
@@ -2171,23 +2171,19 @@ function vHFind(){
   $('#main').innerHTML=`<h1>${src?Q2.title:'ליקויים'} – ${esc(hoLabel(R))}</h1>
   ${R.kind==='apt'?trPanel('ha',String(R.apt||'')):trPanel('hb','')}
   <div class="fsrc" role="tablist"><button role="tab" data-fsrc="" aria-selected="${!src}">ליקויי מפקח <span>${nI}</span></button><button role="tab" data-fsrc="${Q2.k}" aria-selected="${!!src}">${Q2.tab} <span>${nM}</span></button></div>
-  ${src?`<div class="card mnt"><label class="f">${Q2.lbl}<input id="maintName" value="${esc(R.maintName||'')}" placeholder="${esc(src2Name(R)||Q2.ph)}"></label><p class="note" style="margin:6px 0 0">${Q2.note}</p></div>`:''}
   <p class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים. בוחרים מיקום ומתעדים בו. לחיצה על תמונה פותחת סימון.</p>
-  <details class="card" id="locMgr" style="margin-bottom:12px"${S.locMgr||!order.length?' open':''}><summary>ניהול מיקומים <span>(${order.length})</span></summary>
-   <div class="llist">${order.map(l=>{const n=F.filter(f=>f.loc===l).length;return `<div class="lrow2" data-loc="${esc(l)}">${grip}<input data-locname="${esc(l)}" value="${esc(l)}" style="width:${(Math.max(3,[...l].length)*.58+.6).toFixed(1)}em" aria-label="שם המיקום">${n?`<small>${n}</small>`:''}<button class="lx" data-dloc="${esc(l)}" aria-label="הסר את ${esc(l)}" title="הסר">✕</button></div>`}).join('')}</div>
-   <div class="lnew"><input id="newLoc" list="locSug" placeholder="מיקום חדש…" aria-label="מיקום חדש"><button class="btn p sm" id="addLoc" aria-label="הוסף מיקום">+ הוסף</button></div></details>
-  ${order.length?`<div class="fview"><span>הצגה לפי</span><div class="seg" role="radiogroup"><button role="radio" class="${tv?'':'on'}" aria-checked="${!tv}" data-fview="">מיקום</button><button role="radio" class="${tv?'on':''}" aria-checked="${tv}" data-fview="t">מלאכה</button></div></div>`:''}
   ${tv?byTrade():order.length?`<div class="atabs-wrap apick"><label class="lmode" title="כבוי – כל הליקויים בדירה. דלוק – לפי מיקום"><input type="checkbox" id="locMode"${all?'':' checked'}><span class="tg"></span><b>${all?'כל הליקויים':'לפי מיקום'}</b></label>
-   ${all?`<span class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים</span>`:`<select id="locSel" aria-label="בחירת מיקום">${order.map(l=>{const n=F.filter(f=>f.loc===l).length;return `<option value="${esc(l)}"${l===cur?' selected':''}>${esc(num(l)+l)}${n?` (${n} ליקויים)`:' (ריק)'}</option>`}).join('')}</select>`}</div>
+   ${all?`<span class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים</span>`:`<button class="ftopic locpick" id="locPick"><span>מיקום</span><b>${esc(num(cur)+cur)}</b><small>${F.filter(f=>f.loc===cur).length||''}</small><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M6 9l6 6 6-6"/></svg></button>`}</div>
   ${all?(used.length?used.map(secH).join(''):secH(cur)):secH(cur)}`:'<div class="card">אין עדיין מיקומים – הוסף מיקום למטה.</div>'}
   <datalist id="locSug">${sug.filter(l=>!order.includes(l)).map(l=>`<option>${esc(l)}</option>`).join('')}</datalist>`;
   const M=$('#main');
-  $('#locMgr').ontoggle=e=>{S.locMgr=e.target.open};
   const get=el=>{const id=el.closest('.frow').dataset.id;return hof().find(x=>x.id===id)};
   const touch=f=>{const{id,...r}=f;st(S.pid).hof.set(id,r);later('f:'+id,()=>put(base(S.pid)+'hof/'+id,r))};
   const reord=async list=>{for(let i=0;i<list.length;i++)if(list[i].ord!==i)await saveF({...list[i],ord:i})};
   const saveLocs=locs=>saveHo({...HO(),locs});
   const go=l=>{S.locSel[R.id]=l;vHFind();scrollTo(0,0)};
+  /* pick a location, or type a new one (like picking a trade) */
+  const locPick=c=>pickFrom([...order,...sug.filter(l=>!order.includes(l))].map(l=>l),c,'מיקום',1).then(v=>v&&v.trim()?v.trim():null);
   const addF=async(loc,photos)=>{const fs=hof().filter(f=>f.loc===loc);const f={id:uid(),hid:S.hid,loc,...(src?{src}:{}),spot:'',text:'',photos:photos||[],ord:fs.length?Math.max(...fs.map(x=>x.ord||0))+1:0,ts:Date.now()};
     if(!(HO().locs||[]).includes(loc))await saveLocs([...(HO().locs||[]),loc]);await saveF(f);S.fopen.add(f.id);vHFind();
     const ta=M.querySelector(`.frow[data-id="${f.id}"] textarea`);if(ta){ta.scrollIntoView({block:'center'});ta.focus()}};
@@ -2197,7 +2193,7 @@ function vHFind(){
     if(t.dataset.ff==='text'||t.dataset.ff==='spot'||t.dataset.ff==='topic'){const f=get(t);if(f)touch({...f,[t.dataset.ff]:t.value});return}
     if(t.dataset.cap!=null){const f=get(t);if(!f)return;const P=(f.photos||[]).slice();P[+t.dataset.cap]=withCap(P[+t.dataset.cap],t.value);touch({...f,photos:P})}};
   M.onclick=async ev=>{const t=ev.target;
-    const fv=t.closest('[data-fview]');if(fv){flush();S.fview[R.id]=fv.dataset.fview;vHFind();return}
+    if(t.closest('#locPick')){flush();const v=await locPick(cur);if(!v)return;if(!order.includes(v))await saveLocs([...order,v]);go(v);return}
     const fo=t.closest('[data-fold]');if(fo){flush();const c=fo.closest('.frow');foldToggle(fo,S.fopen,c.dataset.id,()=>fsum(get(c)||{}));return}
     const tp=t.closest('[data-topic]');if(tp){const f=get(tp);if(!f)return;flush();const v=await pickTopic(f.topic||'');if(v==null)return;const nf={...hof().find(x=>x.id===f.id),id:f.id,topic:v||undefined};await saveF(nf);tp.querySelector('b').innerHTML=v?esc(v):'<em>בחר נושא</em>';const sm=tp.closest('.frow').querySelector('.fsum');if(sm)sm.innerHTML=fsum({...nf,text:tp.closest('.frow').querySelector('[data-ff=text]').value});return}
     if(await aiClick(ev,get,saveF,vHFind))return;
@@ -2228,6 +2224,7 @@ function vHFind(){
   const zc=M.onchange;
   M.onchange=async ev=>{const t=ev.target;if(t.type==='file')return zc(ev);
     if(t.id==='locSel'){flush();t.blur();go(t.value);return}
+    if(t.dataset.ff==='loc'&&t.value==='__new'){const f=get(t);t.value=f?f.loc:order[0];const v=await locPick('');if(!v)return;if(!order.includes(v))await saveLocs([...order,v]);t.value=v}
     if(t.id==='locMode'){flush();S.fall[R.id]=!t.checked;vHFind();return}
     if(t.dataset.loc2!=null){const f=get(t);if(!f)return;flush();const L=t.dataset.loc2,cur=(f.locs2||[]).filter(x=>x!==L);if(t.checked)cur.push(L);const nf={...f,locs2:order.filter(l=>cur.includes(l))};if(!nf.locs2.length)delete nf.locs2;await saveF(nf);const sm=t.closest('details').querySelector('summary');sm.textContent=nf.locs2?'גם ב: '+nf.locs2.join(', '):'+ מיקומים נוספים';return}
     if(t.dataset.ff==='loc'){const f=get(t);if(!f)return;flush();const n=hof().filter(x=>x.loc===t.value);const l2=(f.locs2||[]).filter(x=>x!==t.value);await saveF({...f,locs2:l2.length?l2:undefined,loc:t.value,ord:n.length?Math.max(...n.map(x=>x.ord||0))+1:0});toast('הליקוי הועבר ל'+t.value);vHFind();return}
@@ -3095,8 +3092,8 @@ function layout(I){
     /* findings: summary, then one chapter per location; photos laid out automatically */
     const finds=(G,mt)=>{const N=G.reduce((a,g)=>a+g.fs.length,0);
     if(N){newPage();
-      if(mt){head(mt.k==='maint'?TT('hoMaint',mt.title):{...TT('hoMaint',mt.title),text:mt.title});const ln=wrap(mt.rep(I.ho.maintName||src2Name(I.ho)),XR-XL,13);for(const l of ln){y+=19;text(l,XR,y,13,400,{color:'#7a4a00'})}y+=14}
-      table([{t:'',w:50},{t:'מיקום',w:0},{t:'סה"כ ממצאים',w:140}],G.map((g,i)=>[{t:String(i+1),b:1},{t:g.loc,b:1},{t:String(g.fs.length),b:1}]),{title:mt?{...T('hoSum'),text:`רשימת ${mt?mt.title:''} (${N})`}:{...T('hoSum'),text:`${T('hoSum').text||'רשימת ממצאים'} (${N})`},...(mt?{hc:'#f6e2c4'}:{})});
+      if(mt){head(mt.k==='maint'?TT('hoMaint',mt.title):{...TT('hoMaint',mt.title),text:mt.title});const ln=wrap(mt.rep(src2Name(I.ho)||I.ho.maintName),XR-XL,13);for(const l of ln){y+=19;text(l,XR,y,13,400,{color:'#7a4a00'})}y+=14}
+      table([{t:'',w:50},{t:G.byT?'מלאכה':'מיקום',w:0},{t:'סה"כ ממצאים',w:140}],G.map((g,i)=>[{t:String(i+1),b:1},{t:g.loc,b:1},{t:String(g.fs.length),b:1}]),{title:mt?{...T('hoSum'),text:`רשימת ${mt?mt.title:''} (${N})`}:{...T('hoSum'),text:`${T('hoSum').text||'רשימת ממצאים'} (${N})`},...(mt?{hc:'#f6e2c4'}:{})});
       const GP=16,CS=12,CL=16,PWd=n=>(XR-XL-GP*(n-1))/n;
       G.forEach((g,gi)=>{newPage();head(TT('hoLoc',`${mt?mt.one+' – ':''}${gi+1}. ${g.loc}`));y+=4;
         g.fs.forEach((f,fi)=>{
@@ -3108,8 +3105,8 @@ function layout(I){
           const capH=ims=>Math.max(0,...ims.map(x=>x.cap?wrap(x.cap,pw-4,CS).length*CL+6:0));
           const row0=f.ims.slice(0,per),need=h1+h2+hT+h3+h4+h5+12+(row0.length?phh+capH(row0):0);
           if(y+need>BOT&&y>TOP+60)newPage();
-          rect(XL,y,XR-XL,h2);text('מיקום',XR-10,y+20,14,800,{u:1});text(clip([g.loc+(f.spot?' – '+f.spot:''),...(f.locs2||[])].join(', '),XR-XL-LW-16,14),XR-LW-8,y+20,14,400);y+=h2;
-          if(hT){rect(XL,y,XR-XL,hT);text('נושא',XR-10,y+20,14,800,{u:1});text(clip(f.topic.trim(),XR-XL-LW-16,14),XR-LW-8,y+20,14,400);y+=hT}
+          rect(XL,y,XR-XL,h2);text('מיקום',XR-10,y+20,14,800,{u:1});text(clip([(G.byT?f.loc:g.loc)+(f.spot?' – '+f.spot:''),...(f.locs2||[])].join(', '),XR-XL-LW-16,14),XR-LW-8,y+20,14,400);y+=h2;
+          if(hT){rect(XL,y,XR-XL,hT);text('מלאכה',XR-10,y+20,14,800,{u:1});text(clip(f.topic.trim(),XR-XL-LW-16,14),XR-LW-8,y+20,14,400);y+=hT}
           rect(XL,y,XR-XL,h1,'#f0f0f0');text(`${gi+1}.${fi+1} ${mt?'הערה':'ממצא'}`,XR-10,y+21,14,800,{u:1});
           let ty=y+21;for(const l of ls){text(l,XR-LW-8,ty,14,400);ty+=20}y+=h1;
           if(h3){rect(XL,y,XR-XL,h3,'#f3eefc');text('המלצת סוכן',XR-10,y+20,13,800,{color:'#5b3d99'});let ay=y+20;for(const l of la){text(l,XR-LW-8,ay,13,400,{color:'#2b2140'});ay+=19}y+=h3}
@@ -3215,7 +3212,11 @@ async function hoInput(){
   const R=HO(),F=hof().filter(f=>!f.off),P=proj();await fontsReady();
   const imgOf=p=>loadThumb(ph(p)).then(im=>im?{im,cap:capOf(p)}:null);
   const ims=async L=>(await Promise.all((L||[]).map(imgOf))).filter(Boolean);
-  const grpOf=async L=>Promise.all(locOrder(R,L).filter(l=>L.some(f=>f.loc===l)).map(async loc=>({loc,fs:await Promise.all(L.filter(f=>f.loc===loc).map(async f=>({...f,ims:await ims(f.photos)})))})));
+  const byT=R.groupBy==='trade',NT='ללא מלאכה',tk=f=>normTopic(f.topic)||NT,lo=locOrder(R,F);
+  const grpOf=async L=>{let G;if(byT){const ks=[...new Set(L.map(tk))].sort((a,b)=>(a===NT)-(b===NT)||L.filter(f=>tk(f)===b).length-L.filter(f=>tk(f)===a).length);
+      G=await Promise.all(ks.map(async k=>({loc:k,fs:await Promise.all(L.filter(f=>tk(f)===k).sort((a,b)=>lo.indexOf(a.loc)-lo.indexOf(b.loc)).map(async f=>({...f,ims:await ims(f.photos)})))})))}
+    else G=await Promise.all(locOrder(R,L).filter(l=>L.some(f=>f.loc===l)).map(async loc=>({loc,fs:await Promise.all(L.filter(f=>f.loc===loc).map(async f=>({...f,ims:await ims(f.photos)})))})));
+    G.byT=byT;return G};
   const K2=SRC2(R.kind).k,groups=await grpOf(F.filter(f=>!f.src||(f.src!=='maint'&&f.src!=='tenant'))),mgroups=await grpOf(F.filter(f=>f.src===K2));
   const notes=await Promise.all((R.notes||[]).filter(n=>!n.off).map(async n=>({...n,ims:await ims(n.photos)})));
   const [render,hd]=await Promise.all([loadImg(hoRender(R)),loadImg(des().header)]);
@@ -3358,10 +3359,12 @@ function vReport(){
   const R0=HO(),nF=R0?hof():null;
   const info=R0?`${nF.length} ליקויים · ${nF.reduce((n,f)=>n+(f.photos||[]).length,0)} תמונות`:`${on.length} רשומות · ${nph} תמונות${es.length-on.length?` · ${es.length-on.length} הוסתרו`:''}`;
   $('#main').innerHTML=`<p class="pvb">תצוגה מקדימה של הדוח</p><h1>${S.sel?esc(S.sel.title)+'</h1><p class="note">'+esc(S.sel.sub)+'</p><h1 hidden>':''}${R0?esc((R0.title||'פרוטוקול מסירה')+' – '+hoLabel(R0)):'דוח פיקוח – '+esc(mName(S.month))}</h1>
+  ${R0&&!S.sel?`<div class="fview"><span>סידור הליקויים בדוח</span><div class="seg" role="radiogroup"><button role="radio" class="${R0.groupBy==='trade'?'':'on'}" aria-checked="${R0.groupBy!=='trade'}" data-grp="">לפי מיקום</button><button role="radio" class="${R0.groupBy==='trade'?'on':''}" aria-checked="${R0.groupBy==='trade'}" data-grp="trade">לפי מלאכה</button></div></div>`:''}
   <div class="bar"><button class="btn g" id="pdf" disabled>הפק דוח PDF</button><span class="note" id="pdfN">מכין עמודים…</span></div>
   <p class="note" style="margin-top:0"><a href="#archive">ארכיון דוחות שהופקו (${repList().filter(r=>R0?r.hid===R0.id:r.kind==='m').length} מהדוח הזה)</a></p>
   <p class="note" id="mediaN" style="color:var(--red)"></p><div id="paperWrap"><div class="pages" id="pages"></div></div>`;
   $('#pdf').onclick=makePdf;
+  $('#main').querySelectorAll('[data-grp]').forEach(b=>b.onclick=async()=>{const H=HO();if(!H||(H.groupBy||'')===b.dataset.grp)return;const nr={...H,groupBy:b.dataset.grp||undefined};if(!nr.groupBy)delete nr.groupBy;await saveHo(nr);S.rep=null;render()});
   /* build only from the full, up-to-date project data – not from a half-loaded copy */
   if(!R0&&S.pid){const rd=st(S.pid).rd||{};S.repWait=S.repWait||Date.now();
     if(navigator.onLine&&!(rd.metaSrv&&rd.entSrv)&&Date.now()-S.repWait<15000){$('#pdfN').textContent='טוען את כל נתוני הפרויקט מהענן…';setTimeout(()=>{if(view()==='report')render()},700);return}}
