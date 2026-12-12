@@ -69,8 +69,9 @@ table.t th{font-size:13px;color:var(--mute)}
 .dpg .drow{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .dpg .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .dpg .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.dpg .g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:560px}
-.dpg .gdt{display:grid;grid-template-columns:170px 130px;gap:8px}
-@media(max-width:700px){.dpg .g4{grid-template-columns:repeat(2,minmax(0,1fr))}.dpg .g5{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.dpg .g5 .f{font-size:12.5px}.dpg .g5 input{padding-inline:6px}.dpg .gdt{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.dpg .gdt{display:grid;grid-template-columns:170px 120px 120px;gap:8px}
+.dpg .gdt input[type=time]{min-width:0}
+@media(max-width:700px){.dpg .g4{grid-template-columns:repeat(2,minmax(0,1fr))}.dpg .g5{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.dpg .g5 .f{font-size:12.5px}.dpg .g5 input{padding-inline:6px}.dpg .gdt{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:5px}}
 .lrow.lp{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) auto!important}.lrow.lp>input{grid-column:auto!important}.lrow.lp>.acts{grid-column:auto!important;grid-row:auto!important;display:flex;gap:4px}.btn.ib{min-width:34px;padding:6px 8px}
 .dpg input[type=color]{width:38px;height:28px;min-height:0;padding:1px;border-radius:6px}
 .dpg .sw{min-height:32px}.dpg .btn.sm{min-height:32px;padding:4px 12px;font-size:13.5px;justify-self:start}
@@ -972,7 +973,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=102;
+const APPV=103;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2055,6 +2056,8 @@ const tours=R=>R.tours||[{name:R.kind==='apt'?'סיור טרום מסירה':'ס
 const tourDate=(R,last)=>{const d=tours(R).map(t=>t.date).filter(Boolean);return last?d[d.length-1]||'':d[0]||''};
 const lrows=(l,L,f)=>{const cp=l.startsWith('p:');return `<div data-l="${l}">${L.map((x,i)=>`<div class="lrow${f.length>2?' i4':''}${cp?' lp':''}" data-i="${i}">${grip}${f.map(([k,ph])=>`<input data-n="${k}" placeholder="${ph}" aria-label="${ph}" value="${esc(x[k])}">`).join('')}<div class="acts">${cp?`<button class="btn ib" data-dp="${l}" aria-label="שכפל שורה" title="שכפול – אותו תפקיד, שם חדש">⧉</button><button class="btn x ib" data-dl="${l}" aria-label="מחק שורה" title="מחק">✕</button>`:`<button class="btn" data-dp="${l}" aria-label="שכפל שורה" title="שכפול – אותו תפקיד, שם חדש">שכפל</button><button class="btn x" data-dl="${l}" aria-label="מחק שורה">מחק</button>`}</div></div>`).join('')}</div>
   <button class="btn" data-al="${l}" style="margin-top:8px">+ הוסף ${cp?'משתתף':'שורה'}</button>`};
+/* "8:30-11:00" ⇄ two clock fields (HH:MM) */
+const tSpan=s=>{const p=String(s||'').split(/\s*[-–]\s*/),f=x=>{const m=/^(\d{1,2})(?::(\d{2}))?$/.exec((x||'').trim());return m?String(+m[1]).padStart(2,'0')+':'+(m[2]||'00'):''};return [f(p[0]),f(p[1])]};
 function vHInfo(){
   const R=clone(HO());R.tours=tours(R);const TS=R.tours;const save=()=>saveHo(R);const apt=R.kind==='apt';
   const list=l=>l.startsWith('p:')?(TS[+l.slice(2)].people=TS[+l.slice(2)].people||[]):(R[l]=R[l]||[]);
@@ -2075,7 +2078,7 @@ function vHInfo(){
    <p class="note" style="margin:0">מתעדכן אוטומטית ב"דירות – פרטים", ברשימת הדיירים בניהול הפרויקט, וכמקור של "הערות דייר".</p>`):''}
   <div class="tlist">${TS.map((t,i)=>SEC('t'+i,'🗓️',esc(t.name||'סיור'),tSub(t),`
    <label class="f">שם הסיור<input data-tf="name" list="tourNames" placeholder="שם הסיור" value="${esc(t.name)}"></label>
-   <div class="gdt"><label class="f">תאריך<input type="date" data-tf="date" value="${esc(t.date)}"></label><label class="f">שעות<input data-tf="time" placeholder="8:30-11:00" value="${esc(t.time)}"></label></div>
+   <div class="gdt"><label class="f">תאריך<input type="date" data-tf="date" value="${esc(t.date)}"></label>${(()=>{const[a,b]=tSpan(t.time);return `<label class="f">משעה<input type="time" data-tt="0" value="${a}"></label><label class="f">עד שעה<input type="time" data-tt="1" value="${b}"></label>`})()}</div>
    <h3 class="dsub">משתתפים בסיור</h3>${lrows('p:'+i,t.people||[],[['name','שם'],['role','תפקיד']])}
    <div class="drow" style="justify-content:flex-end"><button class="btn sm" data-tact="dup">שכפל סיור</button><button class="btn x sm" data-tact="del">מחק סיור</button></div>`,' tour',grip)).join('')}</div>
   <button class="btn sm" id="addTour">+ סיור</button>
@@ -2087,6 +2090,7 @@ function vHInfo(){
     if(t.dataset.k==='owners'&&R.kind==='apt')ownSync(R.apt,R.owners,t.value,'ho',R.id,false,R.bld);
     if(t.dataset.k)R[t.dataset.k]=t.value;
     else if(t.dataset.tf)TS[+t.closest('[data-ti]').dataset.ti][t.dataset.tf]=t.value;
+    else if(t.dataset.tt!=null){const sec=t.closest('[data-ti]'),q=sec.querySelectorAll('[data-tt]'),a=q[0].value,b=q[1].value;TS[+sec.dataset.ti].time=a&&b?`${a}-${b}`:a||b||''}
     else if(t.dataset.n){list(t.closest('[data-l]').dataset.l)[+t.closest('[data-i]').dataset.i][t.dataset.n]=t.value}else return;
     st(S.pid).ho.set(R.id,R);later('ho',save);if(t.dataset.k==='apt')drawHeader(false)};
   M.onclick=async ev=>{const t=ev.target;
