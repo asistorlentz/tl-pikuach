@@ -381,7 +381,7 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 .llist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.lrow2{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:999px;padding:1px 2px 1px 6px;background:var(--card);min-height:0}
 .lrow2 .grip{width:14px;min-width:14px;min-height:0;padding:0;opacity:.45}.lrow2 input{border:0;background:none;padding:2px 2px;min-height:0;height:28px;font-size:14px;min-width:0;max-width:12em;box-shadow:none;field-sizing:content}.lrow2 input:focus{outline:2px solid var(--blue,#1090e0);border-radius:6px}
 .lrow2 small{font-size:11.5px;background:var(--soft);color:var(--blue2);border-radius:999px;padding:1px 6px}.lx{border:0;background:none;color:#c8102e;font-size:12px;cursor:pointer;min-width:26px;min-height:28px;padding:0;border-radius:999px}.lx:hover{background:#fde8ea}
-.lnew{display:flex;gap:6px;margin-top:8px}.rfp{padding:10px 12px;margin-bottom:10px}.rfh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}.rfh small{color:var(--mute)}.locpick{flex:1;min-width:0}.locpick b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.locpick small{color:var(--mute)}.lnew input{flex:1;min-width:0;min-height:38px;padding:6px 10px}
+.lnew{display:flex;gap:6px;margin-top:8px}.rfp{padding:2px 6px;margin-bottom:10px}.rfp.on{border-color:var(--blue,#1090e0)}.rfp .trrow.dd:last-child{margin-bottom:6px}.rfh{display:flex;align-items:center;gap:6px}.rfh .trph{flex:1;padding:9px 8px}.rfh small{color:var(--mute)}.locpick{flex:1;min-width:0}.locpick b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.locpick small{color:var(--mute)}.lnew input{flex:1;min-width:0;min-height:38px;padding:6px 10px}
 .fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:6px;align-items:end;margin-bottom:6px}
 .fgrid .fl{display:flex;flex-direction:column;gap:2px;min-width:0}.fgrid .fl>span{font-size:12px;color:var(--mute);font-weight:600}.fgrid select,.fgrid input{min-height:40px;padding:6px 8px;font-size:15px}
 .fgrid .ftopic{min-height:40px;padding:4px 10px;gap:6px}.fgrid .ftopic span{font-size:12px}.fgrid .ftopic b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
@@ -963,7 +963,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=99;
+const APPV=100;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2596,8 +2596,9 @@ function rfPanel(R){const F=hofAll(R.id).filter(f=>!f.off),Q2=SRC2(R.kind),RF=R.
     ['l','מיקום',cnt(locOrder(R,F),f=>[f.loc,...(f.locs2||[])]).map(([v,n])=>[v,v,n])],
     ['t','מלאכה',cnt([...new Set(F.map(tk))].sort((a,b)=>(a===NT)-(b===NT)||a.localeCompare(b,'he')),f=>[tk(f)]).map(([v,n])=>[v,v,n])]];
   const on=Object.values(RF).some(a=>a&&a.length);
-  return `<div class="card rfp"><div class="rfh"><b>🔎 מה ייכנס לדוח</b>${on?`<button class="btn sm" data-rfclr>הכל</button>`:'<small>הכל</small>'}</div>
-   ${rows.map(([d,t,O])=>{const ch=RF[d]||[],op=S.rfdd===d,shown=ch.length?ch.map(v=>(O.find(o=>o[0]===v)||[v,v])[1]).slice(0,2).join(', ')+(ch.length>2?` +${ch.length-2}`:''):'הכל';
+  const op=!!S.rfOpen,sum=rows.filter(([d])=>(RF[d]||[]).length).map(([d,t,O])=>t+': '+RF[d].map(v=>(O.find(o=>o[0]===v)||[v,v])[1]).join(', ')).join(' · ');
+  return `<div class="card rfp${on?' on':''}"><div class="rfh"><button class="trph" data-rftog aria-expanded="${op}"><span>🔎</span><b>מה ייכנס לדוח</b><small>${esc(sum||'הכל')}</small><i>${op?'▴':'▾'}</i></button>${on?`<button class="btn sm" data-rfclr>הכל</button>`:''}</div>
+   ${!op?'':rows.map(([d,t,O])=>{const ch=RF[d]||[],op=S.rfdd===d,shown=ch.length?ch.map(v=>(O.find(o=>o[0]===v)||[v,v])[1]).slice(0,2).join(', ')+(ch.length>2?` +${ch.length-2}`:''):'הכל';
      return `<div class="trrow dd"><button class="trdd${ch.length?' on':''}" data-rfdd="${d}" aria-expanded="${op}"><b>${t}</b><span>${esc(shown)}</span><i>${op?'▴':'▾'}</i></button>
       ${op?`<div class="trpop"><div class="trlist">${O.map(([v,l,n])=>`<label><input type="checkbox" data-rfd="${d}" data-rfv="${esc(v)}"${ch.includes(v)?' checked':''}>${esc(l)}<small>${n}</small></label>`).join('')||'<span class="note">—</span>'}</div>
        <div class="trpf">${ch.length?`<button class="btn sm" data-rfnone="${d}">נקה</button>`:''}<button class="btn sm p" data-rfdd="${d}">סגור</button></div></div>`:''}</div>`}).join('')}</div>`}
@@ -3380,6 +3381,7 @@ function vReport(){
   <p class="note" id="mediaN" style="color:var(--red)"></p><div id="paperWrap"><div class="pages" id="pages"></div></div>`;
   $('#pdf').onclick=makePdf;
   {const p=$('#main .rfp');if(p)p.onclick=async ev=>{const t=ev.target,H=HO();if(!H)return;const RF={...(H.repFilter||{})};
+    if(t.closest('[data-rftog]')){S.rfOpen=!S.rfOpen;S.rfdd='';render();return}
     const dd=t.closest('[data-rfdd]');if(dd){S.rfdd=S.rfdd===dd.dataset.rfdd?'':dd.dataset.rfdd;if(document.activeElement)document.activeElement.blur();render();return}
     const c=t.closest('[data-rfd]');if(c&&c.matches('input')){const d=c.dataset.rfd,v=c.dataset.rfv,a=(RF[d]||[]).slice(),i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);RF[d]=a;}
     else if(t.closest('[data-rfnone]')){RF[t.closest('[data-rfnone]').dataset.rfnone]=[]}
