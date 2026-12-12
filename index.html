@@ -68,6 +68,10 @@ table.t th{font-size:13px;color:var(--mute)}
 .dsub{font-size:14px;margin:6px 0 0;color:var(--blue2)}
 .dpg .drow{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
 .dpg .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.dpg .g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.dpg .g5{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-width:560px}
+.dpg .gdt{display:grid;grid-template-columns:170px 130px;gap:8px}
+@media(max-width:700px){.dpg .g4{grid-template-columns:repeat(2,minmax(0,1fr))}.dpg .g5{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.dpg .g5 .f{font-size:12.5px}.dpg .g5 input{padding-inline:6px}.dpg .gdt{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.lrow.lp{grid-template-columns:24px minmax(0,1fr) minmax(0,1fr) auto!important}.lrow.lp>input{grid-column:auto!important}.lrow.lp>.acts{grid-column:auto!important;grid-row:auto!important;display:flex;gap:4px}.btn.ib{min-width:34px;padding:6px 8px}
 .dpg input[type=color]{width:38px;height:28px;min-height:0;padding:1px;border-radius:6px}
 .dpg .sw{min-height:32px}.dpg .btn.sm{min-height:32px;padding:4px 12px;font-size:13.5px;justify-self:start}
 .dpg .trow select{min-height:34px;padding:4px 6px;font-size:14px}.dpg .tfx{align-self:center;font-size:14px}.dpg .tfx .note{font-size:12px}
@@ -256,7 +260,12 @@ details.fx[open]>summary::before{transform:rotate(-45deg)}
 .savebtn.wait{border-color:#d08a1a;background:#fde7c8;color:#8a4b00}.savebtn.busy{opacity:.8}.savebtn.bad{border-color:#c8102e;background:#fbd5d0;color:#8a0c1f}
 dialog{border:0;border-radius:14px;background:var(--card);color:var(--ink);max-width:340px}
 dialog::backdrop{background:#0007}
-.trgo{margin:0 0 12px;font-weight:700}.trbar .trrow{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:start;padding:4px 0;border-bottom:1px solid var(--line)}.trbar .trrow>b{padding-top:10px}.trbar .trchips{margin:4px 0}
+.trgo{margin:0 0 12px;font-weight:700}
+#main>.trp{margin:0 0 12px;padding:0;overflow:hidden}.trph{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;font:inherit;padding:11px 14px;cursor:pointer;text-align:start;color:var(--ink)}
+.trph b{font-size:15px}.trph small{color:var(--mute);margin-inline-start:auto;font-size:12.5px;text-align:end}.trph i{font-style:normal;color:var(--mute)}
+#main>.trp .trbar{padding:0 12px 10px}#main>.trp .trgo2{margin:0 10px 10px}#main>.trp .tri{margin:0 10px 8px;width:calc(100% - 20px)}
+#main>.trp[data-on="1"]{border-color:var(--blue,#1090e0)}
+#main.tron>:not(.trp):not(h1):not(.atabs-wrap):not(.bbar){display:none!important}.trbar .trrow{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;align-items:start;padding:4px 0;border-bottom:1px solid var(--line)}.trbar .trrow>b{padding-top:10px}.trbar .trchips{margin:4px 0}
 .trbar .chip.on{background:var(--blue,#1090e0);border-color:var(--blue,#1090e0);color:#fff}.trbar .chip span{opacity:.7;font-size:12px}.trbar #trQ{margin-top:8px;width:100%}
 .trgo2{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));z-index:3;display:flex;gap:8px;margin:0 0 12px;padding:8px;background:var(--bg);border-radius:12px}@media(min-width:900px){.trgo2{bottom:8px}}
 .pvb{display:inline-block;margin:0 0 4px;padding:3px 10px;border-radius:999px;background:var(--soft);color:var(--blue2,#0a47a9);font-weight:800;font-size:13px}
@@ -936,7 +945,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=86;
+const APPV=88;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -992,7 +1001,7 @@ function render(){
   drawHeader(v==='home'||v==='design'||v==='templates'||v==='all'||v==='ask'||v==='qa');$('#main').classList.toggle('chatv',v==='ask');{const ab=$('#askBtn');if(ab){ab.hidden=false;ab.toggleAttribute('aria-current',v==='ask')}}document.querySelectorAll('nav a').forEach(x=>x.toggleAttribute('aria-current',x.hash==='#'+v));
   const M=$('#main');M.oninput=M.onclick=M.onchange=M.onpaste=M.onkeydown=M.ondragover=M.ondragleave=M.ondrop=M.onpointerdown=M.onmousemove=null;
   if(hv&&!HO()){$('#main').innerHTML='<h1>טוען את הדוח…</h1>';return}
-  ({home:vHome,summary:vSummary,visit:vAptDoc,journal:vJournal,apts:vApts,status:vStatus,project:vProject,report:vReport,design:vDesign,templates:vTemplates,archive:vArchive,all:vAll,trends:vTrends,ask:vAsk,qa:vQA,hinfo:vHInfo,hintro:vHIntro,hnotes:vHNotes,hfind:vHFind,hrep:vReport}[v]||vReport)();
+  ({home:vHome,summary:vSummary,visit:vAptDoc,journal:vJournal,apts:vApts,status:vStatus,project:vProject,report:vReport,design:vDesign,templates:vTemplates,archive:vArchive,all:vAll,trends:vTrends,ask:vAsk,qa:vQA,hinfo:vHInfo,hintro:vHIntro,hnotes:vHNotes,hfind:vHFind,hrep:vReport}[v]||vReport)();try{trSync()}catch(_){}
 }
 const secLabel=e=>e.sec==='aptnote'?`הערות מפקח · דירה ${e.apt}`:e.sec==='apt'?`דירה ${e.apt}`:e.sec==='ext'?'חזית המבנה':'שטחים משותפים';
 
@@ -1067,10 +1076,9 @@ function docView(mode){
   const mine=es.filter(e=>(isA?isAptSec(e.sec):!isAptSec(e.sec))&&inB(e)),on2=mine.filter(e=>!e.off).length;
   const bcnt=B?(id=>es.filter(e=>(isA?isAptSec(e.sec):!isAptSec(e.sec))&&ebld(e,B)===id).length||''):null;
   $('#main').innerHTML=`<h1>${isA?'דירות - תיעוד':'תיעוד אתר'} – ${esc(mName(S.month))}</h1>
-  <button class="btn trgo" data-trgo="${isA?'apt':'site'}"${isA&&cur?` data-tra="${esc(cur.num)}"`:''}>🔎 סינון לפי ${isA?'דירה, ':''}מיקום ומלאכה · דוח מהבחירה</button>
   <p class="note">${mine.length} שורות · ${on2} ייכנסו לדוח. כל שינוי נשמר מיד. לחיצה על תמונה פותחת סימון (עיגול, חץ, טקסט).${isA?' אפשר כמה שורות לכל דירה – למשל חשמל, אינסטלציה ומחיצות.':''}</p>
   ${B?bldBar(!isA,bcnt):''}
-  ${tabs}
+  ${tabs}${trPanel(isA?'apt':'site',isA&&cur?String(cur.num):'')}
   ${isA&&!A.length?`<div class="card">עדיין אין דירות. מוסיפים אותן בלשונית <a href="#apts">דירות - פרטים</a>.</div>`:''}
   ${grp.map(([sec,apt,t])=>{const g=es.filter(e=>e.sec===sec&&(!isAptSec(sec)||e.apt===apt)&&inB(e));
     const nd=!isA&&(proj().noDate||{})[sec];
@@ -2011,8 +2019,8 @@ async function upPhotos(files,P){return addMedia(files,P)}
 const TOUR_NAMES=['סיור טרום מסירה','סיור טרום מסירה ראשון','סיור טרום מסירה שני','סיור טרום מסירה שלישי','מסירת מערכות','סיור מסירה סופי','מסירת הדירה','סיור בדיקת תיקונים'];
 const tours=R=>R.tours||[{name:R.kind==='apt'?'סיור טרום מסירה':'סיור טרום מסירה',date:R.preDate||'',time:R.preTime||'',people:clone(R.participants||[])},{name:R.kind==='apt'?'מסירת הדירה':'סיור מסירה סופי',date:R.finDate||'',time:R.finTime||'',people:[]}];
 const tourDate=(R,last)=>{const d=tours(R).map(t=>t.date).filter(Boolean);return last?d[d.length-1]||'':d[0]||''};
-const lrows=(l,L,f)=>`<div data-l="${l}">${L.map((x,i)=>`<div class="lrow${f.length>2?' i4':''}" data-i="${i}">${grip}${f.map(([k,ph])=>`<input data-n="${k}" placeholder="${ph}" aria-label="${ph}" value="${esc(x[k])}">`).join('')}<div class="acts"><button class="btn" data-dp="${l}" aria-label="שכפל שורה" title="שכפול – אותו תפקיד, שם חדש">שכפל</button><button class="btn x" data-dl="${l}" aria-label="מחק שורה">מחק</button></div></div>`).join('')}</div>
-  <button class="btn" data-al="${l}" style="margin-top:8px">+ הוסף ${l.startsWith('p:')?'משתתף':'שורה'}</button>`;
+const lrows=(l,L,f)=>{const cp=l.startsWith('p:');return `<div data-l="${l}">${L.map((x,i)=>`<div class="lrow${f.length>2?' i4':''}${cp?' lp':''}" data-i="${i}">${grip}${f.map(([k,ph])=>`<input data-n="${k}" placeholder="${ph}" aria-label="${ph}" value="${esc(x[k])}">`).join('')}<div class="acts">${cp?`<button class="btn ib" data-dp="${l}" aria-label="שכפל שורה" title="שכפול – אותו תפקיד, שם חדש">⧉</button><button class="btn x ib" data-dl="${l}" aria-label="מחק שורה" title="מחק">✕</button>`:`<button class="btn" data-dp="${l}" aria-label="שכפל שורה" title="שכפול – אותו תפקיד, שם חדש">שכפל</button><button class="btn x" data-dl="${l}" aria-label="מחק שורה">מחק</button>`}</div></div>`).join('')}</div>
+  <button class="btn" data-al="${l}" style="margin-top:8px">+ הוסף ${cp?'משתתף':'שורה'}</button>`};
 function vHInfo(){
   const R=clone(HO());R.tours=tours(R);const TS=R.tours;const save=()=>saveHo(R);const apt=R.kind==='apt';
   const list=l=>l.startsWith('p:')?(TS[+l.slice(2)].people=TS[+l.slice(2)].people||[]):(R[l]=R[l]||[]);
@@ -2021,19 +2029,19 @@ function vHInfo(){
   const tSub=t=>[t.date?dShort(t.date):'בלי תאריך',t.time,(t.people||[]).filter(p=>p.name).length?`${(t.people||[]).filter(p=>p.name).length} משתתפים`:''].filter(Boolean).map(esc).join(' · ');
   $('#main').innerHTML=`<div class="dpg"><h1>${esc(hoLabel(R))} – פרטי הדוח</h1><p class="note dtop">הכול נשמר מיד. הפרטים נלקחו מהפרויקט, שינוי כאן משפיע רק על הדוח הזה.</p>
   <div class="card plead2"><label class="f">כותרת הדוח<input data-k="title" value="${esc(R.title)}"></label></div>
-  ${SEC('bldg','🏢','פרטי הבניין',[R.address,R.developer].filter(Boolean).map(esc).join(' · '),`<div class="grid2">
-   <label class="f">כתובת הפרויקט<input data-k="address" value="${esc(R.address)}"></label><label class="f">יזם<input data-k="developer" value="${esc(R.developer)}"></label></div>
-   <label class="f">קבלן<input data-k="contractor" value="${esc(R.contractor)}"></label>
+  ${SEC('bldg','🏢','פרטי הבניין',[R.address,R.developer].filter(Boolean).map(esc).join(' · '),`<div class="g4">
+   <label class="f">כתובת<input data-k="address" value="${esc(R.address)}"></label><label class="f">עיר<input data-k="city" value="${esc(R.city!=null?R.city:(proj().city||''))}"></label>
+   <label class="f">יזם<input data-k="developer" value="${esc(R.developer)}"></label><label class="f">קבלן<input data-k="contractor" value="${esc(R.contractor)}"></label></div>
    ${dropZone('render','תמונת הדמיה (משותפת לכל הדוחות של הפרויקט)',hoRender(R)?{src:hoRender(R),type:'image',name:'הדמיה'}:null,'image/*')}`)}
-  ${apt?SEC('apt','🚪','פרטי הדירה',[R.apt?'דירה '+R.apt:'',R.floor?'קומה '+R.floor:'',R.area?R.area+' מ"ר':''].filter(Boolean).map(esc).join(' · '),`<div class="grid2">
-   <label class="f">מס' דירה<input data-k="apt" value="${esc(R.apt)}"></label><label class="f">קומה<input data-k="floor" value="${esc(R.floor)}"></label>
-   <label class="f">שטח (מ"ר)<input data-k="area" value="${esc(R.area)}"></label><label class="f">מס' חניה<input data-k="parking" value="${esc(R.parking||'')}"></label>
-   <label class="f">מס' מחסן<input data-k="storage" value="${esc(R.storage||'')}"></label></div>`):''}
-  ${apt?SEC('ten','👤','פרטי הדייר',esc(R.owners||'לא הוזן'),`<label class="f">שמות הדיירים<input data-k="owners" placeholder="כמה דיירים – מפרידים בפסיק" value="${esc(R.owners)}"></label>
-   <p class="note" style="margin:0">מתעדכן אוטומטית גם ב"דירות – פרטים" וברשימת הדיירים בניהול הפרויקט.</p>`):''}
+  ${apt?SEC('apt','🚪','פרטי הדירה והדייר',[R.apt?'דירה '+R.apt:'',R.floor?'קומה '+R.floor:'',R.area?R.area+' מ"ר':'',R.owners||''].filter(Boolean).map(esc).join(' · '),`<div class="g5">
+   <label class="f">דירה<input data-k="apt" inputmode="numeric" value="${esc(R.apt)}"></label><label class="f">קומה<input data-k="floor" inputmode="numeric" value="${esc(R.floor)}"></label>
+   <label class="f">שטח מ"ר<input data-k="area" inputmode="decimal" value="${esc(R.area)}"></label><label class="f">חניה<input data-k="parking" value="${esc(R.parking||'')}"></label>
+   <label class="f">מחסן<input data-k="storage" value="${esc(R.storage||'')}"></label></div>
+   <label class="f">שמות הדיירים<input data-k="owners" placeholder="כמה דיירים – מפרידים בפסיק" value="${esc(R.owners)}"></label>
+   <p class="note" style="margin:0">מתעדכן אוטומטית ב"דירות – פרטים", ברשימת הדיירים בניהול הפרויקט, וכמקור של "הערות דייר".</p>`):''}
   <div class="tlist">${TS.map((t,i)=>SEC('t'+i,'🗓️',esc(t.name||'סיור'),tSub(t),`
    <label class="f">שם הסיור<input data-tf="name" list="tourNames" placeholder="שם הסיור" value="${esc(t.name)}"></label>
-   <div class="grid2"><label class="f">תאריך<input type="date" data-tf="date" value="${esc(t.date)}"></label><label class="f">שעות הסיור<input data-tf="time" placeholder="8:30-11:00" value="${esc(t.time)}"></label></div>
+   <div class="gdt"><label class="f">תאריך<input type="date" data-tf="date" value="${esc(t.date)}"></label><label class="f">שעות<input data-tf="time" placeholder="8:30-11:00" value="${esc(t.time)}"></label></div>
    <h3 class="dsub">משתתפים בסיור</h3>${lrows('p:'+i,t.people||[],[['name','שם'],['role','תפקיד']])}
    <div class="drow" style="justify-content:flex-end"><button class="btn sm" data-tact="dup">שכפל סיור</button><button class="btn x sm" data-tact="del">מחק סיור</button></div>`,' tour',grip)).join('')}</div>
   <button class="btn sm" id="addTour">+ סיור</button>
@@ -2128,9 +2136,9 @@ function vHFind(){
    ${all?`<div class="addf"><button class="btn" data-addf="${esc(loc)}">+ ${src?'הערה':'ליקוי'} ב${esc(loc)}</button><div class="btn g" tabindex="0" role="button" data-cam="1" data-z="newf:${esc(loc)}" style="display:inline-flex;align-items:center;gap:6px">${CAMI}צילום<input type="file" hidden accept="image/*" capture="environment"></div></div>`
    :`<div class="addf"><button class="btn" data-addf="${esc(loc)}">+ ${src?'הערה':'ליקוי'} ב${esc(loc)}</button><div class="btn g" tabindex="0" role="button" data-cam="1" data-z="newf:${esc(loc)}" style="display:inline-flex;align-items:center;gap:6px">${CAMI}צילום ליקוי<input type="file" hidden accept="image/*" capture="environment"></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(loc)}" style="display:inline-flex;align-items:center;gap:6px">${GALI}ליקוי מהגלריה<input type="file" hidden multiple data-gal="1" ${galAcc()}></div><div class="btn" tabindex="0" role="button" data-z="newf:${esc(loc)}" style="display:inline-flex;align-items:center;gap:6px">${FILI}ליקוי מקבצים<input type="file" hidden multiple data-gal="1" data-any="1"></div></div>`}</section>`};
   $('#main').innerHTML=`<h1>${src?Q2.title:'ליקויים'} – ${esc(hoLabel(R))}</h1>
-  ${R.kind==='apt'?`<button class="btn trgo" data-trgo="ha" data-tra="${esc(String(R.apt||''))}">🔎 סינון ליקויים בכמה דירות – בניין, דירות, מיקום ומלאכה · דוח מהבחירה</button>`:''}
+  ${R.kind==='apt'?trPanel('ha',String(R.apt||'')):''}
   <div class="fsrc" role="tablist"><button role="tab" data-fsrc="" aria-selected="${!src}">ליקויי מפקח <span>${nI}</span></button><button role="tab" data-fsrc="${Q2.k}" aria-selected="${!!src}">${Q2.tab} <span>${nM}</span></button></div>
-  ${src?`<div class="card mnt"><label class="f">${Q2.lbl}<input id="maintName" value="${esc(R.maintName||'')}" placeholder="${esc(Q2.ph)}"></label><p class="note" style="margin:6px 0 0">${Q2.note}</p></div>`:''}
+  ${src?`<div class="card mnt"><label class="f">${Q2.lbl}<input id="maintName" value="${esc(R.maintName||'')}" placeholder="${esc(src2Name(R)||Q2.ph)}"></label><p class="note" style="margin:6px 0 0">${Q2.note}</p></div>`:''}
   <p class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים. בוחרים מיקום ומתעדים בו. לחיצה על תמונה פותחת סימון.</p>
   <details class="card" id="locMgr" style="margin-bottom:12px"${S.locMgr||!order.length?' open':''}><summary>ניהול מיקומים <span>· הוספה, שינוי שם, סידור ומחיקה (${order.length})</span></summary>
    <div class="llist">${order.map(l=>`<div class="lrow2" data-loc="${esc(l)}">${grip}<input data-locname="${esc(l)}" value="${esc(l)}" aria-label="שם המיקום"><span class="note">${F.filter(f=>f.loc===l).length} ליקויים</span><button class="btn x" data-dloc="${esc(l)}">הסר</button></div>`).join('')}</div>
@@ -2490,6 +2498,51 @@ function vTrends(){
     const e=entries().find(x=>x.id===it.dataset.id);if(!e)return;S.aopen=S.aopen||new Set();S.aopen.add(e.id);if(isAptSec(e.sec))S.docApt=String(e.apt);
     if(!inMon(e,S.month)){S.month=e.date.slice(0,7);keepMonth()}S.hid='';try{localStorage.setItem('tl.hid','')}catch(_){}location.hash=isAptSec(e.sec)?'#visit':'#journal'};
 }
+/* the same filter, folded into the page itself (no separate screen): a bar at the top that opens, chips to tick,
+   and while anything is ticked the page shows just the matching rows with "report from the selection" */
+function trPanel(mode,preA){S.tr=S.tr||{};const F=S.tr;F.sel=F.sel||{};F.open=F.open||{};F.qm=F.qm||{};
+  const sel=F.sel[mode]=F.sel[mode]||{},Mo=TRM[mode],dims=Mo.dims.filter(d=>d!=='b'||blds()),q=F.qm[mode]||'';
+  const val=(d,x)=>TRD[d][1](x)||'',lab=(d,v)=>d==='a'?'דירה '+v+(v===preA?' (זו)':''):v;
+  const base=trendItems().filter(Mo.f).filter(x=>!q||(x.text+' '+x.where+' '+x.topic).includes(q));
+  const scope=x=>!preA||!dims.includes('a')||(sel.a||[]).length||x.apt===preA;   // nothing ticked under "apartment": this apartment
+  const pass=(x,skip)=>(skip==='a'||scope(x))&&dims.every(d=>d===skip||!(sel[d]&&sel[d].length)||sel[d].includes(val(d,x)));
+  const on=dims.some(d=>(sel[d]||[]).length&&!(d==='a'&&sel.a.length===1&&sel.a[0]===preA))||!!q;
+  const L=on?base.filter(x=>pass(x)).sort((a,b)=>String(a.apt||'~').localeCompare(String(b.apt||'~'),undefined,{numeric:true})||(a.loc||'').localeCompare(b.loc||'','he')||b.date.localeCompare(a.date)):[];
+  const opts=d=>{const c=new Map();for(const x of base)if(pass(x,d)){const v=val(d,x);if(v)c.set(v,(c.get(v)||0)+1)}for(const v of sel[d]||[])if(!c.has(v))c.set(v,0);
+    return [...c.entries()].sort((a,b)=>d==='a'?a[0].localeCompare(b[0],undefined,{numeric:true}):(b[1]-a[1])||a[0].localeCompare(b[0],'he'))};
+  const sum=dims.filter(d=>(sel[d]||[]).length).map(d=>`${TRD[d][0]}: ${sel[d].map(v=>d==='a'?v:v).join(', ')}`).join(' · ');
+  const op=!!F.open[mode];
+  return `<div class="trp card${op?' open':''}" data-trmode="${mode}" data-tra="${esc(preA||'')}" data-on="${on?1:''}">
+   <button class="trph" data-trtog aria-expanded="${op}"><span>🔎</span><b>סינון: ${dims.map(d=>TRD[d][0]).join(' · ')}</b><small>${on?esc(sum||'חיפוש')+` · ${L.length} שורות`:'הכל'}</small><i>${op?'▴':'▾'}</i></button>
+   ${op?`<div class="trbar">${dims.map(d=>{const O=opts(d);return `<div class="trrow"><b>${TRD[d][0]}</b><div class="trchips">${O.length?O.map(([v,n])=>`<button class="chip${(sel[d]||[]).includes(v)?' on':''}" aria-pressed="${(sel[d]||[]).includes(v)}" data-trd="${d}" data-trv="${esc(v)}">${esc(lab(d,v))} <span>${n}</span></button>`).join(''):'<span class="note">—</span>'}</div></div>`}).join('')}
+    <input class="trq" type="search" placeholder="חיפוש בתיאור או במיקום…" value="${esc(q)}" aria-label="חיפוש"></div>`:''}
+   ${on?`<div class="trgo2"><button class="btn p" data-trexp${L.length?'':' disabled'}>הפק דוח מהבחירה (${L.length})</button><button class="btn" data-trclr>נקה סינון</button></div>
+   ${L.length?L.map(x=>`<button class="card tri" data-trk="${x.k}" data-id="${esc(x.id)}"${x.hid?` data-hid="${esc(x.hid)}"`:''}>
+    <div class="trh"><b>${x.apt?'דירה '+esc(x.apt):x.sub==='common'?'שטחים משותפים':'בניין'}${x.bld&&blds()?' · '+esc(bldName(x.bld)):''}</b><span class="trsrc ${x.k}${x.note?' n':''}">${esc(x.src)}</span>${x.topic?`<span class="trst">${esc(x.topic)}</span>`:''}</div>
+    ${x.where?`<div class="trw">📍 ${esc(x.where)}</div>`:''}<div>${esc(x.text.length>160?x.text.slice(0,160)+'…':x.text)||'<em>ללא תיאור</em>'}${x.ph?` <small>📷${x.ph}</small>`:''}</div></button>`).join(''):'<div class="note">לא נמצאו שורות.</div>'}`:''}</div>`}
+function trSync(){const m=$('#main'),p=m&&m.querySelector(':scope > .trp');if(m)m.classList.toggle('tron',!!(p&&p.dataset.on))}
+function trRedraw(p,focus){const n=document.createElement('div');n.innerHTML=trPanel(p.dataset.trmode,p.dataset.tra||'');const np=n.firstElementChild;p.replaceWith(np);trSync();
+  if(focus){const q=np.querySelector('.trq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}}
+function trOpenItem(it){
+  if(it.dataset.trk!=='m'){const f=hofAll(it.dataset.hid).find(x=>x.id===it.dataset.id);S.fopen=S.fopen||new Set();S.fopen.add(it.dataset.id);S.locSel=S.locSel||{};if(f)S.locSel[it.dataset.hid]=f.loc;S.fall=S.fall||{};S.fall[it.dataset.hid]=false;if(f&&f.src)S.fsrc=Object.assign(S.fsrc||{},{[it.dataset.hid]:f.src});
+    const p=it.closest('.trp');if(p){S.tr.sel[p.dataset.trmode]={}}openHo(it.dataset.hid,'hfind');return}
+  const e=entries().find(x=>x.id===it.dataset.id);if(!e)return;S.aopen=S.aopen||new Set();S.aopen.add(e.id);if(isAptSec(e.sec))S.docApt=String(e.apt);
+  const p=it.closest('.trp');if(p){S.tr.sel[p.dataset.trmode]={};S.tr.qm[p.dataset.trmode]=''}
+  if(!inMon(e,S.month)){S.month=e.date.slice(0,7);keepMonth()}S.hid='';try{localStorage.setItem('tl.hid','')}catch(_){}
+  const h=isAptSec(e.sec)?'#visit':'#journal';if(location.hash===h)render();else location.hash=h}
+document.addEventListener('click',ev=>{const p=ev.target.closest&&ev.target.closest('.trp');if(!p)return;const t=ev.target,mode=p.dataset.trmode,F=S.tr;
+  let hit=true;
+  if(t.closest('[data-trtog]')){F.open[mode]=!F.open[mode];trRedraw(p)}
+  else if(t.closest('[data-trd]')){const c=t.closest('[data-trd]'),d=c.dataset.trd,v=c.dataset.trv,a=F.sel[mode][d]=F.sel[mode][d]||[];const i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);trRedraw(p)}
+  else if(t.closest('[data-trclr]')){F.sel[mode]={};F.qm[mode]='';trRedraw(p)}
+  else if(t.closest('[data-trexp]')){const Mo=TRM[mode],ids=[...p.querySelectorAll('[data-trk]')].map(b=>b.dataset.trk+':'+b.dataset.id);
+    S.sel={title:'דוח מסונן – '+Mo.t,sub:[proj().address,p.querySelector('.trph small').textContent].filter(Boolean).join(' · '),ids,mode};S.rep=null;location.hash='#report'}
+  else if(t.closest('[data-trk]'))trOpenItem(t.closest('[data-trk]'));
+  else hit=false;
+  if(hit){ev.preventDefault();ev.stopPropagation()}},true);
+document.addEventListener('input',ev=>{const t=ev.target;if(!t.classList||!t.classList.contains('trq'))return;ev.stopPropagation();const p=t.closest('.trp');
+  S.tr.qm[p.dataset.trmode]=t.value.trim();clearTimeout(trRedraw._t);trRedraw._t=setTimeout(()=>{const pp=$('#main .trp');if(pp)trRedraw(pp,1)},350)},true);
+
 /* the selection report: the rows that were picked, with their photos */
 async function selInput(){const X=S.sel,P=proj(),by=new Map(trendItems().map(x=>[x.k+':'+x.id,x])),rows=[];
   const fontsOk=Promise.all(['400','700','800'].map(w=>document.fonts.load(`${w} 16px Assistant`,'אב'))).catch(()=>{});await Promise.race([fontsOk,new Promise(r=>setTimeout(r,4000))]);
@@ -2783,6 +2836,7 @@ const SRC2=kind=>kind==='apt'?{k:'tenant',tab:'הערות דייר',title:'הע�
   :{k:'maint',tab:"הערות חב' אחזקה",title:'הערות חברת האחזקה',one:'הערות חב׳ אחזקה',lbl:'שם חברת האחזקה (יופיע בדוח כמקור ההערות)',ph:'לדוגמה: חברת אחזקה בע״מ',
     note:'הערות שהתקבלו מחברת האחזקה (בדיקה מערכתית). בדוח הן מופיעות בפרק נפרד, אחרי ליקויי המפקח, עם ציון המקור.',
     rep:n=>`מקור ההערות: ${n||'חברת האחזקה'} (בדיקה מערכתית). ההערות מובאות לצורך ריכוז, תיעוד ומעקב בלבד, ואינן מהוות אימות של תוכנן, בדיקת המערכת או אישור שלה מטעם המפקח.`};
+const src2Name=R=>R.kind==='apt'?(R.owners||''):((((S.meta.contacts||{}).people)||[]).find(p=>p.side==='חברת אחזקה'&&p.name)||{}).name||'';
 const planCat=n=>/אדריכל/.test(n||'')?'arch':/חשמל/.test(n||'')?'elec':/אינסטל/.test(n||'')?'plmb':'';
 function isoCheck(M){const num=v=>typeof v==='number'&&isFinite(v),pt=p=>Array.isArray(p)&&num(p[0])&&num(p[1]),ring=r=>Array.isArray(r)&&r.length>2&&r.every(pt);
   if(!M||!Array.isArray(M.walls)||!M.walls.length||!M.walls.every(w=>w&&ring(w.o)&&(w.h||[]).every(ring)))throw new Error('קובץ המודל לא תקין (חסרים קירות)');
@@ -2979,6 +3033,8 @@ function layout(I){
       for(const raw of String(R.intro||'').split('\n')){const rt=raw.trim(),b=/:\s*$/.test(rt)||(/^\d+\.\s*\S/.test(rt)&&rt.length<=45&&!/[.,;]$/.test(rt)),ls=raw.trim()?wrap(raw.trim(),XR-XL,14,b?700:400):[''];
         for(const l of ls){if(y+21>BOT)newPage();y+=21;if(l)text(l,XR,y,14,b?700:400,{u:b})}}
       y+=12}
+    if(I.iso){if(y+300>BOT)newPage();y+=8;const yy=y;ops.push(c=>{c.strokeStyle='#dfe4e8';c.lineWidth=1;c.strokeRect(XL+.5,yy,XR-XL-1,252)});pic(I.iso,XL+1,yy+1,XR-XL-2,250,true);y+=258;
+      text('הדמיית הדירה – להמחשה בלבד, הקובע הוא התוכנית החתומה',XR,y+12,11,400,{color:'#6b7a85'});y+=26}
     /* general notes table */
     const notes=I.notes.filter(n=>(n.text||'').trim()||n.ims.length);
     if(notes.length){const hasP=notes.some(n=>n.ims.length);
@@ -2988,7 +3044,7 @@ function layout(I){
     /* findings: summary, then one chapter per location; photos laid out automatically */
     const finds=(G,mt)=>{const N=G.reduce((a,g)=>a+g.fs.length,0);
     if(N){newPage();
-      if(mt){head(mt.k==='maint'?TT('hoMaint',mt.title):{...TT('hoMaint',mt.title),text:mt.title});const ln=wrap(mt.rep(I.ho.maintName),XR-XL,13);for(const l of ln){y+=19;text(l,XR,y,13,400,{color:'#7a4a00'})}y+=14}
+      if(mt){head(mt.k==='maint'?TT('hoMaint',mt.title):{...TT('hoMaint',mt.title),text:mt.title});const ln=wrap(mt.rep(I.ho.maintName||src2Name(I.ho)),XR-XL,13);for(const l of ln){y+=19;text(l,XR,y,13,400,{color:'#7a4a00'})}y+=14}
       table([{t:'',w:50},{t:'מיקום',w:0},{t:'סה"כ ממצאים',w:140}],G.map((g,i)=>[{t:String(i+1),b:1},{t:g.loc,b:1},{t:String(g.fs.length),b:1}]),{title:mt?{...T('hoSum'),text:`רשימת ${mt?mt.title:''} (${N})`}:{...T('hoSum'),text:`${T('hoSum').text||'רשימת ממצאים'} (${N})`},...(mt?{hc:'#f6e2c4'}:{})});
       const GP=16,CS=12,CL=16,PWd=n=>(XR-XL-GP*(n-1))/n;
       G.forEach((g,gi)=>{newPage();head(TT('hoLoc',`${mt?mt.one+' – ':''}${gi+1}. ${g.loc}`));y+=4;
@@ -3112,7 +3168,9 @@ async function hoInput(){
   const K2=SRC2(R.kind).k,groups=await grpOf(F.filter(f=>!f.src||(f.src!=='maint'&&f.src!=='tenant'))),mgroups=await grpOf(F.filter(f=>f.src===K2));
   const notes=await Promise.all((R.notes||[]).filter(n=>!n.off).map(async n=>({...n,ims:await ims(n.photos)})));
   const [render,hd]=await Promise.all([loadImg(hoRender(R)),loadImg(des().header)]);
-  return {ho:R,P,render,hd,groups,mgroups,notes};
+  /* the apartment's approved model, above the general notes */
+  let iso=null;if(R.kind==='apt'){const a=apts().find(x=>String(x.num).trim()===String(R.apt||'').trim()&&(!blds()||ebld(x)===ebld({bld:R.bld})));const IM=a&&isoOf(a);if(IM&&IM.ok){await isoPrep(IM);iso=isoShot(IM,'arch',694,250)}}
+  return {ho:R,P,render,hd,groups,mgroups,notes,iso};
 }
 async function reportInput(){
   if(S.sel)return selInput();
