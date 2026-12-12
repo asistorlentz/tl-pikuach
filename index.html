@@ -377,6 +377,11 @@ button.rt:hover{border-color:var(--blue)}.rt>b{display:block;font-size:17px}.rt>
 @media(max-width:600px){#topD{margin:auto 0 0;width:100vw;height:86dvh;border-radius:16px 16px 0 0}}
 .cf{font-size:12px;font-weight:700;color:#fff;background:#c8102e;border-radius:6px;padding:3px 7px;white-space:nowrap;align-self:center}
 .mloc{grid-column:1/-1;font-size:14px}
+#locMgr{padding:8px 12px}#locMgr>summary{font-size:15px}#locMgr>summary span{color:var(--mute);font-weight:400}
+.llist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.lrow2{display:inline-flex;align-items:center;gap:1px;border:1px solid var(--line);border-radius:999px;padding:1px 2px 1px 6px;background:var(--card);min-height:0}
+.lrow2 .grip{width:14px;min-width:14px;min-height:0;padding:0;opacity:.45}.lrow2 input{border:0;background:none;padding:2px 2px;min-height:0;height:28px;font-size:14px;min-width:0;max-width:12em;box-shadow:none;field-sizing:content}.lrow2 input:focus{outline:2px solid var(--blue,#1090e0);border-radius:6px}
+.lrow2 small{font-size:11.5px;background:var(--soft);color:var(--blue2);border-radius:999px;padding:1px 6px}.lx{border:0;background:none;color:#c8102e;font-size:12px;cursor:pointer;min-width:26px;min-height:28px;padding:0;border-radius:999px}.lx:hover{background:#fde8ea}
+.lnew{display:flex;gap:6px;margin-top:8px}.lnew input{flex:1;min-width:0;min-height:38px;padding:6px 10px}
 .fgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr);gap:6px;align-items:end;margin-bottom:6px}
 .fgrid .fl{display:flex;flex-direction:column;gap:2px;min-width:0}.fgrid .fl>span{font-size:12px;color:var(--mute);font-weight:600}.fgrid select,.fgrid input{min-height:40px;padding:6px 8px;font-size:15px}
 .fgrid .ftopic{min-height:40px;padding:4px 10px;gap:6px}.fgrid .ftopic span{font-size:12px}.fgrid .ftopic b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px}
@@ -958,7 +963,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=95;
+const APPV=96;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2168,9 +2173,9 @@ function vHFind(){
   <div class="fsrc" role="tablist"><button role="tab" data-fsrc="" aria-selected="${!src}">ליקויי מפקח <span>${nI}</span></button><button role="tab" data-fsrc="${Q2.k}" aria-selected="${!!src}">${Q2.tab} <span>${nM}</span></button></div>
   ${src?`<div class="card mnt"><label class="f">${Q2.lbl}<input id="maintName" value="${esc(R.maintName||'')}" placeholder="${esc(src2Name(R)||Q2.ph)}"></label><p class="note" style="margin:6px 0 0">${Q2.note}</p></div>`:''}
   <p class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים. בוחרים מיקום ומתעדים בו. לחיצה על תמונה פותחת סימון.</p>
-  <details class="card" id="locMgr" style="margin-bottom:12px"${S.locMgr||!order.length?' open':''}><summary>ניהול מיקומים <span>· הוספה, שינוי שם, סידור ומחיקה (${order.length})</span></summary>
-   <div class="llist">${order.map(l=>`<div class="lrow2" data-loc="${esc(l)}">${grip}<input data-locname="${esc(l)}" value="${esc(l)}" aria-label="שם המיקום"><span class="note">${F.filter(f=>f.loc===l).length} ליקויים</span><button class="btn x" data-dloc="${esc(l)}">הסר</button></div>`).join('')}</div>
-   <div class="row" style="margin-top:10px"><label class="f" style="flex:1">מיקום חדש<input id="newLoc" list="locSug" placeholder="לדוגמה: קומה 7, חניון -3"></label><button class="btn p" id="addLoc">+ הוסף מיקום</button></div></details>
+  <details class="card" id="locMgr" style="margin-bottom:12px"${S.locMgr||!order.length?' open':''}><summary>ניהול מיקומים <span>(${order.length})</span></summary>
+   <div class="llist">${order.map(l=>{const n=F.filter(f=>f.loc===l).length;return `<div class="lrow2" data-loc="${esc(l)}">${grip}<input data-locname="${esc(l)}" value="${esc(l)}" style="width:${(Math.max(3,[...l].length)*.58+.6).toFixed(1)}em" aria-label="שם המיקום">${n?`<small>${n}</small>`:''}<button class="lx" data-dloc="${esc(l)}" aria-label="הסר את ${esc(l)}" title="הסר">✕</button></div>`}).join('')}</div>
+   <div class="lnew"><input id="newLoc" list="locSug" placeholder="מיקום חדש…" aria-label="מיקום חדש"><button class="btn p sm" id="addLoc" aria-label="הוסף מיקום">+ הוסף</button></div></details>
   ${order.length?`<div class="fview"><span>הצגה לפי</span><div class="seg" role="radiogroup"><button role="radio" class="${tv?'':'on'}" aria-checked="${!tv}" data-fview="">מיקום</button><button role="radio" class="${tv?'on':''}" aria-checked="${tv}" data-fview="t">מלאכה</button></div></div>`:''}
   ${tv?byTrade():order.length?`<div class="atabs-wrap apick"><label class="lmode" title="כבוי – כל הליקויים בדירה. דלוק – לפי מיקום"><input type="checkbox" id="locMode"${all?'':' checked'}><span class="tg"></span><b>${all?'כל הליקויים':'לפי מיקום'}</b></label>
    ${all?`<span class="note">${F.length} ${src?'הערות':'ליקויים'} ב-${used.length} מיקומים</span>`:`<select id="locSel" aria-label="בחירת מיקום">${order.map(l=>{const n=F.filter(f=>f.loc===l).length;return `<option value="${esc(l)}"${l===cur?' selected':''}>${esc(num(l)+l)}${n?` (${n} ליקויים)`:' (ריק)'}</option>`}).join('')}</select>`}</div>
