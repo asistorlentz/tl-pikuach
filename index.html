@@ -951,7 +951,7 @@ function drawHeader(home){
   {const P=home?null:proj();$('#pbar').hidden=!P;if(P){$('#pbName').textContent=P.address||'פרויקט חדש';$('#pbCity').textContent=P.city||''}}
   if(!home){if(!S.month)S.month=defaultMonth();keepMonth();$('#monthTxt').textContent=innerWidth<600?S.month.slice(5)+'/'+S.month.slice(2,4):mName(S.month)}
 }
-const APPV=92;
+const APPV=93;
 try{document.getElementById('verTxt').textContent='גרסת האפליקציה: '+APPV}catch(_){}
 function vHome(){
   const all=projects(),leads=[...new Set(all.map(p=>(p.lead||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'he'));
@@ -2524,10 +2524,11 @@ function trPanel(mode,preA){S.tr=S.tr||{};const F=S.tr;F.sel=F.sel||{};F.open=F.
   const opts=d=>{const c=new Map();for(const x of base)if(pass(x,d)){const v=val(d,x);if(v)c.set(v,(c.get(v)||0)+1)}for(const v of sel[d]||[])if(!c.has(v))c.set(v,0);
     return [...c.entries()].sort((a,b)=>d==='a'?a[0].localeCompare(b[0],undefined,{numeric:true}):d==='m'?b[0].localeCompare(a[0]):(b[1]-a[1])||a[0].localeCompare(b[0],'he'))};
   const sum=dims.filter(d=>(sel[d]||[]).length).map(d=>`${TRD[d][0]}: ${sel[d].map(v=>d==='m'?mName(v):v).join(', ')}`).join(' · ');
+  const sumA=preA&&dims.includes('a')&&!(sel.a||[]).length?`דירה: ${preA}`:'';
   const op=!!F.open[mode];
   return `<div class="trp card${op?' open':''}" data-trmode="${mode}" data-tra="${esc(preA||'')}" data-on="${on?1:''}">
-   <button class="trph" data-trtog aria-expanded="${op}"><span>🔎</span><b>סינון: ${dims.map(d=>TRD[d][0]).join(' · ')}</b><small>${on?esc(sum||'חיפוש')+` · ${L.length} שורות`:'הכל'}</small><i>${op?'▴':'▾'}</i></button>
-   ${op?`<div class="trbar">${dims.map(d=>{const O=opts(d),ch=sel[d]||[],dd=F.dd===mode+':'+d,fq=(F.ddq||'').trim();
+   <button class="trph" data-trtog aria-expanded="${op}"><span>🔎</span><b>סינון: ${dims.map(d=>TRD[d][0]).join(' · ')}</b><small>${on?esc([sumA,sum].filter(Boolean).join(' · ')||'חיפוש')+` · ${L.length} שורות`:esc(sumA||'הכל')}</small><i>${op?'▴':'▾'}</i></button>
+   ${op?`<div class="trbar">${dims.map(d=>{const O=opts(d),ch=d==='a'&&preA&&!(sel.a||[]).length?[preA]:sel[d]||[],dd=F.dd===mode+':'+d,fq=(F.ddq||'').trim();
      const shown=ch.length?ch.slice(0,2).map(v=>lab(d,v)).join(', ')+(ch.length>2?` +${ch.length-2}`:''):'הכל';
      return `<div class="trrow dd"><button class="trdd${ch.length?' on':''}" data-trdd="${d}" aria-expanded="${dd}"><b>${TRD[d][0]}</b><span>${esc(shown)}</span><i>${dd?'▴':'▾'}</i></button>
       ${dd?`<div class="trpop">${O.length>8?`<input class="trddq" type="search" placeholder="חיפוש…" value="${esc(F.ddq||'')}" aria-label="חיפוש ב${TRD[d][0]}">`:''}
@@ -2555,7 +2556,10 @@ document.addEventListener('click',ev=>{const p=ev.target.closest&&ev.target.clos
   else if(t.closest('[data-trnone]')){F.sel[mode][t.closest('[data-trnone]').dataset.trnone]=[];trRedraw(p)}
   else if(t.matches('.trddq'))return;
   else if(t.closest('.trlist label')&&!t.matches('input'))return;
-  else if(t.closest('[data-trd]')){const c=t.closest('[data-trd]'),d=c.dataset.trd,v=c.dataset.trv,a=F.sel[mode][d]=F.sel[mode][d]||[];const i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);trRedraw(p)}
+  else if(t.closest('[data-trd]')){const c=t.closest('[data-trd]'),d=c.dataset.trd,v=c.dataset.trv,pre=p.dataset.tra||'';
+    let a=F.sel[mode][d]||[];if(d==='a'&&pre&&!a.length)a=[pre];   // the apartment open on the page counts as ticked
+    a=a.slice();const i=a.indexOf(v);if(i<0)a.push(v);else a.splice(i,1);
+    F.sel[mode][d]=d==='a'&&pre&&a.length===1&&a[0]===pre?[]:a;trRedraw(p)}
   else if(t.closest('[data-trclr]')){F.sel[mode]={};F.qm[mode]='';trRedraw(p)}
   else if(t.closest('[data-trexp]')){const Mo=TRM[mode],ids=[...p.querySelectorAll('[data-trk]')].map(b=>b.dataset.trk+':'+b.dataset.id);
     S.sel={title:'דוח מסונן – '+Mo.t,sub:[proj().address,p.querySelector('.trph small').textContent].filter(Boolean).join(' · '),ids,mode};S.rep=null;location.hash='#report'}
